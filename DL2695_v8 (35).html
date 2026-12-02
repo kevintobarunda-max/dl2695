@@ -359,6 +359,13 @@
   .revc-abrir{margin:0 0 12px;}
   .revc-pto small.revc-auto{color:#1f6b3a;font-weight:600;}
   .revc-tabla tr.revc-sec td{background:#eef2f8;color:var(--azul-900);font-weight:700;font-size:11px;letter-spacing:.5px;text-transform:uppercase;padding:5px 8px;}
+  .c-situacion{border:1px solid #f0d9a8;background:#fffaf0;border-left:4px solid #d9a441;border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:12.5px;color:#5b4210;}
+  .c-situacion.lista{border-color:#bfe3cb;border-left-color:#2f7d4f;background:#f1faf4;color:#1f4d31;}
+  .c-situacion .c-sit-tit{font-weight:700;margin-bottom:4px;}
+  .c-situacion ul{margin:0;padding-left:4px;list-style:none;line-height:1.5;}
+  .c-situacion li.ok{color:#1f6b3a;}
+  .c-situacion button{margin-left:6px;}
+  input.c-requerido{border-color:#d9a441 !important;background:#fffaf0 !important;}
   .c-aviso{border:1px solid #f0d9a8;background:#fffaf0;border-radius:8px;padding:6px 10px;margin:0 0 10px;font-size:12px;color:#6b4a10;line-height:1.45;}
   .c-aviso button{margin-left:6px;}
   .recordatorios{border:1px solid #f0d9a8;background:#fffaf0;border-radius:10px;padding:7px 12px;margin:0 0 12px;font-size:12.5px;}
@@ -1883,9 +1890,9 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
     </div>
     <p class="c-nota">En blanco se usan las inscripciones del panel izquierdo (con varias: «… y …, ambas del Registro…»).</p>
     <div id="cAvisosCbr"></div>
-    <div class="field"><label for="cCuerpoCierto">Cuerpo cierto del inmueble a cancelar <span class="c-ayuda">· obligatorio para Curicó, Talca y San Javier (pauta C)</span></label><input type="text" id="cCuerpoCierto" oninput="generar()" autocomplete="off" placeholder="el Lote N° 6 de la Parcela Santa Regina, de 1.927,04 m²"></div>
+    <div class="field" id="cCuerpoCiertoCampo"><label for="cCuerpoCierto">Cuerpo cierto del inmueble a cancelar <span class="c-ayuda">· obligatorio para Curicó, Talca y San Javier (pauta C)</span></label><input type="text" id="cCuerpoCierto" oninput="generar()" autocomplete="off" placeholder="el Lote N° 6 de la Parcela Santa Regina, de 1.927,04 m²"></div>
     <div class="field"><label for="cAlcanceTipo">Alcance de la cancelación</label><select id="cAlcanceTipo" onchange="generar()"><option value="parcial">Parcial · conforme a la cabida que se intenta regularizar</option><option value="derechos">Parcial conforme a la cabida y total respecto de los derechos del solicitante</option><option value="total">Total</option><option value="mixta">Total una inscripción y parcial la otra (cabida y derechos)</option></select></div>
-    <div class="field"><label for="cJurisdiccion">Cambio de jurisdicción <span class="c-ayuda">· resuelvo arts. 54, 88 y 89 del Reglamento del Registro Conservatorio</span></label><select id="cJurisdiccion" onchange="generar()"><option value="auto">Automático · si el Conservador que inscribe es distinto al de la inscripción anterior</option><option value="si">Sí, agregarlo</option><option value="no">No agregarlo</option></select></div>
+    <div class="field" id="cJurisdiccionCampo"><label for="cJurisdiccion">Cambio de jurisdicción <span class="c-ayuda">· resuelvo arts. 54, 88 y 89 del Reglamento del Registro Conservatorio</span></label><select id="cJurisdiccion" onchange="generar()"><option value="auto">Automático · si el Conservador que inscribe es distinto al de la inscripción anterior</option><option value="si">Sí, agregarlo</option><option value="no">No agregarlo</option></select></div>
     <details class="c-mas" id="cAlcanceManual"><summary>Redactar el alcance a mano <span>reemplaza la opción elegida</span></summary>
       <textarea id="cAlcanceCancelacion" rows="2" aria-label="Alcance escrito a mano"></textarea>
     </details>
@@ -9897,20 +9904,65 @@ function avisoJurisdiccionC(){
 }
 function usarCbrAnteriorC(cbr){ const c = q('cCbrAnterior'); if(c){ c.value = cbr; c.dispatchEvent(new Event('input', {bubbles: true})); } generar(); }
 function usarFormulaCurico(){ const t = q('cAlcanceTipo'); if(t){ t.value = 'derechos'; } generar(); }
+/* La tarjeta «Inscripción conservatoria» de C se adapta al Conservador, según la
+   pauta de la Resolución C:
+   · Curicó: cancelación total respecto a derechos y parcial respecto a superficie
+     (se aplica sola) y cuerpo cierto obligatorio.
+   · Talca y San Javier: cuerpo cierto obligatorio.
+   · Longaví, San Clemente y Maule (Conservadores nuevos): resuelvo de cambio de
+     jurisdicción si la inscripción anterior está en Linares o Talca.
+   Un mensaje explica la situación y marca en verde lo que ya está resuelto. */
 function avisosInscripcionC(){
   const caja = q('cAvisosCbr'); if(!caja) return;
-  const avisos = [], ant = cbrAnteriorC(), nAnt = normTxt(ant);
-  if(!cSinInscripcion()){
-    if(nAnt === 'curico' && val('cAlcanceTipo') !== 'derechos')
-      avisos.push(`Conservador de Curicó: la pauta pide cancelar en forma <b>total respecto a derechos y parcial respecto a superficie</b>. <button type="button" class="btn btn-outline btn-sm" onclick="usarFormulaCurico()">Usar esa fórmula</button>`);
-    if(CBR_CUERPO_CIERTO.includes(nAnt) && !String(val('cCuerpoCierto') || '').trim())
-      avisos.push(`Conservador de ${escaparHtml(ant)}: completa el <b>cuerpo cierto</b> del inmueble a cancelar (recuadro de abajo).`);
-    const padre = avisoJurisdiccionC();
-    if(padre) avisos.push(`El Conservador de ${escaparHtml(cbrNuevoC())} es nuevo: si la inscripción anterior está en <b>${padre}</b>, indícalo para agregar el resuelvo de cambio de jurisdicción. <button type="button" class="btn btn-outline btn-sm" onclick="usarCbrAnteriorC('${padre}')">Está en ${padre}</button>`);
+  const sin = cSinInscripcion();
+  const ant = cbrAnteriorC(), nAnt = normTxt(ant), nuevo = cbrNuevoC(), nNuevo = normTxt(nuevo);
+  const pideCuerpo = !sin && CBR_CUERPO_CIERTO.includes(nAnt);
+  const cuerpo = String(val('cCuerpoCierto') || '').trim();
+  const esNuevo = !sin && !!CBR_NUEVOS[nNuevo];
+  const jur = !sin && !!cambioJurisdiccionC({});
+  const tarjetas = [];
+  const ok = (t)=> `<li class="ok">✓ ${t}</li>`, pend = (t)=> `<li class="pend">• ${t}</li>`;
+
+  /* Curicó: la fórmula se aplica sola una vez, al pasar a Curicó. */
+  const alc = q('cAlcanceTipo');
+  if(alc){
+    if(!sin && nAnt === 'curico' && alc.dataset.autoCurico !== '1'){ alc.value = 'derechos'; alc.dataset.autoCurico = '1'; setTimeout(()=>{ try{ generar(); guardarTodo(); }catch(e){} }, 0); }
+    if(nAnt !== 'curico' && alc.dataset.autoCurico === '1'){ if(alc.value === 'derechos'){ alc.value = 'parcial'; setTimeout(()=>{ try{ generar(); guardarTodo(); }catch(e){} }, 0); } alc.dataset.autoCurico = ''; }
   }
-  const html = avisos.map(a => '<div class="c-aviso">⚠ ' + a + '</div>').join('');
+  if(!sin && nAnt === 'curico'){
+    tarjetas.push({tipo: 'cbr', titulo: 'Conservador de Bienes Raíces de Curicó', items: [
+      val('cAlcanceTipo') === 'derechos' ? ok('Cancelación en forma <b>total respecto a derechos y parcial respecto a superficie</b>.')
+        : pend(`La pauta pide cancelar en forma total respecto a derechos y parcial respecto a superficie. <button type="button" class="btn btn-outline btn-sm" onclick="usarFormulaCurico()">Usar esa fórmula</button>`),
+      cuerpo ? ok('Cuerpo cierto del inmueble a cancelar completado.') : pend('Completa el <b>cuerpo cierto</b> del inmueble a cancelar (recuadro de abajo).')]});
+  } else if(pideCuerpo){
+    tarjetas.push({tipo: 'cbr', titulo: 'Conservador de Bienes Raíces de ' + escaparHtml(ant), items: [
+      cuerpo ? ok('Cuerpo cierto del inmueble a cancelar completado.') : pend('La pauta pide completar el <b>cuerpo cierto</b> del inmueble a cancelar (recuadro de abajo).')]});
+  }
+  if(esNuevo){
+    const padre = CBR_NUEVOS[nNuevo];
+    tarjetas.push({tipo: 'jur', titulo: `Conservador de Bienes Raíces de ${escaparHtml(nuevo)} · Conservador nuevo`, items: [
+      jur ? ok(`Inscripción anterior en <b>${escaparHtml(ant)}</b>: se agrega el <b>resuelvo 4 de cambio de jurisdicción</b> (arts. 54°, 88° y 89° del Reglamento) y la publicación pasa al punto 5.`)
+        : pend(`Antes de su creación, las inscripciones de esta zona están en el Conservador de <b>${padre}</b>. Si la inscripción anterior está allí, indícalo para agregar el resuelvo de cambio de jurisdicción. <button type="button" class="btn btn-outline btn-sm" onclick="usarCbrAnteriorC('${padre}')">La inscripción anterior está en ${padre}</button>`)]});
+  } else if(jur){
+    tarjetas.push({tipo: 'jur', titulo: 'Cambio de jurisdicción', items: [
+      ok(`Inscribe el Conservador de <b>${escaparHtml(nuevo)}</b> y la inscripción anterior está en <b>${escaparHtml(ant)}</b>: se agrega el resuelvo 4 de cambio de jurisdicción.`)]});
+  }
+  const html = tarjetas.map(t => {
+    const listo = !t.items.some(x => x.indexOf('class="pend"') >= 0);
+    return `<div class="c-situacion ${listo ? 'lista' : ''} ${t.tipo}"><div class="c-sit-tit">${listo ? '✅' : '⚠'} ${t.titulo}</div><ul>${t.items.join('')}</ul></div>`;
+  }).join('');
   if(caja.dataset.html !== html){ caja.dataset.html = html; caja.innerHTML = html; }
+
+  /* Recuadros que sólo aparecen cuando corresponden. */
+  const campoCuerpo = q('cCuerpoCiertoCampo');
+  if(campoCuerpo){
+    campoCuerpo.style.display = pideCuerpo || cuerpo ? '' : 'none';
+    q('cCuerpoCierto').classList.toggle('c-requerido', pideCuerpo && !cuerpo);
+  }
+  const campoJur = q('cJurisdiccionCampo');
+  if(campoJur) campoJur.style.display = esNuevo || jur || (val('cJurisdiccion') && val('cJurisdiccion') !== 'auto') ? '' : 'none';
 }
+
 function cambioJurisdiccionC(d){
   if(cSinInscripcion() || val('cJurisdiccion') === 'no') return '';
   const nuevo = val('cCbr') || val('cbr') || ((cbrDeComuna(val('comuna')) || {}).cbr) || '';
