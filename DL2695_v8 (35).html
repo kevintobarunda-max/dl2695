@@ -1942,7 +1942,16 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
     <div class="field"><label for="revResN">N° resolución que se revoca (después de «E-»)</label><input type="text" id="revResN" oninput="generar()"></div>
     <div class="field"><label for="revResFecha">Fecha de esa resolución</label><input type="date" id="revResFecha" onchange="generar()"></div>
   </div>
-  <div class="field"><label for="revResMateria">Lo que resolvió <span class="hint">· en blanco: «ACEPTA SOLICITUD Y ORDENA PUBLICACIONES DE …»</span></label><input type="text" id="revResMateria" oninput="generar()"></div>
+  <div class="field"><label for="revEtapa">Resolución que se revoca · etapa y materia</label>
+    <select id="revEtapa" onchange="elegirEtapaRevocada()">
+      <option value="A+">Resolución A (+) · ACOGE SOLICITUD DE REGULARIZACIÓN DE …</option>
+      <option value="A-">Resolución A (−) · DENIEGA SOLICITUD DE REGULARIZACIÓN DE …</option>
+      <option value="B+" selected>Resolución B (+) · ACEPTA SOLICITUD Y ORDENA PUBLICACIONES DE …</option>
+      <option value="B-">Resolución B (−) · DENIEGA SOLICITUD DE REGULARIZACIÓN Y ORDENA ARCHIVO DE …</option>
+      <option value="C+">Resolución C (+) · ACEPTA SOLICITUD Y ORDENA INSCRIPCIÓN DE …</option>
+      <option value="C-">Resolución C (−) · DENIEGA SOLICITUD DE REGULARIZACIÓN DE …</option>
+    </select></div>
+  <div class="field"><label for="revResMateria">Materia escrita a mano <span class="hint">· opcional: reemplaza la de la opción elegida</span></label><input type="text" id="revResMateria" oninput="generar()"></div>
   <div class="field"><label for="revMotivo">Motivo de la revocación <span class="hint">· qué error o hecho nuevo la hace necesaria; se agrega al considerando 11</span></label>
     <textarea id="revMotivo" rows="4" oninput="generar()" placeholder="erra en su considerando N°4 al señalar como Rol Matriz el N°266-133 de la comuna de Río Claro, toda vez que el Rol Matriz correcto correspondería al N°26-133 de la comuna de Río Claro según Certificado de Avalúo Fiscal que consta en el expediente administrativo."></textarea></div>
   <div class="grid2">
@@ -11935,6 +11944,24 @@ function runsVerboMayus(linea){
   if(!m) return [{texto: String(linea), negrita: false}];
   return [{texto: m[1], negrita: true}, {texto: m[2], negrita: false}];
 }
+/* Materia de la resolución que se revoca, según su etapa (Res. A, B o C, + o −). */
+const MATERIA_REVOCADA = {
+  'A+': 'ACOGE SOLICITUD DE REGULARIZACIÓN DE',
+  'A-': 'DENIEGA SOLICITUD DE REGULARIZACIÓN DE',
+  'B+': 'ACEPTA SOLICITUD Y ORDENA PUBLICACIONES DE',
+  'B-': 'DENIEGA SOLICITUD DE REGULARIZACIÓN Y ORDENA ARCHIVO DE',
+  'C+': 'ACEPTA SOLICITUD Y ORDENA INSCRIPCIÓN DE',
+  'C-': 'DENIEGA SOLICITUD DE REGULARIZACIÓN DE'
+};
+/* Al elegir la etapa, si el N° de la resolución que se revoca está en blanco se
+   toma el de esa resolución en el generador (y su fecha, si la tiene). */
+function elegirEtapaRevocada(){
+  const e = (val('revEtapa') || 'B+')[0];
+  const n = {A: 'resN', B: 'resBN', C: 'resCN'}[e];
+  if(n && !String(val('revResN') || '').trim() && String(val(n) || '').trim()){ q('revResN').value = val(n); }
+  if(e === 'C' && !val('revResFecha') && val('resCFecha')) q('revResFecha').value = val('resCFecha');
+  generar();
+}
 function partesRevocacion(tab){
   const d = encabezadoComun();
   const notifica = tab === 'notificacionRevocacion';
@@ -11942,7 +11969,8 @@ function partesRevocacion(tab){
   const nombres = upper(tratamientoYNombre());
   const resN = blank(val('revResN'), '______');
   const resFecha = fechaProsa(val('revResFecha'));
-  const resMateria = (val('revResMateria').trim() || `ACEPTA SOLICITUD Y ORDENA PUBLICACIONES DE ${nombres}`).replace(/[.\s]+$/, '');
+  const etapaRev = val('revEtapa') || 'B+';
+  const resMateria = (val('revResMateria').trim() || `${MATERIA_REVOCADA[etapaRev] || MATERIA_REVOCADA['B+']} ${nombres}`).replace(/[.\s]+$/, '');
   const resuelto = resMateria.replace(/\s+DE\s+(?:DON|DOÑA|LOS|LAS)\b[\s\S]*$/i, '').replace(/^ACEPTA SOLICITUD\b/i, 'ACEPTA SOLICITUD DE REGULARIZACIÓN');
   const sufijoS = d.subrogancia ? ' (S)' : '';
   const de = `SECRETARIO REGIONAL MINISTERIAL DE BIENES NACIONALES${sufijoS} REGIÓN DEL MAULE.`;
@@ -11992,7 +12020,7 @@ function partesRevocacion(tab){
   [
     `TÉNGANSE POR REVOCADA la Resolución Exenta N°: E-${resN} de fecha ${resFecha} de la Secretaría Regional Ministerial de Bienes Nacionales, Región del Maule que ${resuelto}, contenida en el expediente administrativo N°${exp} de ${tratamientoYNombre()}, conforme lo establecido en el Decreto Ley Nº 2695/79.`,
     `RETROTRÁIGASE el expediente administrativo de regularización N°${exp}, a fin de dar curso a su tramitación.`,
-    `EMÍTASE un nuevo acto administrativo que se pronuncie una vez más sobre la solicitud de regularización en la etapa respectiva a la que se ha retrotraído el procedimiento N°${exp}, realizando las demás actuaciones que correspondan, en especial lo dispuesto en el Informe Técnico de Mensura.`,
+    `EMÍTASE un nuevo acto administrativo que se pronuncie una vez más sobre la solicitud de regularización en la etapa respectiva a la que se ha retrotraído el procedimiento N°${exp}, realizando las demás actuaciones que correspondan${etapaRev[0] === 'B' ? ', en especial lo dispuesto en el Informe Técnico de Mensura' : ''}.`,
     'INFÓRMESE que, en contra de la presente resolución, podrán interponerse los recursos contemplados en el Título IV de la Ley N°19.880, que establece las Bases de los Procedimientos Administrativos que rigen los actos de los Órganos de la administración del Estado.',
     `NOTIFÍQUESE la presente resolución ${alALa()} de autos N°${exp}.`,
     'PUBLÍQUESE la presente resolución en el sitio electrónico del Gobierno Transparente del Ministerio de Bienes Nacionales en la sección “actos y resoluciones”, en la categoría “actos con efectos sobre terceros”, a objeto de dar cumplimiento con lo previsto en el artículo 7°, de la letra g), de la Ley N°20.285 sobre Acceso a la Información Pública, teniendo presente el deber de confidencialidad acerca de los datos personales que la presente resolución pudiera contener, en virtud de lo dispuesto en la Ley N°19.628, debiendo ser estos utilizados estrictamente dentro del marco de las funciones del servicio y respetarse las demás exigencias que para su tratamiento establece el ordenamiento jurídico.'
