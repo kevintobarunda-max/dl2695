@@ -1459,6 +1459,7 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
             <option value="Cristian Miranda Garay">Cristian Miranda Garay (CMG)</option>
             <option value="Katerin Díaz Espinoza">Katerin Díaz Espinoza (KDE)</option>
             <option value="Luis Felipe Campos Moller">Luis Felipe Campos Moller (LCM)</option>
+            <option value="Marcela Quezada Alarcón">Marcela Quezada Alarcón (MQA)</option>
             <option value="otro">Otro / escribir manualmente</option>
           </select>
           <input type="text" id="abogado" value="Mario Brevis Morales" style="margin-top:6px;display:none;" placeholder="Nombre completo del abogado/a" oninput="generar()">
@@ -10870,8 +10871,9 @@ function fechaResolucionB(iso){
 
 /* Firma del postulante y su abogado tutor, la que llevan los informes. */
 function firmaUnidad(d){
-  if(modoAbogadoSolo()) return `${upper(d.abogado)} ABOGADO UNIDAD DE REGULARIZACIÓN.`;
-  return `${upper(d.postulante)} POSTULANTE CAJ METROPOLITANA, ${upper(d.abogado)} ABOGADO TUTOR UNIDAD DE REGULARIZACIÓN.`;
+  const fem = esAbogada(d.abogado);
+  if(modoAbogadoSolo()) return `${upper(d.abogado)} ${fem ? 'ABOGADA' : 'ABOGADO'} UNIDAD DE REGULARIZACIÓN.`;
+  return `${upper(d.postulante)} POSTULANTE CAJ METROPOLITANA, ${upper(d.abogado)} ${fem ? 'ABOGADA TUTORA' : 'ABOGADO TUTOR'} UNIDAD DE REGULARIZACIÓN.`;
 }
 
 
@@ -11701,6 +11703,12 @@ const SIGLAS_POSTULANTES = {
 
 /* Mismo criterio que SIGLAS_POSTULANTES, pero para quien figura como abogado/a:
    así sus iniciales quedan fijas (no dependen de cómo se calculen solas). */
+/* Abogadas de la Unidad: firman «ABOGADA» / «ABOGADA TUTORA». */
+const ABOGADAS = ['cristina soledad soto soto', 'javiera constanza mosqueira bravo', 'katerin díaz espinoza', 'marcela quezada alarcón'];
+function esAbogada(nombre){
+  const n = normTxt(nombre);
+  return ABOGADAS.some(a => normTxt(a) === n);
+}
 const SIGLAS_ABOGADOS = {
   'mario brevis morales': 'MBM',
   'nicolás muñoz mora': 'NMM',
@@ -11711,7 +11719,8 @@ const SIGLAS_ABOGADOS = {
   'javiera constanza mosqueira bravo': 'JMB',
   'franco sepúlveda gonzález': 'FSG',
   'cristian miranda garay': 'CMG',
-  'luis felipe campos moller': 'LCM'
+  'luis felipe campos moller': 'LCM',
+  'marcela quezada alarcón': 'MQA'
 };
 
 function inicialesDistribucion(){
