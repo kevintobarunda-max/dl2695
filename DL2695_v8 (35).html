@@ -1776,6 +1776,16 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
             <div><div class="lbl">Consulta de Antecedentes del Bien Raíz obtenida de oficio: el rol no registra inscripción conservatoria</div></div>
           </div>
 
+          <div class="check-row" id="row-obs-herederos">
+            <input type="checkbox" id="obs-herederos" onchange="toggleClass('row-obs-herederos','checked',this.checked); generar();">
+            <div><div class="lbl">Herencia: eventuales autorizaciones de otros herederos (art. 19 D.L. 2.695 · punto 4.2.4.2 Circular N°3/2022)</div></div>
+          </div>
+
+          <div class="check-row" id="row-obs-recepcionProvisoria">
+            <input type="checkbox" id="obs-recepcionProvisoria" onchange="toggleClass('row-obs-recepcionProvisoria','checked',this.checked); generar();">
+            <div><div class="lbl">Loteo con recepción provisoria de la DOM: sólo hasta Resolución B mientras no haya Recepción Definitiva (art. 4° inc. 17° Ley 20.234)</div></div>
+          </div>
+
           <div class="check-row" id="row-obs-relacionados">
             <input type="checkbox" id="obs-relacionados" onchange="toggleClass('row-obs-relacionados','checked',this.checked); generar();">
             <div style="flex:1">
@@ -1823,6 +1833,10 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
       <div class="field"><label for="cResPreviaN">Res. que ordenó publicaciones (B)</label><div class="c-pre"><span>E-</span><input type="text" id="cResPreviaN" value="" autocomplete="off"></div></div>
       <div class="field"><label for="cResPreviaFecha">Fecha de esa resolución</label><input type="date" id="cResPreviaFecha" value=""></div>
     </div>
+    <div class="c-fila">
+      <div class="field"><label for="cRectN">Rectificatoria de la Res. B <span class="c-ayuda">· si la hubo</span></label><div class="c-pre"><span>E-</span><input type="text" id="cRectN" value="" autocomplete="off"></div></div>
+      <div class="field"><label for="cRectFecha">Fecha de la rectificatoria</label><input type="date" id="cRectFecha" value=""></div>
+    </div>
     <details class="c-mas"><summary>Certificado de publicaciones y Visto a mano <span>opcional</span></summary>
       <div class="c-fila">
         <div class="field"><label for="cCertN">N° del certificado</label><input type="text" id="cCertN" value="" autocomplete="off"></div>
@@ -1858,7 +1872,8 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
       <div class="field"><label for="cCbrAnteriorMenu">Conservador</label><select id="cCbrAnteriorMenu" data-temporal onchange="elegirTerrenoC(this)"></select><input type="text" aria-label="Otro valor" style="display:none" id="cCbrAnterior" oninput="generar()" autocomplete="off"></div>
     </div>
     <p class="c-nota">En blanco se usan las inscripciones del panel izquierdo (con varias: «… y …, ambas del Registro…»).</p>
-    <div class="field"><label for="cAlcanceTipo">Alcance de la cancelación</label><select id="cAlcanceTipo" onchange="generar()"><option value="parcial">Parcial · conforme a la cabida que se intenta regularizar</option><option value="derechos">Parcial conforme a la cabida y total respecto de los derechos del solicitante</option><option value="total">Total</option></select></div>
+    <div class="field"><label for="cAlcanceTipo">Alcance de la cancelación</label><select id="cAlcanceTipo" onchange="generar()"><option value="parcial">Parcial · conforme a la cabida que se intenta regularizar</option><option value="derechos">Parcial conforme a la cabida y total respecto de los derechos del solicitante</option><option value="total">Total</option><option value="mixta">Total una inscripción y parcial la otra (cabida y derechos)</option></select></div>
+    <div class="field"><label for="cJurisdiccion">Cambio de jurisdicción <span class="c-ayuda">· resuelvo arts. 54, 88 y 89 del Reglamento del Registro Conservatorio</span></label><select id="cJurisdiccion" onchange="generar()"><option value="auto">Automático · si el Conservador que inscribe es distinto al de la inscripción anterior</option><option value="si">Sí, agregarlo</option><option value="no">No agregarlo</option></select></div>
     <details class="c-mas" id="cAlcanceManual"><summary>Redactar el alcance a mano <span>reemplaza la opción elegida</span></summary>
       <textarea id="cAlcanceCancelacion" rows="2" aria-label="Alcance escrito a mano"></textarea>
     </details>
@@ -8232,6 +8247,14 @@ function bloquesObservaciones(){
     add('sinInscripcion', `Este Servicio obtiene de oficio el documento Consulta de Antecedentes del Bien Raíz ${hayVariosRoles() ? 'correspondiente a los Roles de Avalúo Fiscal Nº ' + rolesNumeros() : 'correspondiente al Rol de Avalúo Fiscal Nº ' + blank(val('rolAvaluo'),'______')}, de la Comuna de ${blank(val('comuna'),'____________')}, el cual da cuenta de que no existe inscripción conservatoria vigente a la fecha del presente informe.`);
   }
 
+  /* Cláusula tipo «CLÁUSULA JURÍDICO 1» (herencia y loteo con recepción provisoria). */
+  if(marcado('obs-herederos')){
+    add('herederos', 'Se tiene presente que según Circular Nº 3 de fecha 21 de noviembre del año 2022, de la Subsecretaría de Bienes Nacionales que imparte instrucciones para la aplicación del Decreto Ley Nº 2.695/79 y deja sin efecto OF. Circular N°1 de fecha 14.01.2022 de la Subsecretaría de Bienes Nacionales en el punto 4.2.4.2, respecto al caso concreto de eventuales autorizaciones de otros herederos, señala que "el artículo 19º se refiere a varias situaciones en donde hace mención a la herencia y en donde los otros herederos pueden o no hacer uso del derecho a oponerse al saneamiento y las acciones alternativas de que disponen en caso de negativa. (Art 19º Nº 1, inc. Nº 2, 3 y 4 de D.L. antes citado)".');
+  }
+  if(marcado('obs-recepcionProvisoria')){
+    add('recepcionProvisoria', 'Se debe tener en consideración, que según instrucciones impartidas y en virtud de lo señalado en Artículo 4°, inciso 17° de la Ley 20.234, estos casos, al tener recepción provisoria de la Dirección de Obras Municipales competente, solo pueden llegar a elaborar Resolución B que ordena publicaciones, ya que, según la normativa señalada, solo puede otorgarse el título de dominio si es que se cuenta con la Recepción Definitiva de Obras del Loteo, por lo que, una vez verificada esta circunstancia, esta SEREMI podrá elaborar la Resolución Definitiva que ordena inscripción al Conservador de Bienes Raíces respectivo, salvo instrucción en contrario.');
+  }
+
   if(marcado('obs-relacionados')){
     const nums = (val('obs-relacionados-nums') || '')
       .split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
@@ -9820,6 +9843,19 @@ function capitalizarInicial(t){ t = String(t || '').trim(); return t ? t.charAt(
      regularizar y de forma total respecto a los derechos de la solicitante, … en lo
      pertinente especialmente la de Fojas …»
    · total: «… en lo pertinente, de forma total, la inscripción de fojas …» */
+/* Cláusula tipo «RESUELVO RES C CAMBIO DE JURISDICCIÓN»: si el Conservador que
+   inscribe no es el de la inscripción anterior (p. ej. Maule y Talca), se agrega
+   un resuelvo que ordena cumplir los arts. 54, 88 y 89 del Reglamento y oficiar
+   al Conservador anterior para las cancelaciones. */
+function cambioJurisdiccionC(d){
+  if(cSinInscripcion() || val('cJurisdiccion') === 'no') return '';
+  const nuevo = val('cCbr') || val('cbr') || ((cbrDeComuna(val('comuna')) || {}).cbr) || '';
+  const propias = ['cFojas', 'cNumeroInsc', 'cAnioInsc'].some(id => String(val(id) || '').trim());
+  const anterior = (propias ? val('cCbrAnterior') : (inscripcionesDominio()[0] || {}).cbr) || val('cCbrAnterior') || val('cbr') || '';
+  const distinto = nuevo && anterior && normTxt(nuevo) !== normTxt(anterior);
+  if(!distinto && val('cJurisdiccion') !== 'si') return '';
+  return `Ordénese al Conservador de Bienes Raíces de ${blank(nuevo, '____________')}, dar estricto cumplimiento a los Artículos 54°, 88° y 89° del Reglamento del Registro Conservatorio de Bienes Raíces. Una vez efectuada la inscripción, se ruega oficiar al Conservador de Bienes Raíces de ${blank(distinto || val('cJurisdiccion') === 'si' ? anterior : '', '____________')}, con el objeto de que este último efectúe las cancelaciones que en derecho corresponda, debiendo enviar copia de la respectiva inscripción.`;
+}
 function cancelacionC(){
   const propias = ['cFojas', 'cNumeroInsc', 'cAnioInsc'].some(id => String(val(id) || '').trim());
   const varias = !propias && inscripcionesDominio().length > 1;
@@ -9829,6 +9865,18 @@ function cancelacionC(){
   formula = formula.replace(/(del año [^\s,]+) del Registro/g, '$1, del Registro');   // «… del año 2019, del Registro …»
   let tipo = val('cAlcanceTipo') || 'parcial';
   if(tipo === 'superficie') tipo = 'parcial';
+  /* Cláusula tipo «TOTAL Y PARCIAL DERECHOS»: una inscripción se cancela totalmente
+     y la otra parcialmente (cabida y derechos adquiridos). Usa las dos primeras
+     inscripciones del panel izquierdo (o la escrita en C como la total). */
+  if(tipo === 'mixta'){
+    const lista = inscripcionesDominio();
+    const f = x => `Fojas ${fojasTxt(x.fojas, x.vta)}, N° ${blank(x.num, '____')} del año ${blank(x.anio, '____')}`;
+    const total = propias ? {fojas: val('cFojas'), num: val('cNumeroInsc'), anio: val('cAnioInsc'), cbr: val('cCbrAnterior') || val('cbr')} : lista[0];
+    const parcial = propias ? lista[0] : (lista[1] || {});
+    const cbrT = blank(total.cbr || val('cbr'), '____________'), cbrP = parcial.cbr || val('cbr');
+    const regP = !cbrP || normTxt(cbrP) === normTxt(cbrT) ? 'del Registro de Propiedad del mismo Conservador' : `del Registro de Propiedad del Conservador de Bienes Raíces de ${cbrP}`;
+    return `3.- Transcurrido el plazo de dos años, cancélese totalmente, por el solo ministerio de la ley, la inscripción anterior relativa al mismo inmueble, en lo pertinente, especialmente la de ${f(total)}, del Registro de Propiedad del Conservador de Bienes Raíces de ${cbrT}, subinscribiéndose al margen de ella la presente Resolución e Inscripción. A su vez, cancélese parcialmente conforme a la cabida que se pretende regularizar y a los derechos adquiridos por ${solicitanteMin()}, la inscripción de ${f(parcial)} ${regP}.`;
+  }
   const libre = String(val('cAlcanceCancelacion') || '').trim();
   const alcance = libre || {
     parcial: 'parcialmente, conforme a la cabida que se intenta regularizar',
@@ -10147,7 +10195,7 @@ function partesCPositiva(tab){
   } else {
     const certificado = [val('cCertN') ? 'N° '+val('cCertN') : '', val('cCertFecha') ? 'de fecha '+fechaProsa(val('cCertFecha')) : ''].filter(Boolean).join(', ');
     const certificadoTexto = (val('cCertTexto') || 'Certificado del cual consta que se efectuaron las publicaciones legales, se fijaron los carteles y no se ha deducido oposición dentro del proceso de saneamiento hasta plazo legal de sesenta días hábiles posteriores a la segunda publicación,').replace(/^Certificado\b/, 'Certificado' + (certificado ? ' '+certificado+',' : ''));
-    const visto = `La solicitud adjunta y declaración jurada ${delPeticionario()}, la Resolución Exenta N° E-${blank(val('cResPreviaN'))}, de fecha ${fechaDelAnio(val('cResPreviaFecha'))}, ${certificadoTexto} ${normativaVistoC(false)}`;
+    const visto = `La solicitud adjunta y declaración jurada ${delPeticionario()}, la Resolución Exenta N° E-${blank(val('cResPreviaN'))}, de fecha ${fechaDelAnio(val('cResPreviaFecha'))}, ${String(val('cRectN') || '').trim() ? `rectificada por la Resolución Exenta N° E-${String(val('cRectN')).trim().replace(/^E-\s*/i, '')}, de fecha ${fechaDelAnio(val('cRectFecha'))}, ` : ''}${certificadoTexto} ${normativaVistoC(false)}`;
     bloques.push(bl('exp', `Exp.Nº: ${d.expN}`), bl('materia', materia),
       bl('lugarFecha', `Región del Maule, ${fechaProsa(val('resCFecha'))}`),
       bl('resN', `RES. EXENTA N°: E-${blank(val('resCN'))}`),
@@ -10170,7 +10218,8 @@ function partesCPositiva(tab){
       bl('res-3', cSinInscripcion()
         ? `3.- Inscríbase en el Registro de Propiedad del Conservador de Bienes Raíces de ${d.cbr}, en consideración a que, de acuerdo al análisis realizado durante la tramitación del procedimiento administrativo, la propiedad carece de Inscripción Conservatoria.`
         : cancelacionC()),
-      bl('res-4', '4.- ' + PUBLICACION_C), bl('cierre', 'Anótese, Notifíquese y Archívese.'));
+      ...(cambioJurisdiccionC(d) ? [bl('res-4', '4.- ' + cambioJurisdiccionC(d))] : []),
+      bl(cambioJurisdiccionC(d) ? 'res-5' : 'res-4', (cambioJurisdiccionC(d) ? '5.- ' : '4.- ') + PUBLICACION_C), bl('cierre', 'Anótese, Notifíquese y Archívese.'));
   }
   bloques.push(bl('firma', `${upper(d.seremi)}\n${de}`), bl('distribucion', `DISTRIBUCIÓN:\n${Interesados()}\nExpediente\nOf. De Partes\n${inicialesDistribucion()}`));
   return {materia, fecha, de, a: notifica ? a : '', bloques, cabecera: notifica ? cabecera : ''};
@@ -10972,7 +11021,7 @@ function partesResolucionB(){
 
     bloques.push(bl('resuelvo-titulo', 'RESUELVO:'));
     bloques.push(bl('res-1', `1.- Acéptese la solicitud a nombre de ${nombresRes}, respecto del inmueble ubicado en lugar ${ubicacionRes}.`));
-    bloques.push(bl('res-2', `2.- Publíquese la presente resolución en extracto por dos veces en un diario de circulación regional, los días primero y quince del mes que corresponda o en la edición inmediatamente siguiente si el diario o periódico no se publicare en los días indicados.`));
+    bloques.push(bl('res-2', `2.- Publíquese la presente resolución en extracto por dos veces en un diario de circulación regional, los días primero y quince del mes que corresponda o en la edición siguiente si el diario no se publicare en los días indicados.`));
     bloques.push(bl('res-3', `3.- Asimismo, fíjese carteles de la presente resolución en extracto durante 15 días en el oficio del Conservador de Bienes Raíces con jurisdicción sobre la comuna a la que pertenece el inmueble que se pretende regularizar y en la Oficina de Partes de esta Secretaría Regional Ministerial. Los carteles deberán fijarse dentro de los 15 días hábiles siguientes a la segunda publicación y, entre otros antecedentes, deberán hacer mención a la fecha en que se efectuó la segunda publicación y la del vencimiento del plazo para deducir oposición.`));
     bloques.push(bl('res-4', `4.- Fíjese un cartel en el frontis del inmueble que se regulariza, haciendo referencia entre otros antecedentes, a la fecha de la segunda publicación y al vencimiento del plazo para deducir oposición.`));
     bloques.push(bl('res-5', `5.- Notifíquese ${alALa()} la presente resolución por carta certificada al domicilio que ${v('registra','registran')} en estos antecedentes administrativos o mediante correo electrónico si ha señalado expresamente ser ${notificadoForma()} de esta forma.`));
@@ -11042,7 +11091,7 @@ function partesNotificacionB(){
 
   if(positivo){
     bloques.push(bl('resuelve-1', `1) Aceptar su solicitud de regularización de título de dominio, conforme al procedimiento establecido en el D.L. N° 2.695, de 1979.`));
-    bloques.push(bl('resuelve-2', `2) Que dicha solicitud se publique por 2 veces los días 1° y 15° indistintamente del mes que corresponda, en el diario de circulación regional.`));
+    bloques.push(bl('resuelve-2', `2) Que dicha solicitud se publique por 2 veces los días 1° y 15° indistintamente del mes que corresponda, en un diario de circulación regional.`));
   } else {
     bloques.push(bl('resuelve-1', `1) Denegar Solicitud de regularización de título de dominio conforme al procedimiento establecido en D.L. N° 2.695/79 presentada por ${variosDest? 'ustedes':'usted'}.`));
   }
