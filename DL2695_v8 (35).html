@@ -1363,8 +1363,8 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
                 </div>
               </div>
               <div data-lateral="matriz" class="field">
-                <label>Rol Matriz</label>
-                <input type="text" id="bRolMatriz" placeholder="" data-fmt="rol">
+                <label>Rol Matriz <span class="hint" id="bRolMatrizOrigen">· igual al Rol de Avalúo</span></label>
+                <input type="text" id="bRolMatriz" placeholder="Igual al Rol de Avalúo" data-fmt="rol">
               </div>
             </div>
             <div data-lateral="tecnica" class="field">
@@ -16550,6 +16550,31 @@ function aplicarPerfil(cambio){
   if(typeof RP !== 'undefined') RP.render();
   try{ const w = q('asignacionesFrame') && q('asignacionesFrame').contentWindow; if(w && w.aplicarFiltroPerfil) w.aplicarFiltroPerfil(); }catch(e){}
 }
+
+/* Etapa B: el Rol Matriz repite el Rol de Avalúo. Mientras no se escriba otro a
+   mano, cambia junto con él; si se escribe uno distinto, se respeta, y al borrarlo
+   vuelve a copiar el Rol de Avalúo. */
+function sincronizarRolMatrizB(){
+  const rol = q('rolAvaluo'), mat = q('bRolMatriz');
+  if(!rol || !mat) return;
+  const previo = rol.dataset.previo || '';
+  if(!mat.value.trim() || mat.value === previo){
+    if(mat.value !== rol.value){ mat.value = rol.value; mat.dispatchEvent(new Event('input', {bubbles: true})); }
+  }
+  rol.dataset.previo = rol.value;
+  const ori = q('bRolMatrizOrigen');
+  if(ori) ori.textContent = mat.value && mat.value !== rol.value ? '· escrito a mano (distinto del Rol de Avalúo)' : '· igual al Rol de Avalúo';
+}
+window.addEventListener('load', ()=>{
+  const rol = q('rolAvaluo'), mat = q('bRolMatriz');
+  if(rol && mat){
+    rol.dataset.previo = mat.value.trim() ? (mat.value === rol.value ? rol.value : '\u0000') : rol.value;
+    ['input', 'change'].forEach(ev => rol.addEventListener(ev, sincronizarRolMatrizB));
+    mat.addEventListener('input', ()=>{ const ori = q('bRolMatrizOrigen'); if(ori) ori.textContent = mat.value && mat.value !== rol.value ? '· escrito a mano (distinto del Rol de Avalúo)' : '· igual al Rol de Avalúo'; });
+    mat.addEventListener('change', ()=>{ if(!mat.value.trim()) sincronizarRolMatrizB(); });
+    setTimeout(sincronizarRolMatrizB, 600);
+  }
+});
 
 window.addEventListener('load', ()=>{
   const ovl = q('perfilOverlay'); if(!ovl) return;
