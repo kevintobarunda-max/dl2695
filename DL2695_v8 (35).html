@@ -357,6 +357,12 @@
   .bit-checklist input[type="checkbox"]{margin:0;cursor:pointer;}
   .bit-checklist label.hecha{color:var(--gris-600);}
   .revc-abrir{margin:0 0 12px;}
+  .recordatorios{border:1px solid #f0d9a8;background:#fffaf0;border-radius:10px;padding:7px 12px;margin:0 0 12px;font-size:12.5px;}
+  .recordatorios > summary{cursor:pointer;font-weight:700;color:#8a5a12;list-style:none;}
+  .recordatorios > summary::-webkit-details-marker{display:none;}
+  .recordatorios > summary span{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#f3dfb4;color:#7a4e0c;font-size:11px;text-align:center;}
+  .recordatorios ul{margin:8px 0 2px;padding-left:18px;line-height:1.45;color:var(--tinta);}
+  .recordatorios li{margin:2px 0;}
   /* Panel de la Etapa C: tarjetas numeradas, ayudas breves y lo opcional en desplegables */
   .c-panel .c-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
   .c-panel .c-top .revc-abrir{margin:0 0 0 auto;}
@@ -2024,6 +2030,7 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
     <div class="panel-body" id="tab-informeB" style="display:none">
       <fieldset>
         <legend>Resultado de la etapa técnica</legend>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;font-weight:600;font-size:12.5px"><input type="checkbox" id="ibRolVecino" style="width:auto;margin-top:2px" onchange="generar()"> <span>Rol vecino: el predio no tiene inscripción vigente ni rol propio · pedir una <b>nueva inscripción</b> sin cancelar la del vecino <span class="hint" style="font-weight:400">(usa la inscripción del panel izquierdo)</span></span></label>
         <div class="gender-toggle">
           <button type="button" id="btnBPositivo" class="active m" onclick="setSentidoB('positivo')">✓ Procede continuar</button>
           <button type="button" id="btnBNegativo" class="f" onclick="setSentidoB('negativo')">✕ No procede continuar</button>
@@ -8518,6 +8525,7 @@ mainTabs.forEach(btn=>{
     if(tab.endsWith('Revocacion')) q('tab-'+tab).prepend(q('revReferencia'));
     if(tab.endsWith('Desarchivo') && !q('tab-'+tab).contains(q('desReferencia'))) q('tab-'+tab).prepend(q('desReferencia'));
     if(tab === 'resolucionC') setTimeout(revisionCAlEntrar, 250);
+    try{ mostrarRecordatorios(tab); }catch(e){}
     moverOrigenPosesion(tab);
     if(tab === 'jerarquico'){ renderJqFilas(); if(!correspondeMinutaJerarquica()) setTimeout(()=> flashStatus('⚠ ' + motivoNoCorrespondeJerarquico()), 50); }
 
@@ -10958,7 +10966,7 @@ function partesInformeB(){
 
     /* La cancelación de la inscripción anterior (y si es parcial o total) se ordena en
        la Resolución C; el Informe B ya no la menciona. */
-    bloques.push(bl('p4', `4.- En lo demás, habiéndose cumplido las diligencias sugeridas, y de conformidad a lo expuesto en el primer Informe Jurídico, se estima pertinente continuar con la tramitación de la solicitud y disponer las diligencias necesarias, de acuerdo con el Art. 11º y siguientes del D.L. Nº 2.695 y su Reglamento, para que en definitiva el inmueble se inscriba a nombre ${delSolicitante()} en el Registro de Propiedad del Conservador de Bienes Raíces de ${d.cbr}.`));
+    bloques.push(bl('p4', `4.- En lo demás, habiéndose cumplido las diligencias sugeridas, y de conformidad a lo expuesto en el primer Informe Jurídico, se estima pertinente continuar con la tramitación de la solicitud y disponer las diligencias necesarias, de acuerdo con el Art. 11º y siguientes del D.L. Nº 2.695 y su Reglamento, para que en definitiva el inmueble se inscriba a nombre ${delSolicitante()} en el Registro de Propiedad del Conservador de Bienes Raíces de ${d.cbr}.${chk('ibRolVecino') ? ` Atendido a que el predio en cuestión no cuenta con inscripción vigente ni rol propio, sino que se acompañó un Rol Vecino, no resulta procedente solicitar la cancelación de la inscripción de ${inscripcionesDominio().map(x => `Fojas ${fojasTxt(x.fojas, x.vta)}, Nº ${blank(x.num, '____')} del año ${blank(x.anio, '____')}`).join(' y ')} del mismo Conservador, debiendo en consecuencia requerirse la práctica de una nueva inscripción a favor ${delSolicitante()}.` : ''}`));
   } else {
     bloques.push(bl('p3', `3.- Que, ${solicitanteMin()} no ${v('logra','logran')} acreditar el hecho de tener la posesión material indicada en la postulación, ni que esta reúna los requisitos de plazo, continuidad y exclusividad, contemplados y exigidos por el Artículo 2° del Decreto Ley antes citado, ni los requisitos ordenados por el artículo 4° del D.L. N° 2.695/79, en concordancia con lo dispuesto en el Artículo 925° del Código Civil, que dispone que: "Se deberá probar la posesión del suelo por hechos positivos, de aquellos que da el dominio como el corte de maderas, la construcción de edificios, la de cerramientos, las plantaciones o sementeras, y otros de igual significación, ejecutados sin el consentimiento del que disputa la posesión".`));
     if(usaSuperficieB()) bloques[bloques.length - 1] = bl('p3', '3.- ' + textoDiscrepanciaSuperficie());
@@ -11886,6 +11894,78 @@ function partesDesarchivo(tab){
   bloques.push(bl('firma', `${upper(d.seremi)}\n${de}`));
   bloques.push(bl('distribucion', `DISTRIBUCIÓN:\n-${varios ? 'Los indicados' : g('El indicado','La indicada','Los indicados','Las indicadas')}\n-Unidad de Regularización\n-Oficina de Partes\n${inicialesDistribucion()}`));
   return {materia, fecha: fechaCorta(d.fecha), de, a: '', bloques};
+}
+
+/* ============================================================
+   RECORDATORIOS por producto (documento «Recordatorios.docx» del repositorio).
+   Se muestran plegados arriba del formulario de cada producto.
+   ============================================================ */
+const RECORDATORIOS = {
+  'Jurídico 1': ['Ver si el solicitante está vivo o muerto.',
+    'Revisar si se trata de propiedad fiscal (sale en el avalúo: si es de SERVIU, municipalidad, etc.).',
+    'Revisar que el Formulario 2 y 2.2 esté firmado por el solicitante, no por un representante ante notario.',
+    'Revisar que esté el CIP y litigios (requisitos del D.L.).'],
+  'Etapa B': ['Revisar el plano, la minuta de deslindes y el informe técnico: deben coincidir superficie, deslindes y el rol que ampara. Contrastar con la escritura para que la ubicación sea la misma que se vendió.',
+    'En la Resolución B, la fecha del informe técnico es la del informe técnico de mensura o, en su defecto, la que sale abajo en el plano (p. ej. «enero 2025»).',
+    'Fijarse si el plano es catastral (más de una persona): si lo es, debe indicarse «Plano Catastral N°…».',
+    'En el Jurídico 2 revisar la provincia y la inscripción a cancelar. Si no tiene inscripción conservatoria, cerciorarse para que no le cancelen al vecino (casilla «Rol vecino» del Informe B).',
+    'Completar la Verificación de la Posesión Material.',
+    'Fijarse en el rol que ampara la posesión.'],
+  'Resolución C': ['Revisar que el solicitante esté vivo.',
+    'Revisar el Pre Rol, el Formulario 7 y el Certificado de no oposición.',
+    'Ver que no esté archivada; si lo está, hay que desarchivar (Otros → Desarchivo).',
+    'Revisar que el Pre Rol se haya otorgado con el rol correcto: debe coincidir con el que ampara la propiedad.',
+    'Revisar la respuesta de la DOM; si no está, oficiar a la DOM. Si hay reitera sin respuesta de más de dos o tres meses, resolver con el criterio de uno.',
+    'Si es C positiva va el RUT; si es negativa, no va.',
+    'En los Vistos se copia la Resolución B y sus rectificatorias, si corresponde.'],
+  'Reposición': ['Revisar si el solicitante está vivo o muerto.',
+    'Revisar si se interpuso dentro de plazo: perfil de Anita → SIAC → consultar con el RUT del solicitante o representante legal (también se acompaña la notificación en el recurso).',
+    'Antes de reasignarla, estudiar el recurso y decidir si se acoge o rechaza. Con la decisión, en el perfil de Anita indicar si se interpuso jerárquico en subsidio o solo, y si se acoge o rechaza; luego buscar el expediente y reasignar.',
+    'Revisar las razones por las que se denegó y si se subsanan con lo nuevo.',
+    'Ver el tipo de notificación en las cláusulas tipo (personal, tácita, a representante).'],
+  'Jerárquico': ['Tener a la vista la resolución que negó la reposición y la resolución por la que se repuso.',
+    'Se sube desde el perfil de Anita, adjuntando el informe; debe quedar en la casilla de Jdiazburgos. Si no queda ahí, avisar para que se envíe ticket.',
+    'Lo firman sólo don Mario y el postulante.'],
+  'Revocatoria': ['Ver cuál fue el vicio y qué hay que revocar.',
+    'Poner atención a los datos del solicitante, los puntos 9, 10, 11 y 12, y cambiar los datos del Resuelvo.',
+    'Se imprimen tres copias y, firmadas, se entregan a don Hernán; lo mismo con la notificación.'],
+  'Rectificatoria': ['Revisar qué se va a corregir y copiar ese punto.',
+    'Se entregan tres copias a don Hernán, y lo mismo con las notificaciones una vez firmadas.'],
+  'Desarchivo': ['Revisar que estén el Formulario 7, el Certificado de No Oposición y el Pre Rol.',
+    'Tres copias firmadas más la notificación en Word.'],
+  'Oficios': ['Se debe acompañar el CIP, el avalúo y la escritura, si tiene.',
+    'Una vez firmado por todos se entregan 3 copias a don Hernán (aplica también para documento digital).',
+    'Sólo se oficia si (excluyentes): 1. es menor a 5.000 m²; 2. es rural; 3. no proviene de herencia o herencia remota.',
+    'SERVIU es el Servicio de Vivienda y MINVU es la SEREMI de Vivienda.',
+    'Se pueden incluir comunas distintas en SERVIU y MINVU; en DOM debe ser la misma comuna.',
+    'El oficio por Doc Digital no lleva la firma del Seremi.']
+};
+function grupoRecordatorio(tab){
+  if(/^(informe|resolucion|notificacion)$/.test(tab)) return 'Jurídico 1';
+  if(/^(posesion|informeB|resolucionB|notificacionB)$/.test(tab)) return 'Etapa B';
+  if(/C$/.test(tab)) return 'Resolución C';
+  if(/Rep$/.test(tab)) return 'Reposición';
+  if(tab === 'jerarquico') return 'Jerárquico';
+  if(/Revocacion$/.test(tab)) return 'Revocatoria';
+  if(/Rectificatoria$/.test(tab)) return 'Rectificatoria';
+  if(/Desarchivo$/.test(tab)) return 'Desarchivo';
+  if(tab === 'oficios') return 'Oficios';
+  return '';
+}
+function mostrarRecordatorios(tab){
+  let caja = q('recordatoriosCaja');
+  const grupo = grupoRecordatorio(tab), lista = RECORDATORIOS[grupo];
+  const destino = tab === 'oficios' ? document.querySelector('#oficiosView .panel-body') : q('tab-' + tab);
+  if(!lista || !destino){ if(caja) caja.hidden = true; return; }
+  if(!caja){
+    caja = document.createElement('details');
+    caja.id = 'recordatoriosCaja'; caja.className = 'recordatorios';
+    caja.addEventListener('toggle', ()=>{ try{ localStorage.setItem('dl2695_recordatorios_abierto', caja.open ? '1' : ''); }catch(e){} });
+    try{ caja.open = localStorage.getItem('dl2695_recordatorios_abierto') === '1'; }catch(e){}
+  }
+  caja.hidden = false;
+  caja.innerHTML = `<summary>📝 Recordatorios · ${escaparHtml(grupo)} <span>${lista.length}</span></summary><ul>${lista.map(t => '<li>' + escaparHtml(t) + '</li>').join('')}</ul>`;
+  if(caja.parentNode !== destino || destino.firstElementChild !== caja) destino.prepend(caja);
 }
 
 function partesDe(tab){
