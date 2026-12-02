@@ -357,6 +357,10 @@
   .bit-checklist input[type="checkbox"]{margin:0;cursor:pointer;}
   .bit-checklist label.hecha{color:var(--gris-600);}
   .revc-abrir{margin:0 0 12px;}
+  .revc-pto small.revc-auto{color:#1f6b3a;font-weight:600;}
+  .revc-tabla tr.revc-sec td{background:#eef2f8;color:var(--azul-900);font-weight:700;font-size:11px;letter-spacing:.5px;text-transform:uppercase;padding:5px 8px;}
+  .c-aviso{border:1px solid #f0d9a8;background:#fffaf0;border-radius:8px;padding:6px 10px;margin:0 0 10px;font-size:12px;color:#6b4a10;line-height:1.45;}
+  .c-aviso button{margin-left:6px;}
   .recordatorios{border:1px solid #f0d9a8;background:#fffaf0;border-radius:10px;padding:7px 12px;margin:0 0 12px;font-size:12.5px;}
   .recordatorios > summary{cursor:pointer;font-weight:700;color:#8a5a12;list-style:none;}
   .recordatorios > summary::-webkit-details-marker{display:none;}
@@ -1878,6 +1882,8 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
       <div class="field"><label for="cCbrAnteriorMenu">Conservador</label><select id="cCbrAnteriorMenu" data-temporal onchange="elegirTerrenoC(this)"></select><input type="text" aria-label="Otro valor" style="display:none" id="cCbrAnterior" oninput="generar()" autocomplete="off"></div>
     </div>
     <p class="c-nota">En blanco se usan las inscripciones del panel izquierdo (con varias: «… y …, ambas del Registro…»).</p>
+    <div id="cAvisosCbr"></div>
+    <div class="field"><label for="cCuerpoCierto">Cuerpo cierto del inmueble a cancelar <span class="c-ayuda">· obligatorio para Curicó, Talca y San Javier (pauta C)</span></label><input type="text" id="cCuerpoCierto" oninput="generar()" autocomplete="off" placeholder="el Lote N° 6 de la Parcela Santa Regina, de 1.927,04 m²"></div>
     <div class="field"><label for="cAlcanceTipo">Alcance de la cancelación</label><select id="cAlcanceTipo" onchange="generar()"><option value="parcial">Parcial · conforme a la cabida que se intenta regularizar</option><option value="derechos">Parcial conforme a la cabida y total respecto de los derechos del solicitante</option><option value="total">Total</option><option value="mixta">Total una inscripción y parcial la otra (cabida y derechos)</option></select></div>
     <div class="field"><label for="cJurisdiccion">Cambio de jurisdicción <span class="c-ayuda">· resuelvo arts. 54, 88 y 89 del Reglamento del Registro Conservatorio</span></label><select id="cJurisdiccion" onchange="generar()"><option value="auto">Automático · si el Conservador que inscribe es distinto al de la inscripción anterior</option><option value="si">Sí, agregarlo</option><option value="no">No agregarlo</option></select></div>
     <details class="c-mas" id="cAlcanceManual"><summary>Redactar el alcance a mano <span>reemplaza la opción elegida</span></summary>
@@ -9855,11 +9861,60 @@ function capitalizarInicial(t){ t = String(t || '').trim(); return t ? t.charAt(
    inscribe no es el de la inscripción anterior (p. ej. Maule y Talca), se agrega
    un resuelvo que ordena cumplir los arts. 54, 88 y 89 del Reglamento y oficiar
    al Conservador anterior para las cancelaciones. */
+/* «II. Oficiar a la DOM» de la pauta: sólo se oficia si (excluyentes) el inmueble es
+   menor a 5.000 m², rural y la posesión proviene de cesiones de derechos, compra de
+   cuotas, compraventas de derechos u otras similares o de simple posesión material;
+   no se oficia si proviene de herencia o herencia remota (Memorándum N°1-2024).
+   En Linares, Sagrada Familia, Longaví y Maule el oficio va en Word; en las demás
+   comunas, por Doc Digital (cuando no existió principio de coordinación). */
+const DOM_EN_WORD = ['linares', 'sagrada familia', 'longavi', 'maule'];
+function criterioOficioDom(){
+  const m2 = superficieEnM2() || 0, rural = val('tipoBien') !== 'Urbano', modo = val('modoAdq');
+  const herencia = /^herencia/.test(modo);
+  const similares = ['comite', 'compraventaCuota', 'cesion', 'simple', 'privado', 'compraventa', 'promesa'].includes(modo);
+  const via = val('comuna') ? (DOM_EN_WORD.includes(normTxt(val('comuna'))) ? ' · DOM de ' + val('comuna') + ': en Word' : ' · por Doc Digital') : '';
+  if(!m2) return {corresponde: null, texto: 'Falta la superficie para saber si corresponde oficiar'};
+  if(m2 >= 5000) return {corresponde: false, texto: 'No se oficia: superficie de 5.000 m² o más'};
+  if(!rural) return {corresponde: false, texto: 'No se oficia: inmueble urbano'};
+  if(herencia) return {corresponde: false, texto: 'No se oficia: posesión por herencia (Memorándum N°1-2024)'};
+  if(similares) return {corresponde: true, texto: 'Corresponde oficiar a la DOM' + via};
+  return {corresponde: null, texto: 'Revisar si la forma de adquisición es similar a cesión o compra de derechos' + via};
+}
+/* «III. Observaciones»: Curicó (total derechos y parcial superficie + cuerpo cierto),
+   Talca y San Javier (cuerpo cierto) y Conservadores nuevos (cambio de jurisdicción). */
+const CBR_CUERPO_CIERTO = ['curico', 'talca', 'san javier'];
+const CBR_NUEVOS = {'longavi': 'Linares', 'san clemente': 'Talca', 'maule': 'Talca'};
+/* El «Conservador de la inscripción anterior» elegido en C manda; si está en blanco,
+   el de la inscripción del panel izquierdo. */
+function cbrAnteriorC(){
+  return val('cCbrAnterior') || (inscripcionesDominio()[0] || {}).cbr || val('cbr') || '';
+}
+function cbrNuevoC(){ return val('cCbr') || val('cbr') || ((cbrDeComuna(val('comuna')) || {}).cbr) || ''; }
+function avisoJurisdiccionC(){
+  const nuevo = cbrNuevoC(), padre = CBR_NUEVOS[normTxt(nuevo)];
+  if(!padre || cSinInscripcion()) return '';
+  return normTxt(cbrAnteriorC()) === normTxt(nuevo) || !cbrAnteriorC() ? padre : '';
+}
+function usarCbrAnteriorC(cbr){ const c = q('cCbrAnterior'); if(c){ c.value = cbr; c.dispatchEvent(new Event('input', {bubbles: true})); } generar(); }
+function usarFormulaCurico(){ const t = q('cAlcanceTipo'); if(t){ t.value = 'derechos'; } generar(); }
+function avisosInscripcionC(){
+  const caja = q('cAvisosCbr'); if(!caja) return;
+  const avisos = [], ant = cbrAnteriorC(), nAnt = normTxt(ant);
+  if(!cSinInscripcion()){
+    if(nAnt === 'curico' && val('cAlcanceTipo') !== 'derechos')
+      avisos.push(`Conservador de Curicó: la pauta pide cancelar en forma <b>total respecto a derechos y parcial respecto a superficie</b>. <button type="button" class="btn btn-outline btn-sm" onclick="usarFormulaCurico()">Usar esa fórmula</button>`);
+    if(CBR_CUERPO_CIERTO.includes(nAnt) && !String(val('cCuerpoCierto') || '').trim())
+      avisos.push(`Conservador de ${escaparHtml(ant)}: completa el <b>cuerpo cierto</b> del inmueble a cancelar (recuadro de abajo).`);
+    const padre = avisoJurisdiccionC();
+    if(padre) avisos.push(`El Conservador de ${escaparHtml(cbrNuevoC())} es nuevo: si la inscripción anterior está en <b>${padre}</b>, indícalo para agregar el resuelvo de cambio de jurisdicción. <button type="button" class="btn btn-outline btn-sm" onclick="usarCbrAnteriorC('${padre}')">Está en ${padre}</button>`);
+  }
+  const html = avisos.map(a => '<div class="c-aviso">⚠ ' + a + '</div>').join('');
+  if(caja.dataset.html !== html){ caja.dataset.html = html; caja.innerHTML = html; }
+}
 function cambioJurisdiccionC(d){
   if(cSinInscripcion() || val('cJurisdiccion') === 'no') return '';
   const nuevo = val('cCbr') || val('cbr') || ((cbrDeComuna(val('comuna')) || {}).cbr) || '';
-  const propias = ['cFojas', 'cNumeroInsc', 'cAnioInsc'].some(id => String(val(id) || '').trim());
-  const anterior = (propias ? val('cCbrAnterior') : (inscripcionesDominio()[0] || {}).cbr) || val('cCbrAnterior') || val('cbr') || '';
+  const anterior = cbrAnteriorC();
   const distinto = nuevo && anterior && normTxt(nuevo) !== normTxt(anterior);
   if(!distinto && val('cJurisdiccion') !== 'si') return '';
   return `Ordénese al Conservador de Bienes Raíces de ${blank(nuevo, '____________')}, dar estricto cumplimiento a los Artículos 54°, 88° y 89° del Reglamento del Registro Conservatorio de Bienes Raíces. Una vez efectuada la inscripción, se ruega oficiar al Conservador de Bienes Raíces de ${blank(distinto || val('cJurisdiccion') === 'si' ? anterior : '', '____________')}, con el objeto de que este último efectúe las cancelaciones que en derecho corresponda, debiendo enviar copia de la respectiva inscripción.`;
@@ -9870,7 +9925,14 @@ function cancelacionC(){
   let formula = propias
     ? `Fojas ${blank(val('cFojas'))}, N° ${blank(val('cNumeroInsc'))} del año ${blank(val('cAnioInsc'))} del Registro de Propiedad del Conservador de Bienes Raíces de ${blank(val('cCbrAnterior') || val('cbr'))}`
     : inscripcionFormula('N°');
+  /* Si en C se eligió otro Conservador para la inscripción anterior, ése es el que se cita. */
+  if(!propias && val('cCbrAnterior')){
+    const base = (inscripcionesDominio()[0] || {}).cbr || val('cbr');
+    if(base && normTxt(base) !== normTxt(val('cCbrAnterior'))) formula = formula.split('Conservador de Bienes Raíces de ' + base).join('Conservador de Bienes Raíces de ' + val('cCbrAnterior'));
+  }
   formula = formula.replace(/(del año [^\s,]+) del Registro/g, '$1, del Registro');   // «… del año 2019, del Registro …»
+  const cuerpo = String(val('cCuerpoCierto') || '').trim().replace(/[.\s]+$/, '');
+  if(cuerpo) formula += `, en lo relativo al cuerpo cierto correspondiente a ${cuerpo}`.replace(/correspondiente a el\b/, 'correspondiente al');
   let tipo = val('cAlcanceTipo') || 'parcial';
   if(tipo === 'superficie') tipo = 'parcial';
   /* Cláusula tipo «TOTAL Y PARCIAL DERECHOS»: una inscripción se cancela totalmente
@@ -9879,7 +9941,7 @@ function cancelacionC(){
   if(tipo === 'mixta'){
     const lista = inscripcionesDominio();
     const f = x => `Fojas ${fojasTxt(x.fojas, x.vta)}, N° ${blank(x.num, '____')} del año ${blank(x.anio, '____')}`;
-    const total = propias ? {fojas: val('cFojas'), num: val('cNumeroInsc'), anio: val('cAnioInsc'), cbr: val('cCbrAnterior') || val('cbr')} : lista[0];
+    const total = propias ? {fojas: val('cFojas'), num: val('cNumeroInsc'), anio: val('cAnioInsc'), cbr: val('cCbrAnterior') || val('cbr')} : {...lista[0], cbr: val('cCbrAnterior') || lista[0].cbr};
     const parcial = propias ? lista[0] : (lista[1] || {});
     const cbrT = blank(total.cbr || val('cbr'), '____________'), cbrP = parcial.cbr || val('cbr');
     const regP = !cbrP || normTxt(cbrP) === normTxt(cbrT) ? 'del Registro de Propiedad del mismo Conservador' : `del Registro de Propiedad del Conservador de Bienes Raíces de ${cbrP}`;
@@ -10036,6 +10098,7 @@ function actualizarModelosCRepo(){
   q('cInscripcionAnteriorCampos').style.display = positiva && !cSinInscripcion() ? '' : 'none';
   if(q('cAlcanceManual') && String(val('cAlcanceCancelacion') || '').trim()) q('cAlcanceManual').open = true;
   q('cBloqueNegativo').style.display = positiva ? 'none' : '';
+  try{ avisosInscripcionC(); }catch(e){}
   document.querySelectorAll('.datos-inscripcion-c').forEach(el=>el.style.display = activeMainTab() === 'resolucionC' && positiva ? 'block' : 'none');
   q('repFormaAcogerBloque').style.display = esReposicionLoteo() ? '' : 'none';
   q('repLoteoCampos').style.display = esReposicionLoteo() ? '' : 'none';
@@ -10446,20 +10509,27 @@ function inscripcionRolada(d){
 /* ---------- Revisión antes de la Resolución C ----------
    Lista de puntos por expediente, con estado (por hacer · hecho · algo falla) y notas.
    Se guarda por N° de expediente, así cada expediente conserva su propia revisión. */
+/* Checklist según la «Pauta elaboración Resolución Definitiva – Resolución C»
+   (I. Revisar · II. Oficiar a la DOM · III. Observaciones). Se conservan las
+   claves anteriores para no perder lo ya marcado en cada expediente. */
 const REVISION_C = [
-  {k:'vivo',      t:'Solicitante vivo'},
-  {k:'prerol',    t:'Reusar prerol'},
-  {k:'form7',     t:'Formulario N°7'},
-  {k:'archivado', t:'Expediente archivado'},
-  {k:'rolMatriz', t:'Rol matriz calce con B'},
-  {k:'resB',      t:'Resolución B y rectificaciones (N°)'},
+  {k:'vivo',      sec:'I. Revisar', t:'Solicitante(s) vivo(s)'},
+  {k:'prerol',    t:'Pre Rol SII', s:'el expediente cuenta con Pre Rol'},
+  {k:'form7',     t:'Formulario N° 7 incorporado en plazo'},
+  {k:'archivado', t:'Expediente no archivado', s:'si está archivado, desarchivar mediante resolución de desarchivo (Otros → Desarchivo)'},
+  {k:'rolMatriz', t:'Pre Rol otorgado con el rol correcto', s:'debe coincidir con el que ampara la propiedad y con el indicado en la Resolución B'},
+  {k:'dom', auto:true, sec:'II. Oficiar a la DOM', t:'Oficio y respuesta DOM', s:'sólo si: menor a 5.000 m², rural y posesión por cesiones / compra de cuotas o derechos / simple posesión; no si herencia o herencia remota (Memorándum N°1-2024). Reitera sin respuesta: resolver C con los antecedentes del expediente (Circular N°3)'},
+  {k:'loteo',     t:'Loteo irregular', s:'indica si el inmueble forma parte de un loteo irregular'},
+  {k:'nombreInm', sec:'III. Observaciones', t:'Nombre correcto del inmueble', s:'especial mención con nombres P.P. Cora'},
+  {k:'form1',     t:'Formulario N°1', s:'nombre · C.I. (va sólo en C positiva) · ocupación · estado civil'},
+  {k:'resB',      t:'Vistos: Resolución B y rectificatorias (N° y fecha)', s:'y D.S. N°30 de 26-03-2026 · Res. N°36 de 2024 de Contraloría'},
   {k:'plano',     t:'Plano aprobado'},
   {k:'minuta',    t:'Minuta de deslindes'},
-  {k:'form1',     t:'Formulario N°1', s:'nombre · C.I. · ocupación · estado civil'},
   {k:'tecnico',   t:'Informe técnico', s:'ubicación · superficie · rol matriz'},
   {k:'titulo',    t:'Título de la posesión'},
-  {k:'inscripcion', t:'Inscripción conservatoria'},
-  {k:'loteo',     t:'Loteo irregular', s:'indica si el inmueble forma parte de un loteo irregular'},
+  {k:'inscripcion', t:'Inscripción conservatoria', s:'sin inscripción: adjuntar «Consulta de antecedentes de un bien raíz» (SII) · con inscripción: pedirla al CBR (art. 42 a) → Oficio al Conservador)'},
+  {k:'cuerpoCierto', auto:true, t:'Cancelación según el Conservador', s:'Curicó: total respecto a derechos y parcial respecto a superficie + cuerpo cierto · Talca y San Javier: cuerpo cierto'},
+  {k:'jurisdiccion', auto:true, t:'Cambio de jurisdicción', s:'Conservadores nuevos de Longaví, San Clemente y Maule'},
   {k:'hecha',     t:'Resolución C hecha', final:true}
 ];
 function revisionCDe(exp){
@@ -10481,6 +10551,10 @@ function revcSugerencia(k){
       case 'titulo': return tituloModoAdquisicion() || '';
       case 'inscripcion': return sinInscripcion() ? 'Carece de Inscripción Conservatoria' : (val('fojas') ? inscripcionFormula() : '');
       case 'prerol': return val('rolAvaluo') ? 'Rol ' + val('rolAvaluo') : '';
+      case 'dom': return criterioOficioDom().texto;
+      case 'cuerpoCierto': { const a = cbrAnteriorC(); return a ? 'Inscripción anterior en ' + a + (CBR_CUERPO_CIERTO.includes(normTxt(a)) ? ' → completar cuerpo cierto' : '') : ''; }
+      case 'jurisdiccion': return cambioJurisdiccionC({}) ? 'Se agrega el resuelvo de cambio de jurisdicción' : avisoJurisdiccionC() ? 'Revisar: Conservador nuevo' : '';
+      case 'nombreInm': return val('ubicacion') || '';
     }
   }catch(e){}
   return '';
@@ -10536,9 +10610,9 @@ function renderRevisionC(forzar){
     + REVISION_C.map(x => {
         const it = r.items[x.k] || {e: '', n: ''};
         const sug = revcSugerencia(x.k);
-        return `<tr class="${it.e || ''}${x.final ? ' final' : ''}">
+        return (x.sec ? `<tr class="revc-sec"><td colspan="4">${esc(x.sec)}</td></tr>` : '') + `<tr class="${it.e || ''}${x.final ? ' final' : ''}">
           <td class="c"><input type="checkbox" ${it.e === 'hecho' ? 'checked' : ''} onchange="revcMarcar('${x.k}', this.checked)" aria-label="${esc(x.t)} hecho"></td>
-          <td><span class="revc-pto">${esc(x.t)}${x.s ? '<small>' + esc(x.s) + '</small>' : ''}</span></td>
+          <td><span class="revc-pto">${esc(x.t)}${x.s ? '<small>' + esc(x.s) + '</small>' : ''}${x.auto && sug ? '<small class="revc-auto">→ ' + esc(sug) + '</small>' : ''}</span></td>
           <td class="f"><button type="button" class="revc-falla ${it.e === 'falla' ? 'on' : ''}" onclick="revcFalla('${x.k}')" title="Marcar que algo le falla">⚠</button></td>
           <td class="n"><input type="text" data-temporal value="${esc(it.n)}" placeholder="${esc(sug || 'Notas')}" oninput="revcNota('${x.k}', this.value)"></td>
         </tr>`;
@@ -11917,7 +11991,11 @@ const RECORDATORIOS = {
     'Revisar el Pre Rol, el Formulario 7 y el Certificado de no oposición.',
     'Ver que no esté archivada; si lo está, hay que desarchivar (Otros → Desarchivo).',
     'Revisar que el Pre Rol se haya otorgado con el rol correcto: debe coincidir con el que ampara la propiedad.',
-    'Revisar la respuesta de la DOM; si no está, oficiar a la DOM. Si hay reitera sin respuesta de más de dos o tres meses, resolver con el criterio de uno.',
+    'Revisar la respuesta de la DOM; si no está, oficiar a la DOM (ver criterio en el checklist). Si hay reitera sin respuesta, resolver la Res. C con los antecedentes del expediente según la Circular N°3.',
+    'Revisar el nombre correcto del inmueble (especial mención con nombres P.P. Cora).',
+    'Sin inscripción conservatoria: adjuntar el certificado «Consulta de antecedentes de un bien raíz» del SII. Con inscripción: pedirla al CBR (art. 42 letra a) del D.L. N° 2.695).',
+    'Curicó: cancelar en forma total respecto a derechos y parcial respecto a superficie, y completar el cuerpo cierto. Talca y San Javier: completar el cuerpo cierto.',
+    'Cambio de jurisdicción: tener en cuenta el resuelvo para los Conservadores nuevos de Longaví, San Clemente y Maule.',
     'Si es C positiva va el RUT; si es negativa, no va.',
     'En los Vistos se copia la Resolución B y sus rectificatorias, si corresponde.'],
   'Reposición': ['Revisar si el solicitante está vivo o muerto.',
@@ -11937,7 +12015,8 @@ const RECORDATORIOS = {
     'Tres copias firmadas más la notificación en Word.'],
   'Oficios': ['Se debe acompañar el CIP, el avalúo y la escritura, si tiene.',
     'Una vez firmado por todos se entregan 3 copias a don Hernán (aplica también para documento digital).',
-    'Sólo se oficia si (excluyentes): 1. es menor a 5.000 m²; 2. es rural; 3. no proviene de herencia o herencia remota.',
+    'Sólo se oficia si (excluyentes): 1. es menor a 5.000 m²; 2. es rural; 3. la posesión proviene de cesiones de derechos, compra de cuotas de dominio, compraventas de derechos u otras similares o de simple posesión material. No se oficia si proviene de herencia o herencia remota (Memorándum N°1-2024 Seremi Maule).',
+    'Si no existió principio de coordinación se oficia por Doc Digital, salvo las DOM de Linares, Sagrada Familia, Longaví y Maule, que van en Word.',
     'SERVIU es el Servicio de Vivienda y MINVU es la SEREMI de Vivienda.',
     'Se pueden incluir comunas distintas en SERVIU y MINVU; en DOM debe ser la misma comuna.',
     'El oficio por Doc Digital no lleva la firma del Seremi.']
