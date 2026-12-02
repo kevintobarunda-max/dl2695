@@ -357,6 +357,10 @@
   .bit-checklist input[type="checkbox"]{margin:0;cursor:pointer;}
   .bit-checklist label.hecha{color:var(--gris-600);}
   .revc-abrir{margin:0 0 12px;}
+  .b-sup-aviso{border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.5;}
+  .b-sup-aviso.ok{background:#f1faf4;border:1px solid #bfe3cb;border-left:4px solid #2f7d4f;color:#1f4d31;}
+  .b-sup-aviso.bad{background:#fdf1ef;border:1px solid #f0c7c0;border-left:4px solid #b23a2f;color:#7a2b22;}
+  .b-sup-aviso button{margin-left:6px;}
   .revc-pto small.revc-auto{color:#1f6b3a;font-weight:600;}
   .revc-tabla tr.revc-sec td{background:#eef2f8;color:var(--azul-900);font-weight:700;font-size:11px;letter-spacing:.5px;text-transform:uppercase;padding:5px 8px;}
   .c-situacion{border:1px solid #f0d9a8;background:#fffaf0;border-left:4px solid #d9a441;border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:12.5px;color:#5b4210;}
@@ -15800,13 +15804,39 @@ function actualizarDifSuperficieB(){
   const el = q('bDifSuperficie'), d = superficieDiscrepancia();
   el.style.display = (on && d.ok) ? '' : 'none';
   if(on && d.ok){
-    el.innerHTML = 'Diferencia de superficie: <b>' + numeroALocal(d.dif, 2) + ' mt2</b>'
-      + (d.t > d.s ? ' — ⚠ la superficie del informe técnico es mayor a la solicitada' : '');
+    /* (sólo se reescribe si cambia, para no perder el clic en el botón) */
+    const ponerHtml = (clase, html)=>{ if(el.dataset.html !== html){ el.dataset.html = html; el.innerHTML = html; } el.className = clase; };
+    /* Si en terreno se constató MENOS de lo solicitado no hay inconveniente: se acoge
+       por la superficie del informe técnico. El problema es cuando hay MÁS. */
+    const dif = numeroALocal(d.dif, 2);
+    if(d.t < d.s){
+      ponerHtml('b-sup-aviso ok', `✅ <b>No hay inconveniente: corresponde acoger.</b> La superficie del informe técnico (${numeroALocal(d.t, 2)} mt2) es <b>menor</b> a la solicitada (${numeroALocal(d.s, 2)} mt2), diferencia de ${dif} mt2. Se regulariza la superficie constatada en terreno; esto no es motivo de rechazo.`
+        + ` <button type="button" class="btn btn-primary btn-sm" onclick="acogerConSuperficieTecnica()">✓ Acoger con ${numeroALocal(d.t, 2)} mt2</button>`);
+    } else if(d.t > d.s){
+      ponerHtml('b-sup-aviso bad', `⚠ <b>Motivo de rechazo:</b> la superficie del informe técnico (${numeroALocal(d.t, 2)} mt2) es <b>mayor</b> a la solicitada (${numeroALocal(d.s, 2)} mt2) en ${dif} mt2.`);
+    } else {
+      ponerHtml('b-sup-aviso ok', '✅ Las superficies coinciden: no hay discrepancia que justifique el rechazo.');
+    }
   }
+}
+/* Acoge la B con la superficie del informe técnico (cuando es menor a la solicitada). */
+function acogerConSuperficieTecnica(){
+  const t = val('bSupTecnica');
+  const sup = q('superficie');
+  if(sup && t){ sup.value = t; sup.dispatchEvent(new Event('input', {bubbles: true})); sup.dispatchEvent(new Event('change', {bubbles: true})); }
+  const c = q('bMotivoSup'); if(c){ c.checked = false; toggleClass('row-bMotivoSup', 'checked', false); }
+  setSentidoB('positivo');
+  actualizarDifSuperficieB();
+  generar();
+  flashStatus('B acogida con la superficie del informe técnico: ' + t + ' mt2');
 }
 function textoDiscrepanciaSuperficie(){
   const d = superficieDiscrepancia();
   const f = (n, v) => (v && !isNaN(n)) ? numeroALocal(n, 2) : '________';
+  /* Constatado en terreno MÁS de lo solicitado: la posesión excede lo pedido. */
+  if(d.ok && d.t > d.s){
+    return `Que, ${solicitanteMin()} no ${v('logra','logran')} acreditar la posesión material del inmueble en los términos solicitados ni que esta reúna los requisitos de certeza, continuidad y exclusividad exigidos por el Artículo 2 del Decreto Ley N° 2.695 de 1979, en relación con el Artículo 4 del mismo cuerpo legal y el Artículo 925 del Código Civil, toda vez que existió una discrepancia entre la superficie indicada en la solicitud, correspondiente a ${f(d.s, val('bSupSolicitada'))} mt2, y la superficie efectivamente constatada durante la verificación técnica, equivalente a ${f(d.t, val('bSupTecnica'))} mt2, la que excede en ${numeroALocal(d.dif, 2)} mt2 a la solicitada. En consecuencia, la posesión constatada en terreno abarca una superficie mayor a la pretendida, generándose una indeterminación respecto del inmueble objeto de la solicitud e impidiendo tener por acreditada la posesión material en los términos y extensión originalmente solicitados.`;
+  }
   return `Que, ${solicitanteMin()} no ${v('logra','logran')} acreditar la posesión material sobre la totalidad de la superficie solicitada ni que esta reúna los requisitos de certeza, continuidad y exclusividad exigidos por el Artículo 2 del Decreto Ley N° 2.695 de 1979, en relación con el Artículo 4 del mismo cuerpo legal y el Artículo 925 del Código Civil, toda vez que existió una discrepancia entre la superficie indicada en la solicitud, correspondiente a ${f(d.s, val('bSupSolicitada'))} mt2, y la superficie efectivamente constatada durante la verificación técnica, equivalente a ${f(d.t, val('bSupTecnica'))} mt2. En consecuencia, no se acreditó el ejercicio de actos posesorios sobre la diferencia de ${d.ok ? numeroALocal(d.dif, 2) : '________'} mt2, generándose una indeterminación respecto del inmueble pretendido e impidiendo tener por acreditada la posesión material en los términos y extensión originalmente solicitados.`;
 }
 
