@@ -858,6 +858,11 @@
   /* ---- ficha de cada cesión de derechos ---- */
   .cesion-card{border:1px solid #d9e2ef;border-left:3px solid var(--azul-700);border-radius:10px;padding:10px 12px 8px;margin-bottom:10px;background:#fbfdff;}
   .cesion-card .grid2:last-child{margin-bottom:0;}
+  .cesion-inscrita{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;margin:2px 0 6px;cursor:pointer;}
+  .cesion-inscrita input{width:auto;margin:0;}
+  .cesion-insc{border:1px dashed #cdd7e6;border-radius:8px;padding:8px 10px 2px;margin-bottom:6px;background:#fff;}
+  .cesion-insc .vta{display:flex;align-items:center;gap:5px;font-size:11.5px;margin-top:4px;font-weight:400;}
+  .cesion-insc .vta input{width:auto;margin:0;}
   .cesiones-actions{display:flex;align-items:center;gap:8px;margin-top:2px;}
 
   /* ---- ficha de cada solicitante ---- */
@@ -8869,7 +8874,8 @@ function onMotivo(cb, rowId){
    CESIONES DE DERECHOS (una o varias)
    ============================================================ */
 function cesionVacia(){
-  return {fecha:'', repertorio:'', notario:'', contraparte:'', objeto:'porcentaje', porcentaje:'', retazoSup:''};
+  return {fecha:'', repertorio:'', notario:'', contraparte:'', objeto:'porcentaje', porcentaje:'', retazoSup:'',
+    inscrita:false, iFojas:'', iVta:false, iNum:'', iAnio:'', iCbr:''};
 }
 
 function normalizarCesion(c){
@@ -8882,7 +8888,10 @@ function normalizarCesion(c){
     contraparte: x.contraparte || '',
     objeto: objetos.indexOf(x.objeto) !== -1 ? x.objeto : 'porcentaje',
     porcentaje: x.porcentaje || '',
-    retazoSup: x.retazoSup || ''
+    retazoSup: x.retazoSup || '',
+    /* «Título inscrito»: la cesión está inscrita en el Conservador. */
+    inscrita: !!x.inscrita,
+    iFojas: x.iFojas || '', iVta: !!x.iVta, iNum: x.iNum || '', iAnio: x.iAnio || '', iCbr: x.iCbr || ''
   };
 }
 
@@ -8949,7 +8958,17 @@ function renderCesiones(){
                oninput="updateCesion(${i},'retazoSup',this.value)">
       </div>
     </div>
-  </div>`).join('') + `<div class="cesiones-actions">
+    <label class="cesion-inscrita"><input type="checkbox" ${c.inscrita ? 'checked' : ''} onchange="updateCesion(${i},'inscrita',this.checked); renderCesiones();"> Título inscrito <span class="hint">· la cesión está inscrita en el Conservador</span></label>
+    ${c.inscrita ? `<div class="cesion-insc">
+      <div class="grid2">
+        <div class="field"><label>Fojas</label><input type="text" value="${escapeAttr(c.iFojas)}" oninput="updateCesion(${i},'iFojas',this.value)">
+          <label class="vta"><input type="checkbox" ${c.iVta ? 'checked' : ''} onchange="updateCesion(${i},'iVta',this.checked)"> Vuelta</label></div>
+        <div class="field"><label>N°</label><input type="text" value="${escapeAttr(c.iNum)}" oninput="updateCesion(${i},'iNum',this.value)"></div>
+        <div class="field"><label>Año</label><input type="text" inputmode="numeric" value="${escapeAttr(c.iAnio)}" oninput="updateCesion(${i},'iAnio',this.value)"></div>
+        <div class="field"><label>Conservador de Bienes Raíces de</label><input type="text" list="listaCbrCesion" value="${escapeAttr(c.iCbr)}" placeholder="${escapeAttr(val('cbr') || '')}" oninput="updateCesion(${i},'iCbr',this.value)"></div>
+      </div>
+    </div>` : ''}
+  </div>`).join('') + `<datalist id="listaCbrCesion">${CBR_MAULE.map(x => '<option value="' + escapeAttr(x) + '">').join('')}</datalist>` + `<div class="cesiones-actions">
     <button type="button" class="btn btn-outline btn-sm" onclick="agregarCesion()">+ Agregar otra cesión</button>
     <span class="hint">Cada instrumento quedará descrito por separado en el informe.</span>
   </div>`;
@@ -9296,8 +9315,23 @@ function fundamentoTituloAparente(tipoInstrumento, variosInstrumentos){
   return `De este modo, ${inst} constituye un "título aparente" en los términos del Artículo 3° inciso segundo del Decreto Ley N° 2.695, al tratarse de un antecedente escrito que manifiesta la voluntad de transferir el dominio y que hace presumible la continuidad de las posesiones, permitiendo ${alALa()} agregar a su posesión la de ${v('su antecesor','sus antecesores')} conforme al Punto 4.2.4 de la Circular N° 3 de 2022 de la Subsecretaría de Bienes Nacionales.`;
 }
 
+/* «…, inscrita a Fojas 12 Vuelta, N° 34 del año 2015 del Registro de Propiedad del
+   Conservador de Bienes Raíces de Talca» cuando la cesión es título inscrito. */
+/* La inscripción va justo después del repertorio: «…anotada bajo el repertorio N° 123,
+   e inscrita a Fojas 12, N° 34 del año 2015 del Registro de Propiedad del Conservador
+   de Bienes Raíces de Talca, donde adquiere…». */
+function inscripcionCesionEnDetalle(c, texto){
+  const ins = inscripcionCesionTxt(c);
+  if(!ins) return texto;
+  const conRep = texto.replace(/(anotada bajo el repertorio N° [^,]*),/, '$1' + ins + ',');
+  return conRep !== texto ? conRep : texto.replace(/[.\s]+$/, '') + ins;
+}
+function inscripcionCesionTxt(c){
+  if(!c || !c.inscrita) return '';
+  return `, e inscrita a Fojas ${fojasTxt(c.iFojas, c.iVta)}, N° ${blank(c.iNum, '____')} del año ${blank(c.iAnio, '____')} del Registro de Propiedad del Conservador de Bienes Raíces de ${blank(c.iCbr || val('cbr'), '____________')}`;
+}
 function detalleInstrumentoCesion(c){
-  return `celebrada con fecha ${fechaProsa(c.fecha)}, en la Notaría Pública de ${blank(c.notario)}, anotada bajo el repertorio N° ${blank(c.repertorio)}, donde ${v('adquiere','adquieren')} de parte de ${blank(c.contraparte)} ${objetoAdquiridoDe(c, 'de los derechos que a '+elLa()+' cedente le correspondían en la propiedad a mayor extensión donde se encuentra el inmueble que se pretende regularizar mediante el presente procedimiento administrativo', 'la propiedad a mayor extensión donde se encuentra el inmueble que se pretende regularizar mediante el presente procedimiento administrativo')}`;
+  return inscripcionCesionEnDetalle(c, `celebrada con fecha ${fechaProsa(c.fecha)}, en la Notaría Pública de ${blank(c.notario)}, anotada bajo el repertorio N° ${blank(c.repertorio)}, donde ${v('adquiere','adquieren')} de parte de ${blank(c.contraparte)} ${objetoAdquiridoDe(c, 'de los derechos que a '+elLa()+' cedente le correspondían en la propiedad a mayor extensión donde se encuentra el inmueble que se pretende regularizar mediante el presente procedimiento administrativo', 'la propiedad a mayor extensión donde se encuentra el inmueble que se pretende regularizar mediante el presente procedimiento administrativo')}`);
 }
 
 function textoCesionesDerechos(){
