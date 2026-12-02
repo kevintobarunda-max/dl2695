@@ -20153,11 +20153,20 @@ function alternarProductosTarea(){
   if(!panel.hidden){ cerrarProductosTarea(); return; }
   const exp = val('expN');
   if(!exp){ q('statusLine').textContent = 'Ingresa el número de expediente para elegir una tarea.'; return; }
-  const grupo = document.querySelector('#mainTabs button[data-tab].active')?.closest('.nav-etapa');
+  const activo = document.querySelector('#mainTabs button[data-tab].active');
+  const grupo = activo?.closest('.nav-etapa');
   if(!grupo) return;
+  /* En «Otros» sólo se ofrecen los productos de la causa abierta (p. ej. Revocación:
+     su Resolución y su Notificación), no los de todas las causas. */
+  const causa = activo.closest('.otros-productos');
+  const botones = causa ? causa.querySelectorAll('button[data-tab]')
+    : activo.classList.contains('otros-directo') ? [activo]
+    : grupo.querySelectorAll('button[data-tab]');
+  const nombreCausa = causa ? (document.querySelector(`[aria-controls="${causa.id}"]`)?.textContent || '')
+    : activo.classList.contains('otros-directo') ? activo.textContent : '';
   const lista = q('productoTarea');
   lista.replaceChildren();
-  for(const boton of grupo.querySelectorAll('button[data-tab]')){
+  for(const boton of botones){
     const tab = boton.dataset.tab;
     const tarea = bitacoraTareaDeTab(tab);
     if(!tarea || !productoHabilitado(tab)) continue;
@@ -20174,7 +20183,7 @@ function alternarProductosTarea(){
   lista.onchange();
   panel.dataset.exp = exp;
   panel.dataset.tab = activeMainTab();
-  q('tituloProductoTarea').textContent = grupo.querySelector('.nav-etapa-toggle').textContent + ' · Expediente Nº '+exp;
+  q('tituloProductoTarea').textContent = grupo.querySelector('.nav-etapa-toggle').textContent + (nombreCausa ? ' · ' + nombreCausa.trim() : '') + ' · Expediente Nº '+exp;
   panel.hidden = false;
   q('btnTareaProducto').setAttribute('aria-expanded','true');
   lista.querySelector('input')?.focus();
