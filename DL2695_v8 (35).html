@@ -9368,7 +9368,7 @@ function motivosTextos(){
       ? `De acuerdo a lo indicado, ${solicitanteMin()} no ${v('cumpliría','cumplirían')} el requisito establecido en ${reg.norma}, norma que homogeneizó en ${reg.factorPalabras} unidades tributarias mensuales el avalúo fiscal máximo que habilita para solicitar el reconocimiento de la calidad de ${poseedorCalidad()}, sin distinguir entre bienes raíces urbanos y rurales.`
       : `De acuerdo a lo indicado, ${solicitanteMin()} no ${v('cumpliría','cumplirían')} el requisito establecido en ${reg.norma}, que disponía que "Los poseedores materiales de bienes raíces rurales o urbanos, cuyo avalúo fiscal para el pago del impuesto territorial sea inferior a ochocientas o a trescientas ochenta unidades tributarias, respectivamente, que carezcan de título inscrito, podrán solicitar de la Dirección de Tierras y Bienes Nacionales que se les reconozca la calidad de poseedores regulares de dichos bienes (...)".`;
 
-    out.avaluo = `Que, ${v('señala','señalan')} ${solicitanteMin()} que la propiedad se encuentra amparada por el Rol de Avalúo Fiscal Nº ${blank(val('rolAvaluo'))}, Comuna de ${blank(val('comuna'))}, con un Avalúo Fiscal total de ${money(val('avaluoTotal'))||'$____________'}, excediendo ${limite}, cuyo equivalente a la fecha de ingreso de la solicitud asciende a ${tope}. ${cita} Al no tratarse de una pequeña propiedad raíz en los términos del citado Artículo 1°, y considerando que el cumplimiento de este requisito debe apreciarse a la época de presentación de la solicitud${epoca}, el inmueble queda fuera del ámbito de aplicación de este procedimiento de excepción, ${rechazo11}.`;
+    out.avaluo = `Que, ${v('señala','señalan')} ${solicitanteMin()} que la propiedad se encuentra amparada por el Rol de Avalúo Fiscal Nº ${blank(val('rolAvaluo'))}, Comuna de ${blank(val('comuna'))}, ${avaluoMotivoTexto()} excediendo ${limite}, cuyo equivalente a la fecha de ingreso de la solicitud asciende a ${tope}. ${cita} Al no tratarse de una pequeña propiedad raíz en los términos del citado Artículo 1°, y considerando que el cumplimiento de este requisito debe apreciarse a la época de presentación de la solicitud${epoca}, el inmueble queda fuera del ámbito de aplicación de este procedimiento de excepción, ${rechazo11}.`;
   }
 
   if(q('mo-loteo').checked){
@@ -10467,6 +10467,25 @@ function rolesAvaluo(){
   return lista;
 }
 function hayVariosRoles(){ return rolesAvaluo().length > 1; }
+/* Monto con que se revisa el tope del Art. 1°: el avalúo fiscal PROPORCIONAL
+   (escrito o calculado con la superficie). Con varios roles se suma el proporcional
+   de cada uno; un rol sin proporcional aporta su total. */
+function avaluoMotivoTexto(){
+  const total = money(val('avaluoTotal')), prop = money(val('avaluoProporcional') || window.__ultimoProporcional || '');
+  if(prop) return `con un Avalúo Fiscal total de ${total || '$____________'} y un Avalúo Fiscal Proporcional de ${prop}, este último`;
+  return `con un Avalúo Fiscal total de ${total || '$____________'},`;
+}
+function avaluoParaTope(calculado){
+  const roles = rolesAvaluo();
+  let monto = 0, usoTotal = false;
+  roles.forEach((r, i) => {
+    let prop = parseNum(r.prop) || 0;
+    if(!prop && i === 0) prop = calculado != null ? calculado : (window.__ultimoProporcional || 0);
+    if(prop) monto += prop;
+    else { const t = parseNum(r.total) || 0; if(t){ monto += t; usoTotal = true; } }
+  });
+  return {monto, fuente: usoTotal ? 'total' : 'proporcional'};
+}
 /* Números de rol, unidos: «1234-5 y 1234-6». */
 function rolesNumeros(){ return unirConY(rolesAvaluo().map(r => blank(r.rol, '______')), ', '); }
 /* «Nº 1234-5, con un Avalúo Fiscal Total de $X.- y un Avalúo Fiscal Proporcional de $Y.-» por cada rol. */
@@ -12946,16 +12965,19 @@ function calcular(){
   window.__ultimoRegimen = regimen;
   q('calcTope').textContent = `${money(tope)||'$0'} (${regimen.factorTexto} UTM)`;
 
-  /* Si se regulariza sólo una parte del rol se compara el proporcional; si no, el total. */
-  const usado = parseNum(val('avaluoProporcional')) || 0;
-  const comparar = (m2Reg && m2Totales && m2Reg < m2Totales) ? (usado || proporcional) : (avaluoTotal || usado);
+  /* El tope se revisa SIEMPRE con el avalúo fiscal proporcional (el escrito o el
+     calculado). Sólo si aún no hay proporcional se usa el total, avisándolo. Con
+     varios roles se suman los proporcionales de cada uno. */
+  const cmp = avaluoParaTope(proporcional);
+  const comparar = cmp.monto;
   const estado = q('calcEstado');
+  const base = cmp.fuente === 'total' ? ' · con el avalúo total (falta el proporcional)' : ' · con el avalúo proporcional';
   if(!comparar || !tope){
     estado.innerHTML = '<span class="badge warn">Completa los datos</span>';
   } else if(comparar <= tope){
-    estado.innerHTML = '<span class="badge ok">Dentro del tope legal</span>';
+    estado.innerHTML = `<span class="badge ok">Dentro del tope legal</span><span class="hint" style="font-size:11px;margin-left:6px">${money(comparar)}${base}</span>`;
   } else {
-    estado.innerHTML = '<span class="badge bad">Excede el tope legal</span>';
+    estado.innerHTML = `<span class="badge bad">Excede el tope legal</span><span class="hint" style="font-size:11px;margin-left:6px">${money(comparar)}${base}</span>`;
   }
 }
 
