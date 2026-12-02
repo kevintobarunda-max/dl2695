@@ -10295,16 +10295,18 @@ function partesResolucion(){
     bloques.push(bl('res-1', `1.- Acójase la solicitud de regularización presentada por ${nombresRes}, respecto del inmueble ubicado en ${ubicacionRes}, en virtud de lo dispuesto en el artículo 10 del Decreto Ley N° 2.695/79. Procédase a los trámites y gestiones necesarias para darle curso progresivo al procedimiento solicitado.`));
     bloques.push(bl('res-2', `2.- Notifíquese ${alALa()} la presente resolución por carta certificada al domicilio que ${v('registra','registran')} en estos autos administrativos.`));
     bloques.push(bl('res-3', publicacion));
+    bloques.push(bl('res-anotese', 'Anótese, notifíquese, archívese.'));
   } else {
     bloques.push(bl('cons-2', `2.- Que, los antecedentes ${delSolicitante()} y del inmueble fueron analizados jurídicamente por la Unidad de Regularización de esta Secretaría Regional.`));
     bloques.push(bl('cons-3', `3.- Que, del informe jurídico evacuado por la Unidad de Regularización se concluye que no resulta procedente acceder a la solicitud de regularización de posesión, conforme a los siguientes fundamentos:`));
     fundamentosInformeUnoNegativo().forEach(b => bloques.push(bl(b.id, b.texto)));
     bloques.push(bl('cons-4', `4.- Que, en virtud de lo anterior, no procede continuar con la tramitación de la presente solicitud.`));
     bloques.push(bl('resuelvo-titulo', 'RESUELVO:'));
-    bloques.push(bl('res-1', `1.- Deniéguese la solicitud de regularización presentada por ${nombresRes} respecto del inmueble ubicado en ${ubicacionRes}, y ordénese su archivo, en virtud de lo dispuesto en los artículos 2°, 4°, 5°, 11° y 13° del D.L. N° 2695, de 1979, en relación con el Artículo 925° del Código Civil y demás normas aplicables al caso en concreto.`));
+    /* Cláusula tipo «RESUELVO RES A (-)» y modelo Res. A- 213247. */
+    bloques.push(bl('res-1', `1.- Deniéguese la solicitud de regularización presentada por ${nombresRes}, respecto del inmueble ubicado en ${ubicacionRes}, en virtud de lo dispuesto en el Decreto Ley N° 2.695/79, las normas citadas anteriormente, y demás normas aplicables al caso en concreto.`));
     bloques.push(bl('res-2', `2.- Notifíquese ${alALa()} la presente resolución por carta certificada al domicilio que ${v('registra','registran')} en estos antecedentes administrativos.`));
     bloques.push(bl('res-3', publicacion));
-    bloques.push(bl('res-anotese', 'Anótese, Notifíquese y Archívese.'));
+    bloques.push(bl('res-anotese', 'Anótese, notifíquese, archívese.'));
   }
 
   bloques.push(bl('distribucion', `DISTRIBUCIÓN:\n${Interesados()}\nExpediente\nOf. De Partes\n${inicialesDistribucion()}`));
