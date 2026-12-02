@@ -1026,6 +1026,8 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
 
     <button type="button" class="otros-causa" aria-expanded="false" aria-controls="otrosRevocacion">Revocación</button>
 
+    <button type="button" class="otros-causa" aria-expanded="false" aria-controls="otrosDesarchivo">Desarchivo</button>
+
     <button type="button" class="otros-directo" data-tab="cuotaHereditaria">Cuota hereditaria</button>
     <button type="button" class="otros-directo" data-tab="campamentos">Campamentos Serviu</button>
 
@@ -1042,6 +1044,10 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
     <div id="otrosRevocacion" class="otros-productos" role="group" aria-label="Productos de revocación" hidden>
       <button type="button" data-tab="resolucionRevocacion">Resolución</button>
       <button type="button" data-tab="notificacionRevocacion">Notificación</button>
+    </div>
+    <div id="otrosDesarchivo" class="otros-productos" role="group" aria-label="Productos de desarchivo" hidden>
+      <button type="button" data-tab="resolucionDesarchivo">Resolución</button>
+      <button type="button" data-tab="notificacionDesarchivo">Notificación</button>
     </div>
 </div>
 <button type="button" data-tab="oficios">Oficios</button><button type="button" data-tab="bitacora">Bitácora</button><button type="button" data-tab="reporte" data-solo-abogado>Reporte</button><button type="button" data-tab="asignaciones">Asignaciones</button><button type="button" data-tab="reloj">Reloj Control</button>
@@ -1904,6 +1910,23 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
 </fieldset></div>
 <div class="panel-body" id="tab-notificacionRevocacion" style="display:none"><fieldset><legend>Notificación de revocación</legend>
   <div class="field"><label for="revOrdN">N° de Ordinario (SE07-)</label><input type="text" id="revOrdN" oninput="generar()"></div>
+</fieldset></div>
+<div class="panel-body c-panel" id="tab-resolucionDesarchivo" style="display:none"><fieldset class="c-card" id="desReferencia"><legend><span class="c-num">1</span>Resolución de archivo que se revoca</legend>
+  <p class="c-nota">Desarchivo: se revoca la resolución que archivó la solicitud (art. 12 inc. 1° D.L. N° 2.695) porque ya se acompañó el Formulario N° 7. Antes de hacerlo, revisa que estén el Formulario N° 7, el Certificado de No Oposición y el Pre Rol.</p>
+  <div class="c-fila">
+    <div class="field"><label for="desArchN">N° Res. Exenta de archivo</label><input type="text" id="desArchN" oninput="generar()" autocomplete="off" placeholder="00924"></div>
+    <div class="field"><label for="desArchFecha">Fecha de la resolución de archivo</label><input type="date" id="desArchFecha" onchange="generar()"></div>
+  </div>
+  <details class="c-mas"><summary>Desarchivar más expedientes en la misma resolución <span>opcional</span></summary>
+    <div class="field"><label for="desExtra">Un expediente por línea: <b>folio ; nombre ; comuna ; N° res. de archivo ; fecha (dd/mm/aaaa)</b></label>
+    <textarea id="desExtra" rows="3" oninput="generar()" placeholder="191236 ; Juanita de las Mercedes Campos Campos ; Sagrada Familia ; 00924 ; 08/07/2025"></textarea></div>
+  </details>
+</fieldset>
+<fieldset class="c-card"><legend><span class="c-num">2</span>Esta resolución</legend>
+  <div class="c-fila"><div class="field"><label for="desN">N° de esta resolución</label><div class="c-pre"><span>E-</span><input type="text" id="desN" oninput="generar()" autocomplete="off"></div></div></div>
+</fieldset></div>
+<div class="panel-body c-panel" id="tab-notificacionDesarchivo" style="display:none"><fieldset class="c-card"><legend><span class="c-num">1</span>Notificación de desarchivo</legend>
+  <div class="c-fila"><div class="field"><label for="desOrdN">N° de Ordinario</label><div class="c-pre"><span>SE07-</span><input type="text" id="desOrdN" oninput="generar()" autocomplete="off"></div></div></div>
 </fieldset></div>
 <div class="panel-body" id="tab-resolucionFallecimiento" style="display:none"><fieldset><legend>Término Anticipado por Fallecimiento · Resolución</legend><p class="hint">Basada en el modelo de resolución por muerte del repositorio. Los datos del expediente, inmueble y fecha de solicitud se toman del panel izquierdo. No contiene los datos del ejemplo.</p><div class="field"><label for="tfResN">Número de resolución exenta (después de E-)</label><input type="text" id="tfResN"><p class="hint"></p></div></fieldset><fieldset><legend>Solicitante fallecido</legend><p class="hint">Si nombre, RUT y tratamiento se dejan en blanco, se usan los del primer solicitante del expediente. Con varios solicitantes, indica expresamente a cuál corresponde este término.</p><div class="field"><label for="tfNombre">Nombre del solicitante fallecido (si difiere del primero)</label><input type="text" id="tfNombre"><p class="hint"></p></div><div class="field"><label for="tfRut">RUT del solicitante fallecido (si difiere del primero)</label><input type="text" id="tfRut"><p class="hint"></p></div><div class="field"><label for="tfGenero">Tratamiento</label><select id="tfGenero"><option value="">Usar el del primer solicitante</option><option value="M">don</option><option value="F">doña</option></select></div><div class="field"><label for="tfFechaDefuncion">Fecha de fallecimiento</label><input type="date" id="tfFechaDefuncion"><p class="hint"></p></div><div class="field"><label for="tfFolioCertificado">Número / folio del certificado de defunción</label><input type="text" id="tfFolioCertificado"><p class="hint"></p></div></fieldset></div><div class="panel-body" id="tab-notificacionFallecimiento" style="display:none"><fieldset><legend>Término Anticipado por Fallecimiento · Notificación</legend><p class="hint">Basada en QEPD-NOT168908.pdf. Se dirige a la sucesión del solicitante fallecido indicado en la resolución. Completa el domicilio que consta en el expediente.</p><div class="field"><label for="tfOrdN">Número de ordinario (después de E-)</label><input type="text" id="tfOrdN"><p class="hint"></p></div><div class="field"><label for="tfDestinatario">Destinatario (opcional; en blanco: sucesión del solicitante fallecido)</label><input type="text" id="tfDestinatario"><p class="hint"></p></div><div class="field"><label for="tfDestDireccion">Domicilio de notificación · calle / sector</label><input type="text" id="tfDestDireccion"><p class="hint"></p></div><div class="field"><label for="tfDestComuna">Comuna del domicilio · Región del Maule</label><select id="tfDestComuna" onchange="actualizarProvinciaFallecimiento(); generar();"><option value="">Selecciona la Comuna</option></select></div><div class="field"><label for="tfDestProvincia">Provincia (según la Comuna)</label><input type="text" id="tfDestProvincia" readonly><p class="hint"></p></div></fieldset></div>
     <!-- ---- RESOLUCIÓN specific fields ---- -->
@@ -6807,7 +6830,8 @@ function prepararImportacion(tabla){
           <option value="Hipotecas y Gravámenes">Hipotecas y Gravámenes</option>
           <option value="Interdicciones y Prohibiciones de Enajenar">Interdicciones y Prohibiciones de Enajenar</option>
         </select></div>
-        <div class="field" id="ofFieldEmail"><label>Correo de contacto (Conservador)</label><input type="text" id="ofEmailContacto" placeholder=""></div>
+        <div class="field" id="ofFieldEmail"><label>Correo de contacto (Conservador)</label><input type="text" id="ofEmailContacto" placeholder="">
+          <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="ofCbrCopia" style="width:auto" checked onchange="generarOficioPreview()"> Pedir también <b>copia de inscripción</b> <span class="hint" style="font-weight:400">· «Solicita inscripción con vigencia y copia de inscripción»</span></label></div>
       </fieldset>
 
       <fieldset id="ofFieldsetCbrFilas" style="display:none">
@@ -6919,6 +6943,7 @@ const TABS_TEXTO = [
   'posesion', 'informeB', 'resolucionB', 'notificacionB',
   'resolucionRectificatoria', 'notificacionRectificatoria',
   'resolucionRevocacion', 'notificacionRevocacion',
+  'resolucionDesarchivo', 'notificacionDesarchivo',
   'resolucionFallecimiento', 'notificacionFallecimiento', 'resolucionC', 'notificacionC', 'resolucionRep', 'notificacionRep', 'jerarquico'
 ];
 
@@ -6931,12 +6956,13 @@ const TABS_EDICIONES = TABS_TEXTO.concat(
 
 /* Documentos que se pegan completos en la casilla "Cuerpo" del portal, porque
    llevan su propia cabecera (Exp / ORD / ANT / MAT / DE / A). */
-const TABS_CON_CABECERA = ['notificacionRectificatoria', 'notificacionRevocacion', 'notificacionFallecimiento', 'notificacionC', 'notificacion', 'notificacionB', 'notificacionRep'];
+const TABS_CON_CABECERA = ['notificacionRectificatoria', 'notificacionRevocacion', 'notificacionDesarchivo', 'notificacionFallecimiento', 'notificacionC', 'notificacion', 'notificacionB', 'notificacionRep'];
 
 /* Nombre del archivo .txt de cada documento. */
 const NOMBRES_ARCHIVO = {
   resolucionRectificatoria:"Resolución Rectificatoria", notificacionRectificatoria:"Notificación Rectificatoria",
   resolucionRevocacion:"Resolución Revocación", notificacionRevocacion:"Notificación Revocación",
+  resolucionDesarchivo:"Resolución Desarchivo", notificacionDesarchivo:"Notificación Desarchivo",
   resolucionFallecimiento: 'Resolucion_Termino_Anticipado_Fallecimiento',
   notificacionFallecimiento: 'Notificacion_Termino_Anticipado_Fallecimiento',
   resolucionC: 'Resolucion_C', notificacionC: 'Notificacion_C',
@@ -8467,6 +8493,7 @@ mainTabs.forEach(btn=>{
     if(TABS_TEXTO.indexOf(tab) >= 0) state.ultimaTabDoc = tab;
     if(tab.endsWith('Rectificatoria')) q('tab-'+tab).prepend(q('rectReferencia'));
     if(tab.endsWith('Revocacion')) q('tab-'+tab).prepend(q('revReferencia'));
+    if(tab.endsWith('Desarchivo') && !q('tab-'+tab).contains(q('desReferencia'))) q('tab-'+tab).prepend(q('desReferencia'));
     if(tab === 'resolucionC') setTimeout(revisionCAlEntrar, 250);
     moverOrigenPosesion(tab);
     if(tab === 'jerarquico'){ renderJqFilas(); if(!correspondeMinutaJerarquica()) setTimeout(()=> flashStatus('⚠ ' + motivoNoCorrespondeJerarquico()), 50); }
@@ -9871,7 +9898,7 @@ function textoSegunContexto(tab, bloque, texto){
   /* En la revocación (modelo Res. Ex. N° 620) la institución va en prosa en todo el texto,
      salvo la firma y el «DE:». */
   const considerando = (tab.startsWith('resolucion') && /^cons(?:-|$)/.test(bloque))
-    || (/Revocacion$/.test(tab) && !/^(firma|de|cabecera|contacto)$/.test(bloque))
+    || (/(Revocacion|Desarchivo)$/.test(tab) && !/^(firma|de|cabecera|contacto|tabla-desarchivo)$/.test(bloque) && !(/Desarchivo$/.test(tab) && bloque === 'materia'))
     || (tab === 'resolucionC' && bloque === 'vistos')
     || (tab === 'notificacionC' && bloque === 'recursos');
   const normalizado = mayusculasAutoridad(tratamientosEnMinuscula(texto), considerando);
@@ -11742,9 +11769,80 @@ function partesRevocacion(tab){
   return {materia, fecha: fechaCorta(d.fecha), de, a: '', bloques};
 }
 
+/* ============================================================
+   DESARCHIVO — revoca la resolución que archivó la solicitud por no haberse
+   acompañado a tiempo la declaración jurada del art. 12 (Formulario N° 7).
+   Modelos «25. Desarchivo.docx» y «26. Not Desarchivo.docx».
+   ============================================================ */
+function filasDesarchivo(){
+  const fechaDMY = f => { const m = String(f || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(f || ''); };
+  const filas = [{folio: blank(val('expN'), '______'), nombre: sols().map(p => blank(p.nombre, '____________')).join(' y '),
+    comuna: blank(val('comuna'), '______'), res: blank(val('desArchN'), '______'), fecha: blank(fechaDMY(val('desArchFecha')), '__/__/____')}];
+  String(val('desExtra') || '').split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {
+    const c = l.split(/\s*[;|\t]\s*/);
+    filas.push({folio: blank(c[0], '______'), nombre: blank(c[1], '____________'), comuna: blank(c[2], '______'), res: blank(c[3], '______'), fecha: blank(c[4], '__/__/____')});
+  });
+  return filas;
+}
+function partesDesarchivo(tab){
+  const d = encabezadoComun();
+  const notifica = tab === 'notificacionDesarchivo';
+  const exp = blank(val('expN'), '______');
+  const sufijoS = d.subrogancia ? ' (S)' : '';
+  const de = `SECRETARIO REGIONAL MINISTERIAL DE BIENES NACIONALES${sufijoS} REGIÓN DEL MAULE.`;
+  const filas = filasDesarchivo(), varios = filas.length > 1;
+  const bloques = [];
+  if(notifica){
+    const anio = (val('fecha') || new Date().toISOString()).slice(0, 4);
+    const cabecera = `Exp. ${exp}\nORD: SE07- ${blank(val('desOrdN'), '______')} -${anio}\nANT: Notifica Resolución Exenta a través de la cual se Revoca y deja sin efecto Resolución que allí se indica.\nMAT: Notifica resolución que indica.\nTALCA, ${fechaProsa(d.fecha)}`;
+    bloques.push(bl('cabecera', cabecera), bl('de', 'DE: ' + de));
+    solicitantesNotificados().forEach((p, i) => bloques.push(bl('a-' + i, (i === 0 ? 'A: ' : '')
+      + lineaDestinatarioNotif(p, p.domicilio || val('destDireccion') || val('ubicacion'), val('comuna')))));
+    bloques.push(bl('intro', `Mediante la presente, envío copia de Resolución Exenta, que revoca y deja sin efecto la Resolución Exenta N°${blank(val('desArchN'), '______')} de fecha ${fechaProsa(val('desArchFecha'))}, de esta Secretaría Regional Ministerial de Bienes Nacionales, Región del Maule. Dicho lo anterior, me es grato informar, que continuará en forma normal el procedimiento administrativo.`));
+    bloques.push(bl('recursos', 'Infórmese que, en contra de la presente Resolución podrán interponerse los recursos contemplados en el Título IV de la Ley N°19.880, que establece las Bases de los Procedimientos Administrativos que rigen los actos de los Órganos de la Administración del Estado.'));
+    bloques.push(bl('contacto', CONTACTO_NOTIFICACION));
+    bloques.push(bl('saluda', `Saluda atentamente a ${variosSolicitantes() ? 'ustedes' : 'usted'},`));
+    bloques.push(bl('firma', `${upper(d.seremi)}\n${de}`));
+    bloques.push(bl('distribucion', `DISTRIBUCIÓN:\n-${g('Indicado','Indicada','Indicados','Indicadas')}\n-Unidad de Regularización\n-Archivo Oficina de Partes\n${inicialesDistribucion()}`));
+    return {materia: 'Notifica desarchivo', fecha: fechaCorta(d.fecha), de, a: '', bloques, cabecera};
+  }
+  const materia = 'REF.: REVOCA Y DEJA SIN EFECTO LA RESOLUCIÓN EXENTA QUE SE INDICA, DE LA SECRETARÍA REGIONAL MINISTERIAL DE BIENES NACIONALES, REGIÓN DEL MAULE, QUE DECLARÓ EL ARCHIVO DE LAS SOLICITUDES DE REGULARIZACIÓN.';
+  const investidura = chk('subrogancia')
+    ? (val('vSubrogancia') || VISTO_SUBROGANCIA + '.').replace(/[.\s]+$/, '')
+    : `Decreto Supremo N°${blank(val('vNomN'), '30')}, de ${fechaProsa(val('vNomFecha'))}, de nombramiento de SEREMI`;
+  const vistos = `Estos antecedentes; lo dispuesto en el Decreto Ley N° 2.695 de 1979; artículo 61 de la Ley N° 19.880 de 2003; ${investidura}; y la Resolución N°36 de 2024, de la Contraloría General de la República y las resoluciones que se detallan, de la Secretaría Regional Ministerial de Bienes Nacionales, Región del Maule.`;
+  const tabla = ['Folio\tNombre\tComuna\tRes. Exenta Archivo\tFecha'].concat(filas.map(f => [f.folio, f.nombre, f.comuna, f.res, f.fecha].join('\t'))).join('\n');
+  const folios = unirConY(filas.map(f => 'N°' + f.folio), ', ');
+  bloques.push(bl('exp', `Exp.Nº: ${exp}`), bl('materia', materia),
+    bl('lugarFecha', `TALCA, ${fechaProsa(d.fecha)}`), bl('resN', `RES. EXENTA N°: E-${blank(val('desN'), '______')}`),
+    bl('vistos-titulo', 'VISTOS:'), bl('vistos', vistos), bl('cons-titulo', 'CONSIDERANDO:'),
+    bl('cons-1', '1.- Que, se han presentado ante el Ministerio de Bienes Nacionales, solicitudes de regularización respecto de los siguientes usuarios:'),
+    {id: 'tabla-desarchivo', texto: tabla});
+  [
+    'Que, el procedimiento de regularización supone el cumplimiento de requisitos tanto respecto del solicitante como del inmueble.',
+    'Que, el artículo 12° del Decreto Ley N°2.695 de 1979, conforme a las modificaciones introducidas por la Ley N°21.633, que regula los delitos de ocupación ilegal de inmuebles, fija nuevas penas y formas comisivas e incorpora mecanismos eficientes de restitución, establece que, una vez efectuadas las publicaciones y colocado los carteles, el solicitante deberá acreditar a través de una declaración jurada, dentro del plazo de diez días, que no hay juicios pendientes en los términos dispuestos en el numeral 3 del artículo 2°. Acreditada tal situación, el Servicio podrá dictar una resolución que ordene la inscripción del inmueble en el Registro de Propiedad del Conservador de Bienes Raíces respectivo.',
+    'Que, en estos autos administrativos, mediante Resoluciones indicadas en numeral 1 del Considerando, de la Secretaría Regional Ministerial de Bienes Nacionales, Región del Maule, se procedió al archivo de las solicitudes de regularización señaladas, esto en virtud y dando cumplimiento del artículo 12 inciso primero del Decreto Ley N°2695/79.',
+    `Que, se ha incorporado a los citados expedientes administrativos Declaración Jurada contenida en el Formulario N°7, en la cual ${varios ? 'los solicitantes acreditan' : g('el solicitante acredita','la solicitante acredita','los solicitantes acreditan','las solicitantes acreditan')} que no hay juicios pendientes, conforme a lo dispuesto en el artículo 12 del Decreto Ley N° 2.695 de 1979.`,
+    'En razón de lo anterior y, encontrándose cumplido el requisito legal antes indicado.'
+  ].forEach((t, i) => bloques.push(bl('cons-' + (i + 2), `${i + 2}.- ${t}`)));
+  bloques.push(bl('resuelvo-titulo', 'RESUELVO:'));
+  [
+    `REVÓQUESE y déjense sin efecto ${varios ? 'las Resoluciones de archivo indicadas' : 'la Resolución de archivo indicada'} precedentemente, de la Secretaría Regional Ministerial de Bienes Nacionales, Región del Maule, que ${varios ? 'declaran' : 'declara'} el archivo del procedimiento de regularización ${varios ? 'de los expedientes' : 'del expediente'}.`,
+    `ORDÉNESE la continuación del trámite ${varios ? 'de los expedientes señalados' : 'del expediente señalado'}, y emítanse los actos administrativos que correspondan con objeto de dar curso progresivo al procedimiento solicitado por ${varios ? 'estos' : 'este'}.`,
+    'INFÓRMESE que, en contra de la presente Resolución, podrán interponerse los recursos contemplados en el Título IV de la Ley 19.880, que establece las Bases de los Procedimientos Administrativos que rigen los actos de los Órganos de la administración del Estado.',
+    `NOTIFÍQUESE la presente resolución ${varios ? 'a los solicitantes' : alALa()} de autos ${folios}.`,
+    'PUBLÍQUESE la presente resolución en el sitio electrónico del Gobierno Transparente del Ministerio de Bienes Nacionales en la sección "actos y resoluciones", en la categoría "actos con efectos sobre terceros", a objeto de dar cumplimiento con lo previsto en el artículo 7°, de la letra g), de la Ley N°20.285 sobre Acceso a la Información Pública, teniendo presente el deber de confidencialidad acerca de los datos personales que la presente resolución pudiera contener, en virtud de lo dispuesto en la ley N°19.628, debiendo ser estos utilizados estrictamente dentro del marco de funciones del servicio y respetarse las demás exigencias que para su tratamiento establece el ordenamiento jurídico.'
+  ].forEach((t, i) => bloques.push(bl('res-' + (i + 1), `${i + 1}.- ${t}`)));
+  bloques.push(bl('cierre', 'Anótese, regístrese en el Ministerio de Bienes Nacionales, comuníquese y archívese.'));
+  bloques.push(bl('firma', `${upper(d.seremi)}\n${de}`));
+  bloques.push(bl('distribucion', `DISTRIBUCIÓN:\n-${varios ? 'Los indicados' : g('El indicado','La indicada','Los indicados','Las indicadas')}\n-Unidad de Regularización\n-Oficina de Partes\n${inicialesDistribucion()}`));
+  return {materia, fecha: fechaCorta(d.fecha), de, a: '', bloques};
+}
+
 function partesDe(tab){
   if(tab.endsWith('Rectificatoria')) return partesRectificatoria(tab);
   if(tab.endsWith('Revocacion')) return partesRevocacion(tab);
+  if(tab.endsWith('Desarchivo')) return partesDesarchivo(tab);
   if(tab === 'resolucionFallecimiento' || tab === 'notificacionFallecimiento') return partesFallecimiento(tab);
   if(tab === 'resolucionC' || tab === 'notificacionC') return partesC(tab);
   if(tab === 'informe') return partesInforme();
@@ -12559,6 +12657,9 @@ function aplicarVisibilidadEtapaB(tab){
       ubicacion();
       incluir('rol');
       break;
+    case 'resolucionDesarchivo':
+      ubicacion();
+      break;
     case 'resolucionFallecimiento':
     case 'notificacionFallecimiento':
       if(!notificacion){
@@ -13157,6 +13258,16 @@ function pluralConservador(xml){
     .split('Solicita inscripción con vigencia').join('Solicita inscripciones con vigencia')
     .split('copia de inscripción con vigencia').join('copia de las inscripciones con vigencia que se indican a continuación')
     .split('>Interesado<').join('>Interesados<');
+}
+
+/* Modelo «24. Oficio CBR solicita inscripción»: además de la inscripción con
+   vigencia se pide copia de la inscripción. */
+function copiaConservador(xml){
+  return xml
+    .split('Solicita inscripciones con vigencia.').join('Solicita inscripciones con vigencia y copia de inscripciones.')
+    .split('Solicita inscripción con vigencia.').join('Solicita inscripción con vigencia y copia de inscripción.')
+    .split('copia de las inscripciones con vigencia que se indican a continuación').join('copia de las inscripciones con vigencia y copia de las inscripciones que se indican a continuación')
+    .split('copia de inscripción con vigencia.').join('copia de inscripción con vigencia y copia de inscripción:');
 }
 
 function renderOficioTipo(){
@@ -14389,6 +14500,7 @@ async function construirOficioXml(tipo, datos){
   // Oficio masivo: la plantilla trae UNA fila modelo en la tabla; aquí se
   // repite tantas veces como expedientes haya.
   if(cbrVarios){ xml = agregarColumnaExpConservador(pluralConservador(xml)); }
+  if(tipo === 'conservador' && chk('ofCbrCopia')) xml = copiaConservador(xml);
   if(datos.__filas) xml = repetirFilasTabla(xml, datos.__filas);
 
   /* Persona jurídica: sin don/doña, con RUT y en femenino. */
@@ -15171,6 +15283,30 @@ async function paginasDocumentoBPdf(tab, bloques){
     filas.forEach((f, i)=> parrafo(i === 0 ? Bd(f) : N(f)));
   };
 
+  /* Tabla simple (filas separadas por salto de línea y celdas por tabulación):
+     encabezado en negrita y una línea fina bajo cada fila. */
+  const tablaPdf = (texto)=>{
+    const filas = String(texto).split('\n').map(f => f.split('\t'));
+    const pesos = [0.13, 0.37, 0.18, 0.18, 0.14];
+    topY += P.inter;
+    filas.forEach((celdas, k)=>{
+      const fuente = P.fuente - 0.5, inter = P.inter;
+      const altos = celdas.map((c, j)=> envolverTokensPdf(runsATokensPdf(N(c), fuente), anchoTotal * (pesos[j] || 0.2) - 6).length);
+      const alto = Math.max(1, ...altos) * inter + 4;
+      if(topY + alto > limite && topY > P.mSup) nuevaPagina();
+      const y0 = topY; let x = P.mIzq;
+      celdas.forEach((c, j)=>{
+        const w = anchoTotal * (pesos[j] || 0.2);
+        topY = y0 + 2;
+        parrafo(k === 0 ? Bd(c) : N(c), {x0: x + 3, ancho: w - 6, fuente, inter, align: 'left'});
+        x += w;
+      });
+      topY = y0 + alto;
+      const yl = (P.alto - topY).toFixed(2);
+      ops += `0.5 w ${P.mIzq.toFixed(2)} ${yl} m ${(P.mIzq + anchoTotal).toFixed(2)} ${yl} l S\n`;
+    });
+  };
+
   const por = {};
   bloques.forEach(b => { por[b.id] = b.texto; });
   const col = (anchoCol, align)=> ({x0: P.ancho - P.mDer - anchoCol, ancho: anchoCol, fuente: P.fuenteCab, inter: P.interCab, align});
@@ -15198,6 +15334,7 @@ async function paginasDocumentoBPdf(tab, bloques){
         String(b.texto).split('\n').forEach((l, i)=> parrafo(runsRectificatoria(b.id, l), {align: 'justify', antes: (!i || /^\s*“/.test(l)) ? P.inter : 0}));
       else if(tab === 'resolucionRevocacion' && /^res-\d/.test(b.id))
         parrafo(runsVerboMayus(b.texto), {align: 'justify', antes: P.inter});
+      else if(b.id === 'tabla-desarchivo') tablaPdf(b.texto);
       else                           parrafo(N(b.texto), {align: 'justify', antes: P.inter});
     });
   } else if(tab === 'informe'){
@@ -15270,7 +15407,7 @@ function nombreArchivoPdfB(tab){
   if(tab === 'notificacion') return `${exp}-Notificación Resolución A ${state.tipoNotificacion === 'acoge' ? 'Positiva' : 'Negativa'}.pdf`;
   if(tab === 'resolucionRep') return `${exp}-Resolución Reposición ${esRepAcoge() ? 'Acoge' : esRepExtemporaneo() ? 'Inadmisible' : 'Rechaza'}.pdf`;
   if(tab === 'notificacionRep') return `${exp}-Notificación Reposición ${esRepAcoge() ? 'Acoge' : esRepExtemporaneo() ? 'Inadmisible' : 'Rechaza'}.pdf`;
-  if(tab.endsWith('Rectificatoria') || tab.endsWith('Revocacion')) return exp+'-'+NOMBRES_ARCHIVO[tab]+'.pdf';
+  if(tab.endsWith('Rectificatoria') || tab.endsWith('Revocacion') || tab.endsWith('Desarchivo')) return exp+'-'+NOMBRES_ARCHIVO[tab]+'.pdf';
   if(tab === 'resolucionFallecimiento') return `${exp}-Resolución Término Anticipado por Fallecimiento.pdf`;
   if(tab === 'notificacionFallecimiento') return `${exp}-Notificación Término Anticipado por Fallecimiento.pdf`;
   if(tab === 'resolucionC') return `${exp}-Resolución C tipo ${esCPositiva() ? 'Positiva' : 'Negativa'}.pdf`;
@@ -16429,6 +16566,7 @@ const RP = (()=>{
     const tab = tabElegida || state.ultimaTabDoc || activeMainTab();
     if(/Rectificatoria/.test(tab)) return 'RECTIFICATORIA';
     if(/Revocacion/.test(tab)) return 'REVOCACIÓN';
+    if(/Desarchivo/.test(tab)) return 'DESARCHIVO';
     if(/Fallecimiento/.test(tab)) return 'FALLECIMIENTO';
     if(/Rep$/.test(tab)) return 'REPOSICIÓN';
     if(tab === 'jerarquico') return 'JERÁRQUICO';
@@ -18030,6 +18168,16 @@ function documentoFallecimientoWordXml(tab, bloques, cxLogo, cyLogo){
     + celda(logo,colLogo)+celda(cabecera || '<w:p/>',colCab)+'</w:tr></w:tbl>';
   bloques.filter(b=>!cabeceraIds.includes(b.id)).forEach(b=>{
     const titulo = /^(vistos|cons|resuelvo)-titulo$/.test(b.id);
+    if(b.id === 'tabla-desarchivo'){
+      const pesos = [0.13, 0.37, 0.18, 0.18, 0.14];
+      const borde = ['top','left','bottom','right','insideH','insideV'].map(x=>'<w:'+x+' w:val="single" w:sz="4" w:space="0" w:color="000000"/>').join('');
+      out += '<w:p><w:pPr><w:spacing w:before="120" w:after="0"/></w:pPr></w:p><w:tbl><w:tblPr><w:tblW w:w="'+anchoTexto+'" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>'+borde+'</w:tblBorders></w:tblPr><w:tblGrid>'
+        + pesos.map(w=>'<w:gridCol w:w="'+Math.round(anchoTexto*w)+'"/>').join('') + '</w:tblGrid>'
+        + String(b.texto).split('\n').map((fila,k)=>'<w:tr>'+fila.split('\t').map((c,j)=>'<w:tc><w:tcPr><w:tcW w:w="'+Math.round(anchoTexto*(pesos[j]||0.2))+'" w:type="dxa"/></w:tcPr>'
+          + wordParrafo(runsXml([{texto:c, negrita:k===0}]), {align:'left', before:0, after:0}) + '</w:tc>').join('')+'</w:tr>').join('')
+        + '</w:tbl>';
+      return;
+    }
     if(b.id === 'firma'){
       const lineas = String(b.texto).split('\n');
       /* Reposición: la firma va centrada en la mitad derecha, como en el modelo. */
@@ -19296,6 +19444,7 @@ const BITACORA_GRUPOS = [
   {etapa: 'Reposición y Recurso Jerárquico', tareas: ['Resolución Reposición', 'Notificación Reposición', 'Minuta Recurso Jerárquico', 'Minuta Jerárquico enviada']},
   {etapa: 'Rectificatoria, Revocación y Término por fallecimiento', tareas: ['Resolución Rectificatoria', 'Notificación Rectificatoria',
     'Resolución Revocación', 'Notificación Revocación',
+    'Resolución Desarchivo', 'Notificación Desarchivo',
     'Resolución Término Anticipado por Fallecimiento', 'Notificación Término Anticipado por Fallecimiento']},
   {etapa: 'Oficios', tareas: ['Oficio DOM', 'Oficio MINVU', 'Oficio SERVIU', 'Oficio Conservador', 'Oficio masivo']},
   {etapa: 'Generales', tareas: ['Documento derivado a firma', 'Otro']}
@@ -19320,6 +19469,8 @@ const BITACORA_DESDE_TAB = {
   notificacionRectificatoria:{nombre:'Notificación Rectificatoria',num:'rectOrd'},
   resolucionRevocacion:{nombre:'Resolución Revocación',num:'revN'},
   notificacionRevocacion:{nombre:'Notificación Revocación',num:'revOrdN'},
+  resolucionDesarchivo:{nombre:'Resolución Desarchivo',num:'desN'},
+  notificacionDesarchivo:{nombre:'Notificación Desarchivo',num:'desOrdN'},
   resolucionFallecimiento: {nombre:'Resolución Término Anticipado por Fallecimiento', num:'tfResN'},
   notificacionFallecimiento: {nombre:'Notificación Término Anticipado por Fallecimiento', num:'tfOrdN'},
   resolucionC: {nombre:'Resolución C', num:'resCN', signo:'C'},
