@@ -10994,7 +10994,7 @@ function sincronizarMenusTerrenoC(){
       if(id==='cModoAdq'){
         /* Cada opción se muestra como queda en la Resolución C: «…la que adquirió por <opción>». */
         const vistos=new Set();
-        Object.values(MODO_ADQ_TEXTO_C).forEach(t=>{ if(!vistos.has(t)){ vistos.add(t); menu.add(new Option('…adquirió por ' + t, t)); } });
+        Object.values(TITULO_APARENTE_BC).forEach(t=>{ const v=t.toLocaleLowerCase('es-CL'); if(!vistos.has(v)){ vistos.add(v); menu.add(new Option(t, v)); } });
         const ant=MODO_ADQ_C_ANTERIOR[campo.value.toLocaleLowerCase('es-CL')];
         if(ant) campo.value=ant;
       }else CBR_MAULE.forEach(c=>menu.add(new Option(c,c)));
@@ -13154,16 +13154,21 @@ const PUBLICACION_C = 'Publíquese la presente resolución en el sitio electrón
    mayúsculas («…la que adquirió por COMPRAVENTA DE DERECHOS») y la Resolución C en
    minúsculas («…la que adquirió por compraventa de derechos.»). */
 const TITULO_APARENTE_BC = {
-  comite: 'Compraventa de derechos', compraventa: 'Compraventa', compraventaCuota: 'Compraventa de cuota de dominio',
-  promesa: 'Promesa de compraventa', cesion: 'Cesión de derechos', adjudicacion: 'Adjudicación en liquidación de comunidad',
-  herencia: 'Herencia', herenciaCesion: 'Herencia y cesión de derechos', conyugal: 'Liquidación de bienes en sociedad conyugal',
-  donacion: 'Donación', privado: 'Documento privado de venta', simple: 'Simple posesión material'
+  comite: 'Compraventa de derechos a comité o loteo', compraventa: 'Escritura pública de compraventa',
+  compraventaCuota: 'Compraventa de cuota de dominio o de derechos y acciones', promesa: 'Contrato de promesa de compraventa',
+  cesion: 'Cesión de derechos', herenciaCesion: 'Herencia y cesión de derechos', adjudicacion: 'Adjudicación o liquidación de comunidad',
+  herencia: 'Herencia con inscripción especial de herencia', conyugal: 'Liquidación de bienes en sociedad conyugal',
+  donacion: 'Donación', privado: 'Documento privado de venta de terreno', simple: 'Simple posesión material, sin título'
 };
 const MODO_ADQ_TEXTO_C = Object.fromEntries(Object.entries(TITULO_APARENTE_BC).map(([k, t]) => [k, t.toLocaleLowerCase('es-CL')]));
-/* Redacción anterior de C → la de la lista común (borradores guardados). */
-const MODO_ADQ_C_ANTERIOR = {'compraventa de derechos a comité o loteo': 'compraventa de derechos', 'adjudicación': 'adjudicación en liquidación de comunidad',
-  'liquidación de la sociedad conyugal': 'liquidación de bienes en sociedad conyugal', 'compraventa por documento privado': 'documento privado de venta',
-  'promesa de compraventa': 'promesa de compraventa'};
+/* Redacciones anteriores de C → la de la lista común (borradores guardados). */
+const MODO_ADQ_C_ANTERIOR = {
+  'compraventa de derechos a comité o loteo': 'compraventa de derechos a comité o loteo', 'compraventa de derechos': 'compraventa de derechos a comité o loteo',
+  'compraventa': 'escritura pública de compraventa', 'compraventa de cuota de dominio': 'compraventa de cuota de dominio o de derechos y acciones',
+  'promesa de compraventa': 'contrato de promesa de compraventa', 'adjudicación': 'adjudicación o liquidación de comunidad',
+  'adjudicación en liquidación de comunidad': 'adjudicación o liquidación de comunidad', 'herencia': 'herencia con inscripción especial de herencia',
+  'liquidación de la sociedad conyugal': 'liquidación de bienes en sociedad conyugal', 'compraventa por documento privado': 'documento privado de venta de terreno',
+  'documento privado de venta': 'documento privado de venta de terreno', 'simple posesión material': 'simple posesión material, sin título'};
 function modoAdqTextoC(){
   const sel = q('modoAdq'); if(!sel || !sel.value || sel.value === 'libre') return '';
   const op = sel.options[sel.selectedIndex];
@@ -16351,14 +16356,13 @@ function aplicarVisibilidadEtapaB(tab){
   window._tabEtapaB = tab;
 }
 
-function rotularTituloAparente(tab){
+/* El menú «Origen de la posesión» muestra cada título tal como queda escrito en
+   la Verificación y en las Resoluciones B y C. */
+function rotularTituloAparente(){
   const sel = q('modoAdq'); if(!sel) return;
-  const enB = /^(posesion|informeB|resolucionB|notificacionB)$/.test(tab);
-  for(const op of sel.options){
-    if(!op.dataset.original) op.dataset.original = op.text;
-    op.text = enB && TITULO_APARENTE_BC[op.value] ? '…adquirió por ' + TITULO_APARENTE_BC[op.value].toLocaleUpperCase('es-CL') : op.dataset.original;
-  }
+  for(const op of sel.options) if(TITULO_APARENTE_BC[op.value] && op.text !== TITULO_APARENTE_BC[op.value]) op.text = TITULO_APARENTE_BC[op.value];
 }
+window.addEventListener('load', ()=>{ try{ rotularTituloAparente(); }catch(e){} });
 function moverOrigenPosesion(tab){
   const fs = q('fsOrigenPosesion'), a = q('slotOrigenInforme'), v = q('slotOrigenVerif');
   const anios = q('fsAniosPosesion'), ab = q('bloqueSi');
