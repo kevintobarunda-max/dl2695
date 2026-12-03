@@ -389,6 +389,14 @@
   .bit-checklist input[type="checkbox"]{margin:0;cursor:pointer;}
   .bit-checklist label.hecha{color:var(--gris-600);}
   .revc-abrir{margin:0 0 12px;}
+  .ocr-general{margin-bottom:12px;}
+  .ocr-gen-tabla{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;background:#fff;}
+  .ocr-gen-tabla th,.ocr-gen-tabla td{border:1px solid #e3e6ec;padding:4px 6px;vertical-align:top;text-align:left;}
+  .ocr-gen-tabla th{background:#f3f5f9;font-size:11px;}
+  .ocr-gen-tabla td:first-child{width:22px;text-align:center;}
+  .ocr-gen-tabla input[type=text],.ocr-gen-tabla textarea{width:100%;font-size:12px;padding:3px 5px;}
+  .ocr-gen-tabla .hint{font-size:10.5px;}
+  .ocr-gen-acciones{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;}
   .b-sup-aviso{border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.5;}
   .b-sup-aviso.ok{background:#f1faf4;border:1px solid #bfe3cb;border-left:4px solid #2f7d4f;color:#1f4d31;}
   .b-sup-aviso.bad{background:#fdf1ef;border:1px solid #f0c7c0;border-left:4px solid #b23a2f;color:#7a2b22;}
@@ -1398,6 +1406,21 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
         <details class="calc-inline" id="detalleEtapaB">
           <summary>📐 Plano, deslindes y rol matriz (documentos B)</summary>
           <div style="margin-top:10px;">
+            <!-- OCR general: informe técnico o minuta de deslindes → plano, rol, superficie,
+                 avalúos, hechos de la verificación y deslindes. Corre sin internet. -->
+            <div class="ocr-zona ocr-general" id="bOcrGeneral" tabindex="0" role="button"
+                 aria-label="Leer datos del informe técnico o de la minuta"
+                 onclick="if(!event.target.closest('a,button,details,input,label,table')) q('bOcrGeneralArchivo').click()"
+                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();q('bOcrGeneralArchivo').click();}">
+              <input type="file" id="bOcrGeneralArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden
+                     onchange="ocrGeneralB(this.files); this.value=''">
+              <div class="ocr-titulo">🔎 OCR general · informe técnico o minuta</div>
+              <div class="ocr-sub">Obtiene <b>N° de plano, rol, superficie, avalúos, hechos de la verificación</b> y deslindes. Arrastra aquí una imagen o PDF, o
+                <button type="button" class="btn btn-outline btn-sm" onclick="q('bOcrGeneralArchivo').click()">Abrir archivo…</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="pegarCapturaGeneralB()">📋 Pegar captura</button></div>
+              <div class="ocr-estado" id="bOcrGeneralEstado" aria-live="polite"></div>
+              <div id="bOcrGeneralResultado"></div>
+            </div>
             <div data-lateral="plano" class="check-row" id="row-bPlanoCatastral" style="margin-bottom:8px;">
               <input type="checkbox" id="bPlanoCatastral" onchange="toggleClass('row-bPlanoCatastral','checked',this.checked); generar();">
               <div><div class="lbl">El plano es catastral <span class="hint">· marca la casilla si lo es; si no, dirá solo «Plano N°»</span></div></div>
@@ -21648,6 +21671,175 @@ async function ocrDeslindesArchivos(files){
     : '⚠ Se leyó el texto, pero no se reconocieron rumbos (NORTE, SUR…). Quedó en el recuadro para que lo corrijas.',
     p.hallados ? '#2f6b3a' : '#8a6d1f');
 }
+/* ============================================================
+   OCR GENERAL DE B: lee el informe técnico o la minuta de deslindes y propone
+   los datos para el expediente. Nada se aplica sin confirmar.
+   ============================================================ */
+let _ocrGeneralOcupado = false, _ocrGeneralDatos = null;
+const HECHOS_VPM = [
+  [/casa\s+habitaci[oó]n|vivienda|casa\b/i, 'casa habitación'], [/cerc(?:o|os|ado|amiento)|cierre\s+perimetral/i, 'cercado'],
+  [/agua\s+potable|\bagua\b|arranque\s+de\s+agua|\bapr\b/i, 'agua'], [/luz\s+el[eé]ctrica|electricidad|empalme|medidor\s+de\s+luz|\bluz\b/i, 'luz eléctrica'],
+  [/fosa\s+s[eé]ptica/i, 'fosa séptica'], [/alcantarillado/i, 'alcantarillado'], [/\bpozo\b|noria/i, 'pozo'],
+  [/huerto|hortalizas/i, 'huerto'], [/[aá]rboles\s+frutales|frutales/i, 'árboles frutales'], [/plantaci[oó]n|plantaciones/i, 'plantaciones'],
+  [/siembra|sementera|cultivo/i, 'siembras'], [/galp[oó]n/i, 'galpón'], [/bodega/i, 'bodega'], [/le[ñn]era/i, 'leñera'],
+  [/gallinero/i, 'gallinero'], [/corral/i, 'corral'], [/invernadero/i, 'invernadero'], [/jard[ií]n/i, 'jardín'], [/quincho/i, 'quincho'],
+  [/port[oó]n/i, 'portón'], [/radier/i, 'radier'], [/ba[ñn]o\b/i, 'baño']
+];
+const MESES_RE = '(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)';
+function extraerDatosInformeTecnico(t){
+  const tx = String(t || '').replace(/\r/g, '');
+  const una = tx.replace(/\s+/g, ' ');
+  const d = {};
+  /* N° de plano: «07106 - 21.738 - S.R.», «Plano N° 07408-22.770-S.R.» */
+  const pl = una.match(/\b(0?7\d{3})\s*[-–—]\s*(\d{1,3}(?:[.,]\d{3})*|\d{3,6})\s*[-–—]?\s*(S\s*\.?\s*[RU])\s*\.?/i)
+    || una.match(/plano\s*(?:catastral\s*)?(?:n[°º.ro]*\s*)?:?\s*(0?7\d{3})\s*[-–—]\s*(\d{1,3}(?:[.,]\d{3})*|\d{3,6})/i);
+  if(pl) d.plano = {num: pl[1] + ' - ' + pl[2].replace(',', '.'), sigla: pl[3] ? 'S.' + pl[3].replace(/[^RU]/gi, '').toUpperCase() + '.' : ''};
+  /* Rol de avalúo / rol matriz: «Rol N° 153-59», «Rol Matriz: 2513-79» */
+  const rol = una.match(/\brol(?:\s+de\s+aval[uú]o(?:\s+fiscal)?)?(?:\s+matriz)?(?:\s+s\.?i\.?i\.?)?\s*(?:n[°º.ro]*)?\s*[:.]?\s*(\d{1,5}\s*[-–]\s*\d{1,5})/i);
+  if(rol) d.rol = rol[1].replace(/\s*[-–]\s*/, '-');
+  /* Superficie: «Superficie: 301,85 m²», «superficie aproximada de 0,59 há» */
+  const num = '(\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+(?:,\\d+)?)';
+  const sup = una.match(new RegExp('superficie(?:\\s+(?:aproximada|total|a\\s+regularizar|del\\s+terreno|predial))?[^\\d]{0,25}' + num + '\\s*(m\\s*[²2]|mt?s?\\s*[²2]?|metros\\s+cuadrados|h[aá]s?\\b|hect[aá]reas?)', 'i'))
+    || una.match(new RegExp(num + '\\s*(m²|m2|mts2|mt2|metros\\s+cuadrados|h[aá]s?\\b|hect[aá]reas?)', 'i'));
+  if(sup) d.superficie = {valor: sup[1], unidad: /h[aá]|hect/i.test(sup[2]) ? 'ha' : 'm2'};
+  /* Avalúos: total y proporcional */
+  const mon = '\\$?\\s*(\\d{1,3}(?:\\.\\d{3})+|\\d{4,})';
+  const prop = una.match(new RegExp('aval[uú]o(?:\\s+fiscal)?\\s+proporcional[^\\d$]{0,30}' + mon, 'i'));
+  const tot = una.match(new RegExp('aval[uú]o(?:\\s+fiscal)?(?:\\s+total)?(?!\\s+proporcional)[^\\d$]{0,30}' + mon, 'i'));
+  if(tot && (!prop || tot.index !== prop.index)) d.avaluoTotal = tot[1];
+  if(prop) d.avaluoProporcional = prop[1];
+  /* Hechos de la verificación de la posesión material (en el orden en que aparecen). */
+  const hechos = [];
+  HECHOS_VPM.forEach(([re, nombre]) => { const m = una.match(re); if(m) hechos.push([m.index, nombre]); });
+  const vistos = new Set();
+  d.hechos = hechos.sort((a, b) => a[0] - b[0]).map(x => x[1]).filter(h => !vistos.has(h) && vistos.add(h));
+  if(d.hechos.includes('vivienda') && d.hechos.includes('casa habitación')) d.hechos = d.hechos.filter(h => h !== 'vivienda');
+  /* Años de posesión: «más de 6 años», «hace 30 años» */
+  const an = una.match(/(?:m[aá]s\s+de|hace|desde\s+hace|por)\s+(\d{1,2})\s+a[ñn]os/i);
+  if(an) d.anios = an[1];
+  /* Fecha del informe técnico (mes y año): «enero 2025», «enero de 2025» */
+  const fe = una.match(new RegExp(MESES_RE + '\\s+(?:de\\s+|del\\s+)?(\\d{4})', 'i'));
+  if(fe) d.fecha = {mes: fe[1].toLowerCase().replace('setiembre', 'septiembre'), anio: fe[2]};
+  /* Deslindes: líneas con rumbo */
+  const reRumbo = /^\s*(?:al\s+)?(nor[\s-]?(?:este|oeste|oriente|poniente)|sur[\s-]?(?:este|oeste|oriente|poniente)|norte|sur|este|oriente|oeste|poniente)\b\s*[:.\-–]/i;
+  const reSitio = /^\s*(?:lote|sitio|parcela|retazo|hijuela)\s+(?:n[°º.]?\s*)?["“”']?[a-z0-9]{1,3}\b/i;
+  const lineas = tx.split('\n');
+  const desl = lineas.filter(l => reRumbo.test(l) || reSitio.test(l));
+  if(desl.length >= 2) d.deslindes = desl.map(l => l.trim()).join('\n');
+  return d;
+}
+function filasOcrGeneral(d){
+  const unir = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : (l[0] || '');
+  const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+  const f = [];
+  if(d.plano) f.push({k: 'plano', t: 'N° de plano', v: d.plano.num + (d.plano.sigla ? ' · ' + d.plano.sigla : ''), actual: val('bPlano')});
+  if(d.rol) f.push({k: 'rol', t: 'Rol de avalúo (y Rol Matriz)', v: d.rol, actual: val('rolAvaluo')});
+  if(d.superficie) f.push({k: 'superficie', t: 'Superficie', v: d.superficie.valor + ' ' + (d.superficie.unidad === 'ha' ? 'ha' : 'm²'), actual: val('superficie') ? val('superficie') + ' ' + (unidadSup() === 'ha' ? 'ha' : 'm²') : ''});
+  if(d.avaluoTotal) f.push({k: 'avaluoTotal', t: 'Avalúo fiscal total', v: '$' + d.avaluoTotal, actual: val('avaluoTotal')});
+  if(d.avaluoProporcional) f.push({k: 'avaluoProporcional', t: 'Avalúo fiscal proporcional', v: '$' + d.avaluoProporcional, actual: val('avaluoProporcional')});
+  if(d.hechos && d.hechos.length) f.push({k: 'hechos', t: 'Hechos de la verificación', v: cap(unir(d.hechos)), actual: val('vpmHechos')});
+  if(d.anios) f.push({k: 'anios', t: 'Años de posesión', v: d.anios, actual: val('aniosPosesion')});
+  if(d.fecha) f.push({k: 'fecha', t: 'Fecha del informe técnico', v: d.fecha.mes + ' de ' + d.fecha.anio, actual: fechaInformeTecnicoB()});
+  if(d.deslindes) f.push({k: 'deslindes', t: 'Deslindes → minuta', v: d.deslindes, actual: val('bDeslindes'), largo: true});
+  return f;
+}
+function mostrarResultadoOcrGeneral(d){
+  const caja = q('bOcrGeneralResultado'); if(!caja) return;
+  const filas = filasOcrGeneral(d);
+  if(!filas.length){ caja.innerHTML = ''; return; }
+  caja.innerHTML = `<table class="ocr-gen-tabla"><thead><tr><th></th><th>Dato</th><th>Leído <span class="hint">(puedes corregirlo)</span></th></tr></thead><tbody>`
+    + filas.map(x => `<tr><td><input type="checkbox" data-k="${x.k}" ${x.actual && String(x.actual).trim() ? '' : 'checked'}></td><td><b>${escaparHtml(x.t)}</b>${x.actual && String(x.actual).trim() ? `<div class="hint">ahora: ${escaparHtml(String(x.actual).slice(0, 60))}</div>` : ''}</td>`
+      + `<td>${x.largo ? `<textarea data-v="${x.k}" rows="4">${escaparHtml(x.v)}</textarea>` : `<input type="text" data-v="${x.k}" value="${escapeAttr(x.v)}">`}</td></tr>`).join('')
+    + `</tbody></table><div class="ocr-gen-acciones"><button type="button" class="btn btn-primary btn-sm" onclick="aplicarOcrGeneral()">✓ Aplicar los marcados</button>
+      <span class="hint">Los que ya tenían un valor vienen desmarcados para no reemplazarlos sin querer.</span></div>`;
+}
+function ponerCampo(id, v){ const e = q(id); if(!e) return; e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); }
+function aplicarOcrGeneral(){
+  const caja = q('bOcrGeneralResultado'); if(!caja) return;
+  const hechos = [];
+  caja.querySelectorAll('input[type=checkbox][data-k]:checked').forEach(c => {
+    const k = c.dataset.k, el = caja.querySelector(`[data-v="${k}"]`), v = String(el ? el.value : '').trim();
+    if(!v) return;
+    if(k === 'plano'){
+      const m = v.match(/^(.*?)\s*(?:·\s*)?(S\.?\s*[RU]\.?)?\s*$/i);
+      ponerCampo('bPlano', (m ? m[1] : v).replace(/\s*[-–]?\s*S\.?\s*[RU]\.?\s*$/i, '').trim());
+      if(m && m[2]){ ponerCampo('bPlanoTipo', 'S.' + m[2].replace(/[^RU]/gi, '').toUpperCase() + '.'); q('bPlanoTipoManual').value = '1'; }
+    } else if(k === 'rol') ponerCampo('rolAvaluo', v);
+    else if(k === 'superficie'){
+      const ha = /h[aá]|hect/i.test(v);
+      if(q('supUnidad').value !== (ha ? 'ha' : 'm2')){ q('supUnidad').value = ha ? 'ha' : 'm2'; try{ state.supUnidadAnterior = q('supUnidad').value; }catch(e){} }
+      ponerCampo('superficie', v.replace(/\s*(m\s*[²2]|mt?s?2?|h[aá]s?|hect[aá]reas?)\s*$/i, '').trim());
+    }
+    else if(k === 'avaluoTotal') ponerCampo('avaluoTotal', v.replace(/[^\d.]/g, ''));
+    else if(k === 'avaluoProporcional') ponerCampo('avaluoProporcional', v.replace(/[^\d.]/g, ''));
+    else if(k === 'hechos') ponerCampo('vpmHechos', v);
+    else if(k === 'anios') ponerCampo('aniosPosesion', v.replace(/\D/g, ''));
+    else if(k === 'fecha'){
+      const m = v.match(new RegExp(MESES_RE + '\\D+(\\d{4})', 'i'));
+      if(m){ try{ poblarFechaInformeB(); }catch(e){} const a = q('bFitAnio'); if(a && !Array.from(a.options).some(o => o.value === m[2])) a.add(new Option(m[2], m[2]));
+        ponerCampo('bFitMes', m[1].toLowerCase().replace('setiembre', 'septiembre')); ponerCampo('bFitAnio', m[2]); }
+    }
+    else if(k === 'deslindes') ponerCampo('bDeslindes', v);
+    hechos.push(k);
+  });
+  generar(); guardarTodo();
+  const est = q('bOcrGeneralEstado');
+  if(est){ est.innerHTML = hechos.length ? `✓ Aplicado: ${hechos.length} dato${hechos.length === 1 ? '' : 's'}. Revisa los documentos B.` : 'No marcaste ningún dato.'; est.style.color = hechos.length ? '#2f6b3a' : ''; }
+}
+async function ocrGeneralB(files){
+  const estado = q('bOcrGeneralEstado'), zona = q('bOcrGeneral');
+  const decir = (html, color) => { if(estado){ estado.innerHTML = html; estado.style.color = color || ''; } };
+  const lista = Array.from(files || []).filter(esArchivoOcrDeslindes);
+  if(!lista.length){ decir('⚠ Solo se pueden leer imágenes (JPG, PNG…) o PDF.', '#a33'); return; }
+  if(_ocrGeneralOcupado){ decir('⏳ Espera: todavía se está leyendo el archivo anterior.'); return; }
+  _ocrGeneralOcupado = true; zona && zona.classList.add('leyendo');
+  const textos = [];
+  try{
+    for(const [i, f] of lista.entries()){
+      const pre = (lista.length > 1 ? '(' + (i + 1) + '/' + lista.length + ') ' : '') + '«' + escaparHtml(f.name || 'imagen') + '»: ';
+      const progreso = m => decir('⏳ ' + pre + escaparHtml(m) + '…');
+      progreso('preparando el lector (la primera vez puede tardar unos segundos)');
+      const datos = await leerArchivoB(f);
+      const esPdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name || '');
+      const r = esPdf ? await textoDePdfB(datos, progreso, false, false) : await textoDeImagenB(datos, progreso, false);
+      textos.push(String(r.texto || ''));
+    }
+  } catch(err){
+    console.error(err);
+    decir('⚠ No se pudo leer el archivo: ' + escaparHtml(err.message || String(err)), '#a33');
+    _ocrGeneralOcupado = false; zona && zona.classList.remove('leyendo'); return;
+  }
+  _ocrGeneralOcupado = false; zona && zona.classList.remove('leyendo');
+  const bruto = textos.join('\n').trim();
+  if(!bruto){ decir('⚠ No se encontró texto. Prueba con una imagen más nítida.', '#a33'); return; }
+  _ocrGeneralDatos = extraerDatosInformeTecnico(bruto);
+  const n = filasOcrGeneral(_ocrGeneralDatos).length;
+  mostrarResultadoOcrGeneral(_ocrGeneralDatos);
+  decir(n ? `✓ Se encontraron ${n} dato${n === 1 ? '' : 's'}. <b>Revisa las cifras</b> (el OCR puede confundir números), marca los que quieras y pulsa «Aplicar los marcados».`
+          : '⚠ Se leyó el texto, pero no se reconocieron datos (plano, rol, superficie, avalúos…).', n ? '#2f6b3a' : '#8a6d1f');
+}
+async function pegarCapturaGeneralB(){
+  const estado = q('bOcrGeneralEstado');
+  if(navigator.clipboard && navigator.clipboard.read){
+    try{
+      const items = await navigator.clipboard.read(), files = [];
+      for(const it of items){ const tipo = it.types.find(t => /^image\//.test(t)); if(tipo){ const blob = await it.getType(tipo); files.push(new File([blob], 'captura.' + (tipo.split('/')[1] || 'png'), {type: tipo})); } }
+      if(files.length) return ocrGeneralB(files);
+    }catch(e){}
+  }
+  if(estado) estado.innerHTML = 'Presiona <b>Ctrl+V</b> con el recuadro seleccionado para pegar la captura.';
+  q('bOcrGeneral') && q('bOcrGeneral').focus();
+}
+window.addEventListener('load', ()=>{
+  const zona = q('bOcrGeneral'); if(!zona) return;
+  ['dragenter', 'dragover'].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.add('sobre'); }));
+  ['dragleave', 'drop'].forEach(ev => zona.addEventListener(ev, e => { e.preventDefault(); zona.classList.remove('sobre'); }));
+  zona.addEventListener('drop', e => { if(e.dataTransfer && e.dataTransfer.files.length) ocrGeneralB(e.dataTransfer.files); });
+  zona.addEventListener('paste', e => {
+    const files = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(esArchivoOcrDeslindes);
+    if(files.length){ e.preventDefault(); ocrGeneralB(files); }
+  });
+});
 /* Botón «Pegar captura»: toma la imagen del portapapeles. Si el navegador no deja leerlo
    (o pide permiso y se rechaza), deja la zona lista para pegar con Ctrl+V. */
 async function pegarCapturaDeslindes(){
