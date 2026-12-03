@@ -396,6 +396,9 @@
   .ocr-gen-tabla td:first-child{width:22px;text-align:center;}
   .ocr-gen-tabla input[type=text],.ocr-gen-tabla textarea{width:100%;font-size:12px;padding:3px 5px;}
   .ocr-gen-tabla .hint{font-size:10.5px;}
+  .ocr-gen-sup{display:flex;gap:4px;}
+  .ocr-gen-sup input{flex:1;min-width:0;}
+  .ocr-gen-sup select{width:auto;font-size:12px;padding:2px 4px;}
   .ocr-gen-acciones{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;}
   .b-sup-aviso{border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.5;}
   .b-sup-aviso.ok{background:#f1faf4;border:1px solid #bfe3cb;border-left:4px solid #2f7d4f;color:#1f4d31;}
@@ -21695,20 +21698,35 @@ function extraerDatosInformeTecnico(t){
     || una.match(/plano\s*(?:catastral\s*)?(?:n[°º.ro]*\s*)?:?\s*(0?7\d{3})\s*[-–—]\s*(\d{1,3}(?:[.,]\d{3})*|\d{3,6})/i);
   if(pl) d.plano = {num: pl[1] + ' - ' + pl[2].replace(',', '.'), sigla: pl[3] ? 'S.' + pl[3].replace(/[^RU]/gi, '').toUpperCase() + '.' : ''};
   /* Rol de avalúo / rol matriz: «Rol N° 153-59», «Rol Matriz: 2513-79» */
-  const rol = una.match(/\brol(?:\s+de\s+aval[uú]o(?:\s+fiscal)?)?(?:\s+matriz)?(?:\s+s\.?i\.?i\.?)?\s*(?:n[°º.ro]*)?\s*[:.]?\s*(\d{1,5}\s*[-–]\s*\d{1,5})/i);
-  if(rol) d.rol = rol[1].replace(/\s*[-–]\s*/, '-');
+  const rolAv = una.match(/\brol\s+(?:de\s+)?aval[uú]o(?:\s+fiscal)?(?:\s+s\.?\s*i\.?\s*i\.?)?\s*(?:n[°º.ro]*)?\s*[:.]?\s*(\d{1,5}\s*[-–]\s*\d{1,5})/i);
+  const rolMat = una.match(/\brol\s+matriz(?:\s+s\.?\s*i\.?\s*i\.?)?\s*(?:n[°º.ro]*)?\s*[:.]?\s*(\d{1,5}\s*[-–]\s*\d{1,5})/i);
+  const rolGen = una.match(/\brol(?:\s+s\.?\s*i\.?\s*i\.?)?\s*(?:n[°º.ro]*)?\s*[:.]?\s*(\d{1,5}\s*[-–]\s*\d{1,5})/i);
+  const limpiaRol = r => r.replace(/\s*[-–]\s*/, '-');
+  if(rolAv || rolGen || rolMat) d.rol = limpiaRol((rolAv || rolGen || rolMat)[1]);
+  if(rolMat && limpiaRol(rolMat[1]) !== d.rol) d.rolMatriz = limpiaRol(rolMat[1]);
   /* Superficie: «Superficie: 301,85 m²», «superficie aproximada de 0,59 há» */
   const num = '(\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+(?:,\\d+)?)';
-  const sup = una.match(new RegExp('superficie(?:\\s+(?:aproximada|total|a\\s+regularizar|del\\s+terreno|predial))?[^\\d]{0,25}' + num + '\\s*(m\\s*[²2]|mt?s?\\s*[²2]?|metros\\s+cuadrados|h[aá]s?\\b|hect[aá]reas?)', 'i'))
-    || una.match(new RegExp(num + '\\s*(m²|m2|mts2|mt2|metros\\s+cuadrados|h[aá]s?\\b|hect[aá]reas?)', 'i'));
-  if(sup) d.superficie = {valor: sup[1], unidad: /h[aá]|hect/i.test(sup[2]) ? 'ha' : 'm2'};
+  const unidades = '(m\\s*[²2]|mts?\\.?\\s*[²2]?|metros\\s+cuadrados|h[aá]s?\\.?(?![a-z])|hect[aá]reas?)';
+  const sup = una.match(new RegExp('(?:superficie|sup\\.)(?:\\s+(?:aproximada|total|a\\s+regularizar|del\\s+terreno|predial|mensurada))?[^\\d]{0,25}' + num + '\\s*' + unidades, 'i'))
+    || una.match(new RegExp(num + '\\s*' + unidades, 'i'));
+  if(sup) d.superficie = {valor: sup[1], unidad: /^h/i.test(sup[2].trim()) ? 'ha' : 'm2'};
   /* Avalúos: total y proporcional */
   const mon = '\\$?\\s*(\\d{1,3}(?:\\.\\d{3})+|\\d{4,})';
   const prop = una.match(new RegExp('aval[uú]o(?:\\s+fiscal)?\\s+proporcional[^\\d$]{0,30}' + mon, 'i'));
   const tot = una.match(new RegExp('aval[uú]o(?:\\s+fiscal)?(?:\\s+total)?(?!\\s+proporcional)[^\\d$]{0,30}' + mon, 'i'));
   if(tot && (!prop || tot.index !== prop.index)) d.avaluoTotal = tot[1];
   if(prop) d.avaluoProporcional = prop[1];
-  /* Hechos de la verificación de la posesión material (en el orden en que aparecen). */
+  /* Actos posesorios: primero, la lista TEXTUAL que trae el informe técnico después de
+     «…existencia de los siguientes hechos:» (o «actos posesorios:»). */
+  const lista = tx.match(/(?:existencia\s+de\s+(?:los\s+)?siguientes\s+hechos|siguientes\s+hechos|actos\s+posesorios(?:\s+constatados)?|hechos\s+posesorios)\s*:?\s*\n?([\s\S]{3,400}?)(?:\.\s*(?:\n|$)|\n\s*\n|\n\s*\d+\s*[.)-]\s|$)/i);
+  if(lista){
+    /* La lista termina donde empieza otro dato del informe (plano, rol, superficie, N°…). */
+    const cuerpo = lista[1].split(/\n(?=[^\n]*(?:plano|\brol\b|superficie|\bsup\.|n[°º]\s*\d|deslinde|norte|sur\b|:))/i)[0];
+    const items = cuerpo.split(/\n|;|,|\s+y\s+|•|·|^\s*-\s|\n\s*-\s/).map(x => x.replace(/^[\s\-–•·*]+|[\s.;,]+$/g, '').trim())
+      .filter(x => x && x.length < 80 && !/plano|\brol\b|superficie|\d{3,}/i.test(x));
+    if(items.length) d.hechosTexto = items.join(', ').replace(/,([^,]*)$/, ' y$1');
+  }
+  /* Si no viene esa lista, se buscan los hechos típicos (en el orden en que aparecen). */
   const hechos = [];
   HECHOS_VPM.forEach(([re, nombre]) => { const m = una.match(re); if(m) hechos.push([m.index, nombre]); });
   const vistos = new Set();
@@ -21733,11 +21751,12 @@ function filasOcrGeneral(d){
   const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   const f = [];
   if(d.plano) f.push({k: 'plano', t: 'N° de plano', v: d.plano.num + (d.plano.sigla ? ' · ' + d.plano.sigla : ''), actual: val('bPlano')});
-  if(d.rol) f.push({k: 'rol', t: 'Rol de avalúo (y Rol Matriz)', v: d.rol, actual: val('rolAvaluo')});
-  if(d.superficie) f.push({k: 'superficie', t: 'Superficie', v: d.superficie.valor + ' ' + (d.superficie.unidad === 'ha' ? 'ha' : 'm²'), actual: val('superficie') ? val('superficie') + ' ' + (unidadSup() === 'ha' ? 'ha' : 'm²') : ''});
+  if(d.rol) f.push({k: 'rol', t: 'Rol de avalúo', v: d.rol, actual: val('rolAvaluo')});
+  if(d.rolMatriz) f.push({k: 'rolMatriz', t: 'Rol Matriz (distinto al de avalúo)', v: d.rolMatriz, actual: val('bRolMatriz') !== val('rolAvaluo') ? val('bRolMatriz') : ''});
+  if(d.superficie) f.push({k: 'superficie', t: 'Superficie', v: d.superficie.valor, unidad: d.superficie.unidad, actual: val('superficie') ? val('superficie') + ' ' + (unidadSup() === 'ha' ? 'ha' : 'm²') : ''});
   if(d.avaluoTotal) f.push({k: 'avaluoTotal', t: 'Avalúo fiscal total', v: '$' + d.avaluoTotal, actual: val('avaluoTotal')});
   if(d.avaluoProporcional) f.push({k: 'avaluoProporcional', t: 'Avalúo fiscal proporcional', v: '$' + d.avaluoProporcional, actual: val('avaluoProporcional')});
-  if(d.hechos && d.hechos.length) f.push({k: 'hechos', t: 'Hechos de la verificación', v: cap(unir(d.hechos)), actual: val('vpmHechos')});
+  if(d.hechosTexto || (d.hechos && d.hechos.length)) f.push({k: 'hechos', t: 'Actos posesorios (hechos de la verificación)', v: d.hechosTexto ? cap(d.hechosTexto) : cap(unir(d.hechos)), actual: val('vpmHechos')});
   if(d.anios) f.push({k: 'anios', t: 'Años de posesión', v: d.anios, actual: val('aniosPosesion')});
   if(d.fecha) f.push({k: 'fecha', t: 'Fecha del informe técnico', v: d.fecha.mes + ' de ' + d.fecha.anio, actual: fechaInformeTecnicoB()});
   if(d.deslindes) f.push({k: 'deslindes', t: 'Deslindes → minuta', v: d.deslindes, actual: val('bDeslindes'), largo: true});
@@ -21749,7 +21768,9 @@ function mostrarResultadoOcrGeneral(d){
   if(!filas.length){ caja.innerHTML = ''; return; }
   caja.innerHTML = `<table class="ocr-gen-tabla"><thead><tr><th></th><th>Dato</th><th>Leído <span class="hint">(puedes corregirlo)</span></th></tr></thead><tbody>`
     + filas.map(x => `<tr><td><input type="checkbox" data-k="${x.k}" ${x.actual && String(x.actual).trim() ? '' : 'checked'}></td><td><b>${escaparHtml(x.t)}</b>${x.actual && String(x.actual).trim() ? `<div class="hint">ahora: ${escaparHtml(String(x.actual).slice(0, 60))}</div>` : ''}</td>`
-      + `<td>${x.largo ? `<textarea data-v="${x.k}" rows="4">${escaparHtml(x.v)}</textarea>` : `<input type="text" data-v="${x.k}" value="${escapeAttr(x.v)}">`}</td></tr>`).join('')
+      + `<td>${x.largo ? `<textarea data-v="${x.k}" rows="4">${escaparHtml(x.v)}</textarea>`
+        : x.k === 'superficie' ? `<div class="ocr-gen-sup"><input type="text" data-v="superficie" value="${escapeAttr(x.v)}"><select data-u="superficie"><option value="m2"${x.unidad === 'ha' ? '' : ' selected'}>m²</option><option value="ha"${x.unidad === 'ha' ? ' selected' : ''}>ha</option></select></div><div class="hint">leído en <b>${x.unidad === 'ha' ? 'hectáreas (ha)' : 'metros cuadrados (m²)'}</b></div>`
+        : `<input type="text" data-v="${x.k}" value="${escapeAttr(x.v)}">`}</td></tr>`).join('')
     + `</tbody></table><div class="ocr-gen-acciones"><button type="button" class="btn btn-primary btn-sm" onclick="aplicarOcrGeneral()">✓ Aplicar los marcados</button>
       <span class="hint">Los que ya tenían un valor vienen desmarcados para no reemplazarlos sin querer.</span></div>`;
 }
@@ -21765,10 +21786,13 @@ function aplicarOcrGeneral(){
       ponerCampo('bPlano', (m ? m[1] : v).replace(/\s*[-–]?\s*S\.?\s*[RU]\.?\s*$/i, '').trim());
       if(m && m[2]){ ponerCampo('bPlanoTipo', 'S.' + m[2].replace(/[^RU]/gi, '').toUpperCase() + '.'); q('bPlanoTipoManual').value = '1'; }
     } else if(k === 'rol') ponerCampo('rolAvaluo', v);
+    else if(k === 'rolMatriz') ponerCampo('bRolMatriz', v);
     else if(k === 'superficie'){
-      const ha = /h[aá]|hect/i.test(v);
+      const selU = caja.querySelector('[data-u="superficie"]');
+      const ha = selU ? selU.value === 'ha' : /h[aá]|hect/i.test(v);
       if(q('supUnidad').value !== (ha ? 'ha' : 'm2')){ q('supUnidad').value = ha ? 'ha' : 'm2'; try{ state.supUnidadAnterior = q('supUnidad').value; }catch(e){} }
-      ponerCampo('superficie', v.replace(/\s*(m\s*[²2]|mt?s?2?|h[aá]s?|hect[aá]reas?)\s*$/i, '').trim());
+      ponerCampo('superficie', v.replace(/\s*(m\s*[²2]|mt?s?2?|h[aá]s?\.?|hect[aá]reas?)\s*$/i, '').trim());
+      try{ onSupUnidadChange && (state.supUnidadAnterior = q('supUnidad').value); }catch(e){}
     }
     else if(k === 'avaluoTotal') ponerCampo('avaluoTotal', v.replace(/[^\d.]/g, ''));
     else if(k === 'avaluoProporcional') ponerCampo('avaluoProporcional', v.replace(/[^\d.]/g, ''));
