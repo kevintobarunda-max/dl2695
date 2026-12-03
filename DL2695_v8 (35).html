@@ -10992,13 +10992,13 @@ function sincronizarMenusTerrenoC(){
     if(!menu.options.length){
       menu.add(new Option('Seleccionar…',''));
       if(id==='cModoAdq'){
-        const nombres=MODO_ADQ_TEXTO_C;
-        for(const op of q('modoAdq').options){
-          if(op.value==='libre') continue;
-          menu.add(new Option(op.text,nombres[op.value] || op.text.toLocaleLowerCase('es-CL')));
-        }
+        /* Cada opción se muestra como queda en la Resolución C: «…la que adquirió por <opción>». */
+        const vistos=new Set();
+        Object.values(MODO_ADQ_TEXTO_C).forEach(t=>{ if(!vistos.has(t)){ vistos.add(t); menu.add(new Option('…adquirió por ' + t, t)); } });
+        const ant=MODO_ADQ_C_ANTERIOR[campo.value.toLocaleLowerCase('es-CL')];
+        if(ant) campo.value=ant;
       }else CBR_MAULE.forEach(c=>menu.add(new Option(c,c)));
-      menu.add(new Option('Otra opción / escribir','__otro'));
+      menu.add(new Option(id==='cModoAdq' ? 'Otra (p. ej. subdivisión de hecho) / escribir' : 'Otra opción / escribir','__otro'));
     }
     const op=Array.from(menu.options).find(o=>o.value!=='__otro' && o.value.toLocaleLowerCase('es-CL')===campo.value.toLocaleLowerCase('es-CL'));
     const manual=!op || (menu.value==='__otro' && document.activeElement===campo);
@@ -11823,6 +11823,7 @@ mainTabs.forEach(btn=>{
     if(tab === 'resolucionC') setTimeout(revisionCAlEntrar, 250);
     try{ mostrarRecordatorios(tab); }catch(e){}
     moverOrigenPosesion(tab);
+    try{ rotularTituloAparente(tab); }catch(e){}
     if(tab === 'jerarquico'){ renderJqFilas(); if(!correspondeMinutaJerarquica()) setTimeout(()=> flashStatus('⚠ ' + motivoNoCorrespondeJerarquico()), 50); }
 
     if(esOficios){
@@ -13149,11 +13150,20 @@ function normativaVistoC(negativa){
 /* Cómo se nombra la forma de adquisición en el considerando 2 de la Resolución C
    (modelos del repositorio: «…la que adquirió por Promesa de Compraventa.»). */
 const PUBLICACION_C = 'Publíquese la presente resolución en el sitio electrónico del Gobierno Transparente del Ministerio de Bienes Nacionales, en la sección “actos y resoluciones”, categoría “actos con efectos sobre terceros”, a objeto de dar cumplimiento con lo previsto en el artículo 7°, letra g), de la Ley N° 20.285 sobre Acceso a la Información Pública, teniendo presente el deber de confidencialidad acerca de los datos personales que la presente resolución pudiera contener, en virtud de lo dispuesto en la Ley N° 19.628, debiendo ser estos utilizados estrictamente dentro del marco de las funciones del Servicio y respetarse las demás exigencias que para su tratamiento establece el ordenamiento jurídico.';
-const MODO_ADQ_TEXTO_C = {comite:'compraventa de derechos a comité o loteo', compraventa:'compraventa',
-  compraventaCuota:'compraventa de derechos', promesa:'promesa de compraventa', cesion:'cesión de derechos',
-  herenciaCesion:'herencia y cesión de derechos', adjudicacion:'adjudicación', herencia:'herencia',
-  conyugal:'liquidación de la sociedad conyugal', donacion:'donación', privado:'compraventa por documento privado',
-  simple:'simple posesión material'};
+/* Títulos aparentes de B y C: la misma lista. La Resolución B los escribe en
+   mayúsculas («…la que adquirió por COMPRAVENTA DE DERECHOS») y la Resolución C en
+   minúsculas («…la que adquirió por compraventa de derechos.»). */
+const TITULO_APARENTE_BC = {
+  comite: 'Compraventa de derechos', compraventa: 'Compraventa', compraventaCuota: 'Compraventa de cuota de dominio',
+  promesa: 'Promesa de compraventa', cesion: 'Cesión de derechos', adjudicacion: 'Adjudicación en liquidación de comunidad',
+  herencia: 'Herencia', herenciaCesion: 'Herencia y cesión de derechos', conyugal: 'Liquidación de bienes en sociedad conyugal',
+  donacion: 'Donación', privado: 'Documento privado de venta', simple: 'Simple posesión material'
+};
+const MODO_ADQ_TEXTO_C = Object.fromEntries(Object.entries(TITULO_APARENTE_BC).map(([k, t]) => [k, t.toLocaleLowerCase('es-CL')]));
+/* Redacción anterior de C → la de la lista común (borradores guardados). */
+const MODO_ADQ_C_ANTERIOR = {'compraventa de derechos a comité o loteo': 'compraventa de derechos', 'adjudicación': 'adjudicación en liquidación de comunidad',
+  'liquidación de la sociedad conyugal': 'liquidación de bienes en sociedad conyugal', 'compraventa por documento privado': 'documento privado de venta',
+  'promesa de compraventa': 'promesa de compraventa'};
 function modoAdqTextoC(){
   const sel = q('modoAdq'); if(!sel || !sel.value || sel.value === 'libre') return '';
   const op = sel.options[sel.selectedIndex];
@@ -13874,21 +13884,7 @@ function tituloAparenteSolo(){
 }
 
 function modoAdquisicionCorto(){
-  const modos = {
-    comite: 'Compraventa de derechos',
-    compraventa: 'Compraventa',
-    compraventaCuota: 'Compraventa de cuota de dominio',
-    promesa: 'Promesa de compraventa',
-    cesion: 'Cesión de Derechos',
-    adjudicacion: 'Adjudicación en liquidación de comunidad',
-    herencia: 'Herencia',
-    herenciaCesion: 'Herencia y cesión de derechos',
-    conyugal: 'Liquidación de bienes en sociedad conyugal',
-    donacion: 'Donación',
-    privado: 'Documento privado de venta',
-    simple: 'Simple Posesión Material'
-  };
-  return (modos[val('modoAdq')] || '____________').toLocaleUpperCase('es-CL');
+  return (TITULO_APARENTE_BC[val('modoAdq')] || '____________').toLocaleUpperCase('es-CL');
 }
 
 /* N° de plano, tal como se escribe. Los planos terminan en "S.R." o "S.U.", así
@@ -14413,7 +14409,8 @@ function partesVerificacion(){
   bloques.push(bl('p1', `1.- ${SolicitanteMay()} ${v('tiene','tienen')} la posesión material exclusiva y continua, sin violencia ni clandestinidad por ${blank(val('aniosPosesion'),'__')} años del inmueble de autos.`));
   bloques.push(bl('p2', `2.- ${SolicitanteMay()} ${suma ? v('agrega','agregan') : v('no agrega','no agregan')} a su posesión la de sus antecesores.`));
   bloques.push(bl('p3', `3.- La posesión la ${v('ejerce','ejercen')} ${solicitanteMin()} personalmente y se ha constatado en terreno por la existencia de los siguientes hechos: ${hechos}.`));
-  bloques.push(bl('p4', `4.- Ha adquirido dicha posesión por: ${tituloAparenteSolo()}.`));
+  /* Mismo título aparente que la Resolución B (lista común de B y C). */
+  bloques.push(bl('p4', `4.- Ha adquirido dicha posesión por: ${val('modoAdq') === 'libre' ? tituloAparenteSolo() : modoAdquisicionCorto()}.`));
   bloques.push(bl('p5', sinInscripcion() ? `5.- ${SinInscripcionMay()}.` : `5.- El inmueble se encuentra amparado por ${hayVariasInscripciones() ? 'inscripciones conservatorias' : 'inscripción conservatoria'}: ${inscripcionRolada(d)}.`));
   bloques.push(bl('p6', `6.- El inmueble tiene la calidad de Fiscal (art. 8 D.L. N° 2.695 de 1979) ${textoFiscalVpm()}`));
   bloques.push(bl('p7', `7.- Observaciones: ${blank(val('vpmObs'),'-')}`));
@@ -16354,6 +16351,14 @@ function aplicarVisibilidadEtapaB(tab){
   window._tabEtapaB = tab;
 }
 
+function rotularTituloAparente(tab){
+  const sel = q('modoAdq'); if(!sel) return;
+  const enB = /^(posesion|informeB|resolucionB|notificacionB)$/.test(tab);
+  for(const op of sel.options){
+    if(!op.dataset.original) op.dataset.original = op.text;
+    op.text = enB && TITULO_APARENTE_BC[op.value] ? '…adquirió por ' + TITULO_APARENTE_BC[op.value].toLocaleUpperCase('es-CL') : op.dataset.original;
+  }
+}
 function moverOrigenPosesion(tab){
   const fs = q('fsOrigenPosesion'), a = q('slotOrigenInforme'), v = q('slotOrigenVerif');
   const anios = q('fsAniosPosesion'), ab = q('bloqueSi');
