@@ -11876,6 +11876,7 @@ mainTabs.forEach(btn=>{
 
     if(esOficios){
       if(!state.oficiosInit){ initOficios(); state.oficiosInit = true; }
+      else setTimeout(generarOficioPreview, 60);   // al volver a la pestaña se rearma con los datos actuales
     } else if(esReloj){
       q('relojFrame').contentWindow.actualizarResumen?.();
     } else if(esAsignaciones){
@@ -16915,6 +16916,9 @@ function initOficios(){
   /* Sólo se autocompleta desde el Informe si NO había nada guardado, para no
      pisar lo que el usuario ya haya modificado a mano en el oficio. */
   if(!(habia && state.borradorRestaurado)) autocompletarOficios();
+  /* Con un borrador guardado no se autocompleta, pero la vista previa igual se arma
+     (antes quedaba en blanco hasta tocar algún dato del oficio). */
+  else generarOficioPreview();
 
   // Vista previa en vivo: cualquier cambio en los datos del oficio
   // actualiza el documento mostrado a la derecha.
@@ -22626,6 +22630,7 @@ async function renderOficioPdfEnPreview(xml){
   const vista = q('ofVistaPdf'), cont = q('ofVistaPaginas'), html = q('ofVistaHtml'), estado = q('ofVistaEstado');
   if(!vista || !cont) return;
   const seq = ++_ofVpSeq;
+  const respaldo = setTimeout(()=>{ if(seq === _ofVpSeq && !cont.querySelector('canvas')){ vista.hidden = true; if(html) html.hidden = false; if(estado) estado.textContent = 'Vista aproximada (el PDF está tardando en dibujarse).'; } }, 8000);
   try{
     const blob = await pdfBlobDesdeBloques(bloquesPdfOficio(xml));
     const pdfjs = await cargarPdfJsB();
@@ -22653,7 +22658,9 @@ async function renderOficioPdfEnPreview(xml){
     if(html) html.hidden = true;
     if(estado) estado.textContent = doc.numPages + (doc.numPages === 1 ? ' página' : ' páginas') + ' · así queda al exportar a PDF';
     doc.destroy();
+    clearTimeout(respaldo);
   } catch(err){
+    clearTimeout(respaldo);
     console.error('Vista previa del oficio:', err);
     if(seq !== _ofVpSeq) return;
     vista.hidden = true;
