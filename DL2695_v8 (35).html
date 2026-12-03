@@ -19559,6 +19559,10 @@ function nuevoExpediente(){
     actualizarEquivalenciaSup();
     sincronizarCbrSelect('cbrSelect', 'cbr'); sincronizarNotarioSelect(); aplicarObjetoUI();
     window._firmaIgnorada = null;
+    /* Lo leído por los lectores OCR (general de B y de deslindes) se borra también. */
+    _ocrGeneralDatos = null;
+    ['bOcrGeneralResultado', 'bOcrGeneralEstado', 'bDeslindesOcrEstado'].forEach(id => { const e = q(id); if(e){ e.innerHTML = ''; e.style.color = ''; } });
+    { const crudo = q('bDeslindesOcrBruto'), box = q('bDeslindesOcrBrutoBox'); if(crudo) crudo.value = ''; if(box) box.hidden = true; }
   } finally { _restaurando = false; }
   generar(); guardarTodo();
   flashStatus('Nuevo expediente listo ✓ — datos anteriores vaciados');
