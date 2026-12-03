@@ -24956,10 +24956,13 @@ function respaldoJson(){
   return JSON.stringify(_ultimoRespaldo, null, 1);
 }
 
-async function respaldoEscribirArchivo(){
+async function respaldoEscribirArchivo(pedirPermiso){
   if(!_archivoRespaldo) return false;
   try{
-    const permiso = await _archivoRespaldo.queryPermission({mode:'readwrite'});
+    let permiso = await _archivoRespaldo.queryPermission({mode:'readwrite'});
+    /* Tras cerrar el navegador, Edge/Chrome vuelven a pedir permiso para escribir en el
+       archivo: al pulsar «Guardar» se pide (necesita el clic del usuario). */
+    if(permiso !== 'granted' && pedirPermiso) permiso = await _archivoRespaldo.requestPermission({mode:'readwrite'});
     if(permiso !== 'granted') return false;
     const w = await _archivoRespaldo.createWritable();
     await w.write(respaldoJson());
@@ -25002,10 +25005,33 @@ async function guardarRespaldo(){
       });
       await idbRespaldo('guardar', _archivoRespaldo);
     }
-    const ok = await respaldoEscribirArchivo();
+    let ok = await respaldoEscribirArchivo(true);
+    if(!ok){
+      /* No se pudo escribir en el archivo anterior (permiso negado, archivo movido,
+         borrado o abierto en otro programa): se pide elegir dónde guardarlo de nuevo. */
+      q('avisoGuardado').textContent = '⚠ No se pudo escribir en el archivo anterior: elige dónde guardarlo';
+      try{
+        _archivoRespaldo = await window.showSaveFilePicker({
+          suggestedName: RESPALDO_NOMBRE,
+          types: [{description:'Respaldo del generador', accept:{'application/json':['.json']}}]
+        });
+        await idbRespaldo('guardar', _archivoRespaldo);
+        ok = await respaldoEscribirArchivo(true);
+      }catch(e2){
+        if(e2 && e2.name === 'AbortError'){ q('avisoGuardado').textContent = 'Guardado cancelado'; return; }
+      }
+    }
+    if(!ok){
+      /* Último recurso: se descarga una copia en la carpeta Descargas. */
+      const blob = new Blob([respaldoJson()], {type:'application/json'});
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = RESPALDO_NOMBRE;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(()=>URL.revokeObjectURL(url), 4000);
+    }
     q('avisoGuardado').textContent = ok
       ? '✓ Guardado en ' + _archivoRespaldo.name
-      : '⚠ No se pudo escribir el archivo';
+      : '✓ Respaldo descargado en Descargas (no se pudo escribir en el archivo elegido)';
   } catch(err){
     /* Si se cierra el cuadro de diálogo no es un error. */
     if(err && err.name === 'AbortError') return;
