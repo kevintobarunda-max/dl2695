@@ -1105,6 +1105,7 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
 
     <button type="button" class="otros-causa" aria-expanded="false" aria-controls="otrosDesarchivo">Desarchivo</button>
 
+    <button type="button" class="otros-directo" data-tab="notificacionPresunto">Notificación presunto dueño</button>
     <button type="button" class="otros-directo" data-tab="cuotaHereditaria">Cuota hereditaria</button>
     <button type="button" class="otros-directo" data-tab="campamentos">Campamentos Serviu</button>
 
@@ -2058,6 +2059,15 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
 </fieldset></div>
 <div class="panel-body c-panel" id="tab-notificacionDesarchivo" style="display:none"><fieldset class="c-card"><legend><span class="c-num">1</span>Notificación de desarchivo</legend>
   <div class="c-fila"><div class="field"><label for="desOrdN">N° de Ordinario</label><div class="c-pre"><span>SE07-</span><input type="text" id="desOrdN" oninput="generar()" autocomplete="off"></div></div></div>
+</fieldset></div>
+<div class="panel-body c-panel" id="tab-notificacionPresunto" style="display:none">
+<p class="c-nota">Notificación al presunto dueño o propietario (D.L. N° 2.695/79, art. 10° inc. 3° · Circular N°3/2022). Se hace una por cada presunto dueño.</p>
+<fieldset class="c-card"><legend><span class="c-num">1</span>Presunto dueño a notificar</legend>
+  <div class="c-fila">
+    <div class="field"><label for="presSel">Notificar a</label><select id="presSel" onchange="generar()"></select></div>
+    <div class="field"><label for="presOrdN">N° de Ordinario</label><div class="c-pre"><span>SE07-</span><input type="text" id="presOrdN" oninput="generar()" autocomplete="off"></div></div>
+  </div>
+  <div id="slotPresuntosNotif"></div>
 </fieldset></div>
 <div class="panel-body" id="tab-resolucionFallecimiento" style="display:none"><fieldset><legend>Término Anticipado por Fallecimiento · Resolución</legend><p class="hint">Basada en el modelo de resolución por muerte del repositorio. Los datos del expediente, inmueble y fecha de solicitud se toman del panel izquierdo. No contiene los datos del ejemplo.</p><div class="field"><label for="tfResN">Número de resolución exenta (después de E-)</label><input type="text" id="tfResN"><p class="hint"></p></div></fieldset><fieldset><legend>Solicitante fallecido</legend><p class="hint">Si nombre, RUT y tratamiento se dejan en blanco, se usan los del primer solicitante del expediente. Con varios solicitantes, indica expresamente a cuál corresponde este término.</p><div class="field"><label for="tfNombre">Nombre del solicitante fallecido (si difiere del primero)</label><input type="text" id="tfNombre"><p class="hint"></p></div><div class="field"><label for="tfRut">RUT del solicitante fallecido (si difiere del primero)</label><input type="text" id="tfRut"><p class="hint"></p></div><div class="field"><label for="tfGenero">Tratamiento</label><select id="tfGenero"><option value="">Usar el del primer solicitante</option><option value="M">don</option><option value="F">doña</option></select></div><div class="field"><label for="tfFechaDefuncion">Fecha de fallecimiento</label><input type="date" id="tfFechaDefuncion"><p class="hint"></p></div><div class="field"><label for="tfFolioCertificado">Número / folio del certificado de defunción</label><input type="text" id="tfFolioCertificado"><p class="hint"></p></div></fieldset></div><div class="panel-body" id="tab-notificacionFallecimiento" style="display:none"><fieldset><legend>Término Anticipado por Fallecimiento · Notificación</legend><p class="hint">Basada en QEPD-NOT168908.pdf. Se dirige a la sucesión del solicitante fallecido indicado en la resolución. Completa el domicilio que consta en el expediente.</p><div class="field"><label for="tfOrdN">Número de ordinario (después de E-)</label><input type="text" id="tfOrdN"><p class="hint"></p></div><div class="field"><label for="tfDestinatario">Destinatario (opcional; en blanco: sucesión del solicitante fallecido)</label><input type="text" id="tfDestinatario"><p class="hint"></p></div><div class="field"><label for="tfDestDireccion">Domicilio de notificación · calle / sector</label><input type="text" id="tfDestDireccion"><p class="hint"></p></div><div class="field"><label for="tfDestComuna">Comuna del domicilio · Región del Maule</label><select id="tfDestComuna" onchange="actualizarProvinciaFallecimiento(); generar();"><option value="">Selecciona la Comuna</option></select></div><div class="field"><label for="tfDestProvincia">Provincia (según la Comuna)</label><input type="text" id="tfDestProvincia" readonly><p class="hint"></p></div></fieldset></div>
     <!-- ---- RESOLUCIÓN specific fields ---- -->
@@ -10295,7 +10305,7 @@ const TABS_TEXTO = [
   'posesion', 'informeB', 'resolucionB', 'notificacionB',
   'resolucionRectificatoria', 'notificacionRectificatoria',
   'resolucionRevocacion', 'notificacionRevocacion',
-  'resolucionDesarchivo', 'notificacionDesarchivo',
+  'resolucionDesarchivo', 'notificacionDesarchivo', 'notificacionPresunto',
   'resolucionFallecimiento', 'notificacionFallecimiento', 'resolucionC', 'notificacionC', 'resolucionRep', 'notificacionRep', 'jerarquico'
 ];
 
@@ -10308,13 +10318,14 @@ const TABS_EDICIONES = TABS_TEXTO.concat(
 
 /* Documentos que se pegan completos en la casilla "Cuerpo" del portal, porque
    llevan su propia cabecera (Exp / ORD / ANT / MAT / DE / A). */
-const TABS_CON_CABECERA = ['notificacionRectificatoria', 'notificacionRevocacion', 'notificacionDesarchivo', 'notificacionFallecimiento', 'notificacionC', 'notificacion', 'notificacionB', 'notificacionRep'];
+const TABS_CON_CABECERA = ['notificacionRectificatoria', 'notificacionRevocacion', 'notificacionDesarchivo', 'notificacionPresunto', 'notificacionFallecimiento', 'notificacionC', 'notificacion', 'notificacionB', 'notificacionRep'];
 
 /* Nombre del archivo .txt de cada documento. */
 const NOMBRES_ARCHIVO = {
   resolucionRectificatoria:"Resolución Rectificatoria", notificacionRectificatoria:"Notificación Rectificatoria",
   resolucionRevocacion:"Resolución Revocación", notificacionRevocacion:"Notificación Revocación",
   resolucionDesarchivo:"Resolución Desarchivo", notificacionDesarchivo:"Notificación Desarchivo",
+  notificacionPresunto:"Notificación Presunto Dueño",
   resolucionFallecimiento: 'Resolucion_Termino_Anticipado_Fallecimiento',
   notificacionFallecimiento: 'Notificacion_Termino_Anticipado_Fallecimiento',
   resolucionC: 'Resolucion_C', notificacionC: 'Notificacion_C',
@@ -11401,7 +11412,7 @@ function ubicacionPresunto(p){
 function renderPresuntos(){
   const wrap = q('presuntosWrap');
   if(!wrap) return;
-  const activo = q('obs-notif') && q('obs-notif').checked;
+  const activo = (q('obs-notif') && q('obs-notif').checked) || activeMainTab() === 'notificacionPresunto';
   if(!activo){ wrap.innerHTML=''; return; }
   if(state.presuntos.length===0) state.presuntos.push(presuntoVacio());
   if(!state.presuntosTipo) state.presuntosTipo = 'dueño';
@@ -11854,6 +11865,9 @@ mainTabs.forEach(btn=>{
     if(tab.endsWith('Rectificatoria')) q('tab-'+tab).prepend(q('rectReferencia'));
     if(tab.endsWith('Revocacion')) q('tab-'+tab).prepend(q('revReferencia'));
     if(tab.endsWith('Desarchivo') && !q('tab-'+tab).contains(q('desReferencia'))) q('tab-'+tab).prepend(q('desReferencia'));
+    /* Fichas de presuntos dueños: en esta pestaña se editan aquí; en las demás vuelven al Informe 1. */
+    { const w = q('presuntosWrap'), slot = q('slotPresuntosNotif'), casa = q('row-obs-notif') && q('row-obs-notif').querySelector('div[style*="flex:1"]');
+      if(w && slot && casa){ (tab === 'notificacionPresunto' ? slot : casa).appendChild(w); try{ renderPresuntos(); }catch(e){} } }
     if(tab === 'resolucionC') setTimeout(revisionCAlEntrar, 250);
     try{ mostrarRecordatorios(tab); }catch(e){}
     moverOrigenPosesion(tab);
@@ -15550,10 +15564,46 @@ function mostrarRecordatorios(tab){
   if(caja.parentNode !== destino || destino.firstElementChild !== caja) destino.prepend(caja);
 }
 
+/* ============================================================
+   NOTIFICACIÓN AL PRESUNTO DUEÑO (modelo «Notificación Presunto Dueño.pdf»).
+   ============================================================ */
+function presuntoNotificado(){
+  const lista = (state.presuntos || []).filter(p => p && String(p.nombre || '').trim());
+  const sel = q('presSel');
+  if(sel){
+    const html = lista.length ? lista.map((p, i) => `<option value="${i}">${escaparHtml(p.nombre)}</option>`).join('') : '<option value="0">— agrega un presunto dueño abajo —</option>';
+    if(sel.dataset.html !== html){ const v = sel.value; sel.dataset.html = html; sel.innerHTML = html; if(v && Number(v) < Math.max(lista.length, 1)) sel.value = v; }
+  }
+  return lista[Number(val('presSel') || 0)] || lista[0] || (state.presuntos || [])[0] || presuntoVacio();
+}
+function partesNotifPresunto(){
+  const d = encabezadoComun();
+  const pr = presuntoNotificado();
+  const exp = blank(val('expN'), '______');
+  const anio = (val('fecha') || new Date().toISOString()).slice(0, 4);
+  const sufijoS = d.subrogancia ? ' (S)' : '';
+  const de = `SECRETARIO REGIONAL MINISTERIAL DE BIENES NACIONALES${sufijoS} REGIÓN DEL MAULE`;
+  const cabecera = `Exp.N°: ${exp}\nORD. N°: SE07-${blank(val('presOrdN'), '______')}-${anio}\nANT.: D.L. N° 2.695/79, art. 10°, inciso 3°.-\nMAT.: Notifica a presunto propietario, para su conocimiento y fines que indica.\nFecha: ${fechaCorta(d.fecha)}`;
+  const comunaPr = pr.comuna || '';
+  const solicitantes = tratamientoYNombre();
+  const ubic = `${d.ubicacion}, ${blank(d.comuna, '____________')}, Región del Maule`;
+  const bloques = [bl('cabecera', cabecera), bl('de', 'DE: ' + de),
+    bl('a-0', 'A: ' + lineaDestinatarioNotif(pr, pr.domicilio, comunaPr)),
+    bl('p1', `1.- De conformidad a lo dispuesto en el D.L. N° 2.695 de 1979, y sus modificaciones introducidas por Ley N° 19.455 de fecha 25 de mayo de 1996, vengo en notificar a Ud. que ${solicitantes} ${v('ha','han')} ingresado a esta Oficina una solicitud de regularización de la posesión material, cuya copia se adjunta, del inmueble ${d.tipoBien || 'Rural'}, ubicado en ${ubic}, quien ${v('afirma','afirman')} ser ${g('el poseedor','la poseedora','los poseedores','las poseedoras')} ${v('material','materiales')} por más de cinco años de dicho inmueble, por lo que ${v('requiere','requieren')} que éste sea inscrito a su nombre.`),
+    bl('p2', '2.- Al mismo tiempo, se le hace presente que, en el evento de existir disconformidad respecto de la mencionada solicitud, deberá Ud. efectuar la correspondiente presentación fundada de oposición, en el período comprendido entre la fecha que se acoge la solicitud a trámite, hasta los 60 días hábiles posteriores a la publicación, de acuerdo a lo dispuesto en los artículos 19 y 20 del D.L. 2695/79, y sus modificaciones, ante esta SEREMI u Oficina Provincial.'),
+    bl('p3', '3.- Se efectúa esta notificación a Ud. para su conocimiento y fines señalados.'),
+    bl('contacto', 'Para mayor información, sus consultas hágalas a la línea 800 104 559, de manera gratuita, o bien comunicándose directamente al fono 71-2616288 de la SECRETARÍA REGIONAL MINISTERIAL DE BIENES NACIONALES DE LA REGIÓN DEL MAULE.'),
+    bl('saluda', 'Sin otro particular, le saluda muy atentamente a usted,'),
+    bl('firma', `${upper(d.seremi)}\n${de}`),
+    bl('distribucion', `DISTRIBUCIÓN:\nInteresado (a)\nExpediente\nOf. De Partes\n${inicialesDistribucion()}`)];
+  return {materia: 'Notifica a presunto propietario', fecha: fechaCorta(d.fecha), de, a: '', bloques, cabecera};
+}
+
 function partesDe(tab){
   if(tab.endsWith('Rectificatoria')) return partesRectificatoria(tab);
   if(tab.endsWith('Revocacion')) return partesRevocacion(tab);
   if(tab.endsWith('Desarchivo')) return partesDesarchivo(tab);
+  if(tab === 'notificacionPresunto') return partesNotifPresunto();
   if(tab === 'resolucionFallecimiento' || tab === 'notificacionFallecimiento') return partesFallecimiento(tab);
   if(tab === 'resolucionC' || tab === 'notificacionC') return partesC(tab);
   if(tab === 'informe') return partesInforme();
@@ -19126,6 +19176,7 @@ function nombreArchivoPdfB(tab){
   if(tab === 'resolucionRep') return `${exp}-Resolución Reposición ${esRepAcoge() ? 'Acoge' : esRepExtemporaneo() ? 'Inadmisible' : 'Rechaza'}.pdf`;
   if(tab === 'notificacionRep') return `${exp}-Notificación Reposición ${esRepAcoge() ? 'Acoge' : esRepExtemporaneo() ? 'Inadmisible' : 'Rechaza'}.pdf`;
   if(tab.endsWith('Rectificatoria') || tab.endsWith('Revocacion') || tab.endsWith('Desarchivo')) return exp+'-'+NOMBRES_ARCHIVO[tab]+'.pdf';
+  if(tab === 'notificacionPresunto'){ const pr = presuntoNotificado(); return `${exp}-Notificación Presunto Dueño${pr && pr.nombre ? ' ' + pr.nombre.trim() : ''}.pdf`; }
   if(tab === 'resolucionFallecimiento') return `${exp}-Resolución Término Anticipado por Fallecimiento.pdf`;
   if(tab === 'notificacionFallecimiento') return `${exp}-Notificación Término Anticipado por Fallecimiento.pdf`;
   if(tab === 'resolucionC') return `${exp}-Resolución C tipo ${esCPositiva() ? 'Positiva' : 'Negativa'}.pdf`;
@@ -20393,6 +20444,7 @@ const RP = (()=>{
     if(/Rectificatoria/.test(tab)) return 'RECTIFICATORIA';
     if(/Revocacion/.test(tab)) return 'REVOCACIÓN';
     if(/Desarchivo/.test(tab)) return 'DESARCHIVO';
+    if(tab === 'notificacionPresunto') return 'NOTIFICACIÓN PRESUNTO DUEÑO';
     if(/Fallecimiento/.test(tab)) return 'FALLECIMIENTO';
     if(/Rep$/.test(tab)) return 'REPOSICIÓN';
     if(tab === 'jerarquico') return 'JERÁRQUICO';
@@ -23509,7 +23561,7 @@ const BITACORA_GRUPOS = [
   {etapa: 'Reposición y Recurso Jerárquico', tareas: ['Resolución Reposición', 'Notificación Reposición', 'Minuta Recurso Jerárquico', 'Minuta Jerárquico enviada']},
   {etapa: 'Rectificatoria, Revocación y Término por fallecimiento', tareas: ['Resolución Rectificatoria', 'Notificación Rectificatoria',
     'Resolución Revocación', 'Notificación Revocación',
-    'Resolución Desarchivo', 'Notificación Desarchivo',
+    'Resolución Desarchivo', 'Notificación Desarchivo', 'Notificación Presunto Dueño',
     'Resolución Término Anticipado por Fallecimiento', 'Notificación Término Anticipado por Fallecimiento']},
   {etapa: 'Oficios', tareas: ['Oficio DOM', 'Oficio MINVU', 'Oficio SERVIU', 'Oficio Conservador', 'Oficio masivo']},
   {etapa: 'Generales', tareas: ['Documento derivado a firma', 'Otro']}
@@ -23536,6 +23588,7 @@ const BITACORA_DESDE_TAB = {
   notificacionRevocacion:{nombre:'Notificación Revocación',num:'revOrdN'},
   resolucionDesarchivo:{nombre:'Resolución Desarchivo',num:'desN'},
   notificacionDesarchivo:{nombre:'Notificación Desarchivo',num:'desOrdN'},
+  notificacionPresunto:{nombre:'Notificación Presunto Dueño',num:'presOrdN'},
   resolucionFallecimiento: {nombre:'Resolución Término Anticipado por Fallecimiento', num:'tfResN'},
   notificacionFallecimiento: {nombre:'Notificación Término Anticipado por Fallecimiento', num:'tfOrdN'},
   resolucionC: {nombre:'Resolución C', num:'resCN', signo:'C'},
