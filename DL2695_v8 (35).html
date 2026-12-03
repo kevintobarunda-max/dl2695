@@ -1878,9 +1878,19 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
 
 <fieldset class="c-card" id="cDatosPositivos"><legend><span class="c-num">2</span>Inmueble</legend>
   <div class="c-fila c-fila3">
-    <div class="field"><label for="cPlano">N° de plano</label><input type="text" id="cPlano" autocomplete="off" placeholder="07408-22.770-S.R."></div>
+    <div class="field"><label for="cPlano">N° de plano <span class="c-ayuda">· sin la sigla</span></label><div class="plano-fila">
+      <input type="text" id="cPlano" autocomplete="off" placeholder="07408-22.770" onchange="normalizarCamposC()">
+      <select id="cPlanoTipo" aria-label="Plano urbano o rural" title="S.R. = rural · S.U. = urbano" onchange="q('cPlanoTipoManual').value='1'; generar()">
+        <option value="S.R.">S.R. · Rural</option>
+        <option value="S.U.">S.U. · Urbano</option>
+      </select><input type="hidden" id="cPlanoTipoManual"></div></div>
     <div class="field"><label for="cRol">Rol de Avalúo</label><input type="text" id="cRol" autocomplete="off" placeholder="165-900"></div>
-    <div class="field"><label for="cSuperficie">Superficie</label><input type="text" id="cSuperficie" autocomplete="off" placeholder="1.927,04 m²"></div>
+    <div class="field"><label for="cSuperficie">Superficie</label><div class="sup-row">
+      <input type="text" inputmode="decimal" id="cSuperficie" autocomplete="off" placeholder="1.927,04" onchange="normalizarCamposC()">
+      <select id="cSupUnidad" onchange="cambiarUnidadC()" aria-label="Unidad de la superficie">
+        <option value="m2">m²</option>
+        <option value="ha">ha</option>
+      </select></div></div>
   </div>
   <div class="c-fila">
     <div class="field"><label for="cCbrMenu">Conservador para la inscripción</label><select id="cCbrMenu" data-temporal onchange="elegirTerrenoC(this)"></select><input type="text" aria-label="Otro valor" style="display:none" id="cCbr" oninput="generar()" autocomplete="off"></div>
@@ -13232,6 +13242,54 @@ function avisosInscripcionC(){
   if(campoJur) campoJur.style.display = esNuevo || jur || (val('cJurisdiccion') && val('cJurisdiccion') !== 'auto') ? '' : 'none';
 }
 
+/* Plano y superficie de C, igual que en B: el número del plano sin sigla y la sigla
+   S.R. (rural) / S.U. (urbano) en un menú; la superficie en m² o ha. En blanco se
+   usan los de B / del panel izquierdo. */
+function planoC(){
+  const propio = String(val('cPlano') || '').trim();
+  const base = propio || String(val('bPlano') || '').trim();
+  const num = base.replace(/\s*[-–]?\s*S\.?\s*[RU]\.?\s*$/i, '').trim();
+  const sigla = val('cPlanoTipo') || (val('tipoBien') === 'Urbano' ? 'S.U.' : 'S.R.');
+  return blank(num, '____________') + ' - ' + sigla;
+}
+function superficieC(){
+  let texto = String(val('cSuperficie') || '').trim(), u = val('cSupUnidad') === 'ha' ? 'ha' : 'm2';
+  if(!texto){ texto = String(val('superficie') || '').trim(); u = unidadSup(); }
+  const limpio = texto.replace(/\s*(m\s*t?\s*[²2]?|mts?2?|h[aá]s?|hect[áa]reas?)\.?\s*$/i, '').trim();
+  if(!limpio || isNaN(parseNum(limpio))) return blank(texto);
+  /* Se respeta el número tal como se escribió («1.927,04», «0,59»). */
+  return limpio + (u === 'ha' ? ' ha' : ' m²');
+}
+/* Borradores antiguos traían «476,80 m²» o «… - S.R.» escritos en el recuadro:
+   se separan la unidad y la sigla a sus menús. */
+function normalizarCamposC(){
+  const sup = q('cSuperficie'), pl = q('cPlano');
+  if(sup && /[a-zA-Z²]/.test(sup.value)){
+    if(/\bh[aá]|hect/i.test(sup.value)) q('cSupUnidad').value = 'ha';
+    else if(/m\s*(t\s*)?[²2]|\bm\b/i.test(sup.value)) q('cSupUnidad').value = 'm2';
+    sup.value = sup.value.replace(/\s*(m\s*t?\s*[²2]?|mts?2?|h[aá]s?|hect[áa]reas?)\.?\s*$/i, '').trim();
+    sup.dataset.unidad = q('cSupUnidad').value;   // la unidad escrita ya quedó en el menú
+  }
+  if(pl){
+    const m = pl.value.match(/\s*[-–]?\s*(S\.?\s*([RU])\.?)\s*$/i);
+    if(m){ q('cPlanoTipo').value = 'S.' + m[2].toUpperCase() + '.'; q('cPlanoTipoManual').value = '1'; pl.value = pl.value.slice(0, m.index).trim(); }
+  }
+  generar();
+}
+function cambiarUnidadC(){
+  const sup = q('cSuperficie'), u = val('cSupUnidad');
+  const n = parseNum(sup.value);
+  const ant = sup.dataset.unidad || (u === 'ha' ? 'm2' : 'ha');
+  if(!isNaN(n) && n && ant !== u) sup.value = numeroALocal(u === 'ha' ? n / M2_POR_HA : n * M2_POR_HA, 4);
+  sup.dataset.unidad = u;
+  generar();
+}
+/* Mientras no se elija a mano, la sigla de C sigue la de B o el «Tipo de bien». */
+function sincronizarSiglaPlanoC(){
+  const sel = q('cPlanoTipo'); if(!sel || val('cPlanoTipoManual') === '1') return;
+  const sigla = !String(val('cPlano') || '').trim() && val('bPlanoTipo') ? val('bPlanoTipo') : (val('tipoBien') === 'Urbano' ? 'S.U.' : 'S.R.');
+  if(sel.value !== sigla) sel.value = sigla;
+}
 function cambioJurisdiccionC(d){
   if(cSinInscripcion() || val('cJurisdiccion') === 'no') return '';
   const nuevo = val('cCbr') || val('cbr') || ((cbrDeComuna(val('comuna')) || {}).cbr) || '';
@@ -13420,6 +13478,12 @@ function actualizarModelosCRepo(){
   if(q('cAlcanceManual') && String(val('cAlcanceCancelacion') || '').trim()) q('cAlcanceManual').open = true;
   q('cBloqueNegativo').style.display = positiva ? 'none' : '';
   try{ avisosInscripcionC(); }catch(e){}
+  try{ sincronizarSiglaPlanoC();
+    const cp = q('cPlano'), cs = q('cSuperficie');
+    if(cp && !cp.value.trim() && val('bPlano')) cp.placeholder = String(val('bPlano')).replace(/\s*[-–]?\s*S\.?\s*[RU]\.?\s*$/i, '') + ' (el de B)';
+    if(cs && !cs.value.trim() && val('superficie')) cs.placeholder = val('superficie') + ' (el del expediente)';
+    if(cs && !cs.dataset.unidad) cs.dataset.unidad = val('cSupUnidad') || 'm2';
+  }catch(e){}
   document.querySelectorAll('.datos-inscripcion-c').forEach(el=>el.style.display = activeMainTab() === 'resolucionC' && positiva ? 'block' : 'none');
   q('repFormaAcogerBloque').style.display = esReposicionLoteo() ? '' : 'none';
   q('repLoteoCampos').style.display = esReposicionLoteo() ? '' : 'none';
@@ -13560,7 +13624,7 @@ function partesCPositiva(tab){
   /* Conservador: el elegido en C; si no, el de la inscripción o el competente para la comuna. */
   d.cbr = blank(val('cCbr') || val('cbr') || ((cbrDeComuna(val('comuna')) || {}).cbr));
   d.rolAvaluo = blank(val('cRol'));
-  d.superficieTexto = blank(val('cSuperficie')); 
+  d.superficieTexto = superficieC();
   const nombres = tratamientoYNombre();
   const materia = notifica ? `Notifica Resolución Definitiva de ${nombres}.`
     : `ACEPTA SOLICITUD Y ORDENA INSCRIPCIÓN DE ${upper(nombres)}, D.L. Nº 2.695/79.`;
@@ -13593,7 +13657,7 @@ function partesCPositiva(tab){
       bl('resN', `RES. EXENTA N°: E-${blank(val('resCN'))}`),
       bl('vistos-titulo', 'VISTOS:'), bl('vistos', vistoConfigurable('resolucionC', visto)),
       bl('cons-titulo', 'CONSIDERANDO:'),
-      bl('cons-1', `1.- Que, según consta del Plano N° ${blank(val('cPlano'))}, el inmueble objeto de la petición se encuentra ubicado en el lugar ${ubicacionAdministrativa(d)}, Rol de Avalúo N° ${d.rolAvaluo}, de una superficie aproximada de ${d.superficieTexto}, cuyos deslindes son los siguientes:`));
+      bl('cons-1', `1.- Que, según consta del Plano N° ${planoC()}, el inmueble objeto de la petición se encuentra ubicado en el lugar ${ubicacionAdministrativa(d)}, Rol de Avalúo N° ${d.rolAvaluo}, de una superficie aproximada de ${d.superficieTexto}, cuyos deslindes son los siguientes:`));
     bloquesDeslindes().forEach(b=>bloques.push(bl(b.id,b.texto)));
     bloques.push(bl('cons-2', `2.- Que, fue verificado por el Servicio y consta de los antecedentes relacionados, que ${peticionario()} ${v('ejerce','ejercen')} efectivamente por más de cinco años la posesión material sobre el mencionado inmueble, en forma exclusiva y continua, sin violencia ni clandestinidad, la que ${v('adquirió','adquirieron')} por ${blank(val('cModoAdq') || modoAdqTextoC())}.`),
       bl('cons-3', `3.- Que, mediante declaración jurada acompañada se acredita que no existe juicio pendiente en contra ${delSolicitante()}, en el cual se discuta el dominio o posesión del mismo inmueble, iniciado con antelación a la fecha de presentación de la solicitud administrativa de regularización, tratándose de propiedad con avalúo inferior al límite fijado por la ley.`),
@@ -20019,6 +20083,7 @@ function sincronizarRolMatrizB(){
   const ori = q('bRolMatrizOrigen');
   if(ori) ori.textContent = mat.value && mat.value !== rol.value ? '· escrito a mano (distinto del Rol de Avalúo)' : '· igual al Rol de Avalúo';
 }
+window.addEventListener('load', ()=>{ setTimeout(()=>{ try{ if(/[a-zA-Z²]/.test(val('cSuperficie')) || /S\.?\s*[RU]\.?\s*$/i.test(val('cPlano'))) normalizarCamposC(); }catch(e){} }, 700); });
 window.addEventListener('load', ()=>{
   const rol = q('rolAvaluo'), mat = q('bRolMatriz');
   if(rol && mat){
@@ -23338,7 +23403,11 @@ window.addEventListener('DOMContentLoaded',()=>{
   document.addEventListener('visibilitychange',()=>{if(!document.hidden) refrescar();});
 });
 function leerAsignaciones(tabla){
-  return state.asignaciones[tabla];
+  /* Limpieza: una versión anterior dejó «Abogado/a: …» como observación en los
+     expedientes del listado BES; si quedó guardada en el navegador, se borra. */
+  const filas = state.asignaciones[tabla];
+  if(Array.isArray(filas)) filas.forEach(f => { if(f && /^Abogado\/a: /.test(String(f.observacion || ''))) f.observacion = ''; });
+  return filas;
 }
 function guardarAsignaciones(tabla, filas){
   state.asignaciones[tabla] = filas;
