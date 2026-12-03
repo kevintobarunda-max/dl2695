@@ -95,6 +95,26 @@
   body[data-tema="rosa"] ::selection{background:#f9c9dc;}
   body[data-tema="rosa"] *{scrollbar-color:#eaa6c2 transparent;}
   body[data-tema="rosa"] .c-seg button.activo[data-c="positiva"]{background:#e9f6ee;}
+  /* don = Ken 🏄 · doña = Barbie 💖 (sólo en el tema rosado) */
+  body[data-tema="rosa"] .sol-gen button.f{background:linear-gradient(135deg,#fff0f8,#ffd6ec);border:2px solid #ff69b4;color:#d6247f;font-weight:800;font-style:italic;letter-spacing:.2px;}
+  body[data-tema="rosa"] .sol-gen button.f span::after{content:' · Barbie 💖';font-weight:700;}
+  body[data-tema="rosa"] .sol-gen button.f svg{fill:#ff2e93;}
+  body[data-tema="rosa"] .sol-gen button.f.on{background:linear-gradient(135deg,#ff4fb4 0%,#e0218a 60%,#ff8fd1 100%);border-color:#c2187a;color:#fff;
+    box-shadow:0 0 0 3px rgba(255,105,180,.35),0 4px 14px rgba(224,33,138,.45);text-shadow:0 1px 2px rgba(120,0,60,.35);}
+  body[data-tema="rosa"] .sol-gen button.f.on svg{fill:#fff;}
+  body[data-tema="rosa"] .sol-gen button.m{background:linear-gradient(135deg,#effbff,#d3f1fb);border:2px solid #2ab3e6;color:#11709e;font-weight:800;letter-spacing:.2px;}
+  body[data-tema="rosa"] .sol-gen button.m span::after{content:' · Ken 🏄';font-weight:700;}
+  body[data-tema="rosa"] .sol-gen button.m svg{fill:#1f9bd6;}
+  body[data-tema="rosa"] .sol-gen button.m.on{background:linear-gradient(135deg,#38d0f0 0%,#1f8fe0 55%,#1566b0 100%);border-color:#1566b0;color:#fff;
+    box-shadow:0 0 0 3px rgba(42,179,230,.3),0 4px 14px rgba(31,127,214,.4);text-shadow:0 1px 2px rgba(0,50,90,.35);}
+  body[data-tema="rosa"] .sol-gen button.m.on svg{fill:#fff;}
+  body[data-tema="rosa"] #sidePanel .sol-gen,body[data-tema="rosa"] .sol-gen{grid-template-columns:1fr 1fr;}
+  body[data-tema="rosa"] .sol-gen button.j{grid-column:1/-1;}
+  body[data-tema="rosa"] #sidePanel .sol-gen button.m span,body[data-tema="rosa"] #sidePanel .sol-gen button.f span,
+  body[data-tema="rosa"] .sol-gen button.m span,body[data-tema="rosa"] .sol-gen button.f span{white-space:nowrap;}
+  body[data-tema="rosa"] #sidePanel .sol-gen button.m,body[data-tema="rosa"] #sidePanel .sol-gen button.f{padding:5px 6px;justify-content:center;}
+  body[data-tema="rosa"] .sol-card.f{border-left:4px solid #ff2e93;background:linear-gradient(180deg,#fff7fb,#fff);}
+  body[data-tema="rosa"] .sol-card.m{border-left:4px solid #1f9bd6;background:linear-gradient(180deg,#f5fcff,#fff);}
   /* Gatito blanco */
   #gatoRosa{display:none;}
   body[data-tema="rosa"] #gatoRosa{display:block;position:fixed;right:14px;bottom:8px;width:92px;height:auto;z-index:40;
