@@ -13179,6 +13179,22 @@ function modoAdqTextoC(){
 function esDerechoPublico(p){
   return /\b(municipalidad|gobierno regional|ministerio|servicio|serviu|fisco|subsecretar[ií]a|intendencia|delegaci[oó]n presidencial|universidad de (chile|talca))\b/i.test(String(p.nombre || ''));
 }
+/* «debiendo requerirse la cancelación material, en su oportunidad, de la inscripción de
+   Fojas 22.428, Nº7.859 de 2004 del Registro de Propiedad del Conservador de Talca.» */
+function cancelacionInformeB(){
+  const lista = inscripcionesDominio();
+  const una = x => `Fojas ${fojasTxt(x.fojas, x.vta)}, Nº${blank(x.num, '____')} de ${blank(x.anio, '____')}`;
+  const grupos = [];
+  lista.forEach(x => {
+    const c = blank(x.cbr || val('cbr'), '____________');
+    const g = grupos.find(y => y.cbr === c);
+    if(g) g.items.push(x); else grupos.push({cbr: c, items: [x]});
+  });
+  const partes = grupos.map(g => g.items.length === 1
+    ? `${una(g.items[0])} del Registro de Propiedad del Conservador de ${g.cbr}`
+    : `${unirConY(g.items.map(una), ', ')}, ${g.items.length === 2 ? 'ambas' : 'todas'} del Registro de Propiedad del Conservador de ${g.cbr}`);
+  return `debiendo requerirse la cancelación material, en su oportunidad, de ${lista.length > 1 ? 'las inscripciones' : 'la inscripción'} de ${unirConY(partes, '; ')}.`;
+}
 function capitalizarInicial(t){ t = String(t || '').trim(); return t ? t.charAt(0).toLocaleUpperCase('es-CL') + t.slice(1) : t; }
 
 /* Resuelvo 3 de la Resolución C positiva. La inscripción es la escrita en C o, si
@@ -14461,9 +14477,12 @@ function partesInformeB(){
   if(positivo){
     bloques.push(bl('p3', `3.- De acuerdo con los antecedentes técnicos reunidos por el Servicio, la posesión material ${delSolicitante()} ha sido verificada ejerciéndola ${peticionario()} por más de ${blank(val('aniosPosesion'),'__')} años en forma personal, de forma exclusiva, sin violencia ni clandestinidad.`));
 
-    /* La cancelación de la inscripción anterior (y si es parcial o total) se ordena en
-       la Resolución C; el Informe B ya no la menciona. */
-    bloques.push(bl('p4', `4.- En lo demás, habiéndose cumplido las diligencias sugeridas, y de conformidad a lo expuesto en el primer Informe Jurídico, se estima pertinente continuar con la tramitación de la solicitud y disponer las diligencias necesarias, de acuerdo con el Art. 11º y siguientes del D.L. Nº 2.695 y su Reglamento, para que en definitiva el inmueble se inscriba a nombre ${delSolicitante()} en el Registro de Propiedad del Conservador de Bienes Raíces de ${d.cbr}.${chk('ibRolVecino') ? ` Atendido a que el predio en cuestión no cuenta con inscripción vigente ni rol propio, sino que se acompañó un Rol Vecino, no resulta procedente solicitar la cancelación de la inscripción de ${inscripcionesDominio().map(x => `Fojas ${fojasTxt(x.fojas, x.vta)}, Nº ${blank(x.num, '____')} del año ${blank(x.anio, '____')}`).join(' y ')} del mismo Conservador, debiendo en consecuencia requerirse la práctica de una nueva inscripción a favor ${delSolicitante()}.` : ''}`));
+    /* Punto 4 según el Informe Jurídico B del exp. 169013: «…en el Registro de Propiedad
+       del Conservador de Bienes Raíces correspondiente, debiendo requerirse la cancelación
+       material, en su oportunidad, de la inscripción de Fojas …, Nº… de … del Registro de
+       Propiedad del Conservador de …». Sin inscripción o con «Rol vecino» no se pide
+       cancelación (el alcance parcial o total se ordena en la Resolución C). */
+    bloques.push(bl('p4', `4.- En lo demás, habiéndose cumplido las diligencias sugeridas, y de conformidad a lo expuesto en el primer Informe Jurídico, se estima pertinente continuar con la tramitación de la solicitud y disponer las diligencias necesarias, de acuerdo con el Art. 11º y siguientes del D.L. Nº 2.695 y su Reglamento, para que en definitiva el inmueble se inscriba a nombre ${delSolicitante()} en el Registro de Propiedad del Conservador de Bienes Raíces ${(sinInscripcion() || chk('ibRolVecino')) ? 'de ' + d.cbr + '.' : 'correspondiente, ' + cancelacionInformeB()}${chk('ibRolVecino') ? ` Atendido a que el predio en cuestión no cuenta con inscripción vigente ni rol propio, sino que se acompañó un Rol Vecino, no resulta procedente solicitar la cancelación de la inscripción de ${inscripcionesDominio().map(x => `Fojas ${fojasTxt(x.fojas, x.vta)}, Nº ${blank(x.num, '____')} del año ${blank(x.anio, '____')}`).join(' y ')} del mismo Conservador, debiendo en consecuencia requerirse la práctica de una nueva inscripción a favor ${delSolicitante()}.` : ''}`));
   } else {
     bloques.push(bl('p3', `3.- Que, ${solicitanteMin()} no ${v('logra','logran')} acreditar el hecho de tener la posesión material indicada en la postulación, ni que esta reúna los requisitos de plazo, continuidad y exclusividad, contemplados y exigidos por el Artículo 2° del Decreto Ley antes citado, ni los requisitos ordenados por el artículo 4° del D.L. N° 2.695/79, en concordancia con lo dispuesto en el Artículo 925° del Código Civil, que dispone que: "Se deberá probar la posesión del suelo por hechos positivos, de aquellos que da el dominio como el corte de maderas, la construcción de edificios, la de cerramientos, las plantaciones o sementeras, y otros de igual significación, ejecutados sin el consentimiento del que disputa la posesión".`));
     if(usaSuperficieB()) bloques[bloques.length - 1] = bl('p3', '3.- ' + textoDiscrepanciaSuperficie());
