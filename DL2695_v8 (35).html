@@ -19134,7 +19134,8 @@ async function paginasDocumentoBPdf(tab, bloques){
   } else if(/^notificacion/.test(tab)){
     const c = col(176.8, 'justify');
     const cab = por.cabecera !== undefined ? String(por.cabecera).split('\n') : [];
-    if(tab === 'notificacionRectificatoria') topY = Math.max(topY, logoTop + logoAlto - P.interCab);
+    /* «Exp.N°:» baja hasta donde termina el logo (rectificatoria y presunto dueño). */
+    if(tab === 'notificacionRectificatoria' || tab === 'notificacionPresunto') topY = Math.max(topY, logoTop + logoAlto - P.interCab);
     cab.forEach(l => parrafo(tab === 'notificacionRectificatoria' ? runsRectificatoria('cabecera', l) : runsEtiquetaPdfB(l), c));
     if(!paginas.length) topY = Math.max(topY, logoTop + logoAlto);
     cuerpo({cabecera:1}, b=>{
@@ -19145,7 +19146,8 @@ async function paginasDocumentoBPdf(tab, bloques){
         filas.forEach((f, i)=> parrafo(Bd(f), {antes: i === 0 ? P.inter : 0, sangria: (esPrimero && i === 0) ? 0 : 20, juntas: true}));
       }
       else if(b.id === 'saluda')       parrafo(N(b.texto), {antes: 24});
-      else if(b.id === 'firma')        firma(b.texto, 36, (P.ancho - P.anchoFirmaCentrada) / 2, P.anchoFirmaCentrada);
+      /* Presunto dueño: dos líneas más de espacio para la firma del Seremi. */
+      else if(b.id === 'firma')        firma(b.texto, 36 + (tab === 'notificacionPresunto' ? 2 * P.inter : 0), (P.ancho - P.anchoFirmaCentrada) / 2, P.anchoFirmaCentrada);
       else if(b.id === 'distribucion') distribucion(b.texto, P.inter);
       else                             parrafo(N(b.texto), {align: 'justify', antes: P.inter});
     });
@@ -22272,7 +22274,7 @@ function documentoFallecimientoWordXml(tab, bloques, cxLogo, cyLogo){
   const cabecera = bloques.filter(b=>cabeceraIds.includes(b.id)).map(b=>parrafo(b.texto,{
     align: esRep && b.id==='materia' ? 'both' : 'left', negrita:b.id==='materia',
     before: esRep ? (b.id==='exp' ? 0 : tw(PDF_REPOSICION.interCab))
-      : (esRect && (b.id==='exp' || b.id==='cabecera')) ? 1380 : 140, id:b.id
+      : ((esRect || tab === 'notificacionPresunto') && (b.id==='exp' || b.id==='cabecera')) ? 1380 : 140, id:b.id
   })).join('');
   const anchoTexto = 12240 - (esRep ? 2 * tw(PDF_REPOSICION.mIzq) : 1350);
   const colCab = esRep ? tw(PDF_REPOSICION.anchoCab) : 4390, colLogo = anchoTexto - colCab;
@@ -22300,7 +22302,7 @@ function documentoFallecimientoWordXml(tab, bloques, cxLogo, cyLogo){
       /* Reposición: la firma va centrada en la mitad derecha, como en el modelo. */
       const sangria = esRep ? tw(PDF_REPOSICION.firmaX - PDF_REPOSICION.mIzq) : 0;
       lineas.forEach((linea,i)=>{
-        let xml = parrafo(linea,{align:'center',before:i===0?(esRep ? tw(PDF_REPOSICION.antesFirma) : 480):0,keepNext:i<lineas.length-1});
+        let xml = parrafo(linea,{align:'center',before:i===0?(esRep ? tw(PDF_REPOSICION.antesFirma) : tab === 'notificacionPresunto' ? 960 : 480):0,keepNext:i<lineas.length-1});
         if(sangria) xml = xml.replace(/<w:pPr>/g, '<w:pPr><w:ind w:left="' + sangria + '" w:right="' + Math.max(0, anchoTexto - sangria - tw(PDF_REPOSICION.firmaAncho)) + '"/>');
         out += xml;
       });
