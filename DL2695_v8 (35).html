@@ -1148,6 +1148,7 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
     <button type="button" class="otros-directo" data-tab="notificacionPresunto">Notificación presunto dueño</button>
     <button type="button" class="otros-directo" data-tab="cuotaHereditaria">Cuota hereditaria</button>
     <button type="button" class="otros-directo" data-tab="campamentos">Campamentos Serviu</button>
+    <button type="button" class="otros-directo" data-tab="lectorDocumentos">Lector de documentos</button>
 
   </div>
 
@@ -2681,6 +2682,71 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
       <datalist id="rpConvenios"><option value="FNDR"><option value="EMPEDRADO"><option value="GORE MAULE"></datalist>
       <datalist id="rpTareas"><option value="A"><option value="B"><option value="C"><option value="REPOSICIÓN"><option value="RECTIFICATORIA"><option value="FALLECIMIENTO"><option value="JERÁRQUICO"></datalist>
       <datalist id="rpEnvios"><option value="PENDIENTE DE ENVIO"><option value="informe juridico listo"></datalist>
+    </div>
+  </section>
+</section>
+
+<!-- ================= LECTOR DE DOCUMENTOS (OCR general) =================
+     Lee cualquier PDF, imagen o captura de pantalla y entrega el texto para copiar o
+     descargar. Usa el mismo pdf.js y Tesseract que ya vienen en este archivo: todo se
+     lee en este computador, sin internet. -->
+<style>
+  #ldView{padding:14px 16px;}
+  .ld-zona{border:2px dashed #9fb3cf;border-radius:12px;background:#f6f9fd;padding:22px 16px;text-align:center;cursor:pointer;outline:none;transition:background .15s,border-color .15s;}
+  .ld-zona:hover,.ld-zona:focus,.ld-zona.sobre{border-color:#1f4e8c;background:#eaf1fb;}
+  .ld-zona.leyendo{border-style:solid;}
+  .ld-ico{font-size:34px;line-height:1;margin-bottom:6px;}
+  .ld-txt{font-size:14px;color:#24354d;}
+  .ld-sub{font-size:12px;color:#5b6b80;margin-top:4px;}
+  .ld-botones{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px;}
+  .ld-barra{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;margin:12px 0 0;font-size:12.5px;}
+  .ld-barra label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;}
+  .ld-barra .ld-esp{flex:1;}
+  #ldEstado{font-size:12.5px;color:#5b6b80;}
+  .ld-doc{border:1px solid #e3ddcc;border-radius:10px;background:#fff;margin:12px 0 0;overflow:hidden;}
+  .ld-doc-head{display:flex;gap:10px;align-items:center;padding:8px 10px;background:#faf8f2;border-bottom:1px solid #eee7d6;flex-wrap:wrap;}
+  .ld-thumb{width:40px;height:40px;object-fit:cover;border-radius:5px;border:1px solid #ddd;background:#fff;flex:none;}
+  .ld-thumb.pdf{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;background:#b8322a;border-color:#b8322a;}
+  .ld-nombre{font-weight:700;font-size:13px;color:#1d2b3e;word-break:break-all;}
+  .ld-info{font-size:11.5px;color:#6a7889;}
+  .ld-cab{flex:1;min-width:180px;}
+  .ld-estado{font-size:12px;font-weight:700;}
+  .ld-estado.ok{color:var(--ok,#1e7d3c);} .ld-estado.mal{color:var(--rojo-dark,#8f2a1f);} .ld-estado.esp{color:#8a6d1f;}
+  .ld-acc{display:flex;gap:6px;flex-wrap:wrap;}
+  .ld-doc textarea{display:block;width:100%;min-height:240px;border:0;padding:10px 12px;font:13px/1.55 ui-monospace,Consolas,"Courier New",monospace;resize:vertical;box-sizing:border-box;background:#fff;color:#1b1b1b;}
+  .ld-doc textarea:focus{outline:2px solid #c9d6ea;outline-offset:-2px;}
+  .ld-vacio{font-size:12.5px;color:#6a7889;text-align:center;padding:16px 0 4px;}
+</style>
+<section id="ldView" hidden>
+  <section class="panel">
+    <div class="panel-head">
+      <h2>🔎 Lector de documentos</h2>
+      <span class="hint">OCR en español · PDF, fotos y capturas de pantalla · se lee en este computador, sin internet</span>
+    </div>
+    <div class="panel-body">
+      <div id="ldZona" class="ld-zona" tabindex="0" role="button" aria-label="Agregar documentos para leer"
+           onclick="if(!event.target.closest('button,input,label')) q('ldArchivo').click()"
+           onkeydown="if(event.target===this && (event.key==='Enter'||event.key===' ')){event.preventDefault();q('ldArchivo').click();}">
+        <input type="file" id="ldArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden
+               onchange="ldAgregar(this.files); this.value=''">
+        <div class="ld-ico">📄</div>
+        <div class="ld-txt"><b>Arrastra aquí</b> uno o varios PDF o imágenes, o presiona <b>Ctrl+V</b> para pegar una captura de pantalla</div>
+        <div class="ld-sub">Los PDF con texto se leen al instante; los escaneados, fotos y capturas pasan por el OCR.</div>
+        <div class="ld-botones">
+          <button type="button" class="btn btn-outline btn-sm" onclick="q('ldArchivo').click()">📂 Abrir archivos</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="ldPegarCaptura()" title="Pega la captura que copiaste (Win+Shift+S o Impr Pant)">📋 Pegar captura</button>
+        </div>
+      </div>
+      <div class="ld-barra">
+        <label title="Útil si un PDF trae el texto desordenado o con símbolos raros"><input type="checkbox" id="ldForzar" data-temporal> Leer los PDF como imagen</label>
+        <label title="Una sola pasada del OCR: más rápido, algo menos preciso"><input type="checkbox" id="ldRapido" data-temporal> Lectura rápida</label>
+        <span id="ldEstado"></span>
+        <span class="ld-esp"></span>
+        <button type="button" class="btn btn-outline btn-sm" id="ldCopiarTodo" onclick="ldCopiarTodo()" disabled>📋 Copiar todo</button>
+        <button type="button" class="btn btn-outline btn-sm" id="ldBajarTodo" onclick="ldDescargarTodo()" disabled>⬇ Descargar todo (.txt)</button>
+        <button type="button" class="btn btn-outline btn-sm" id="ldLimpiar" onclick="ldLimpiar()" disabled>🗑 Limpiar</button>
+      </div>
+      <div id="ldLista"><div class="ld-vacio">Aún no hay documentos. El texto leído aparecerá aquí y se puede corregir antes de copiarlo.</div></div>
     </div>
   </section>
 </section>
@@ -12001,11 +12067,13 @@ mainTabs.forEach(btn=>{
     const esCuota = tab === 'cuotaHereditaria';
     const esReporte = tab === 'reporte';
     const esCamp = tab === 'campamentos';
+    const esLd = tab === 'lectorDocumentos';
     q('campView').hidden = !esCamp;
+    q('ldView').hidden = !esLd;
     q('relojView').hidden = !esReloj;
     q('cuotaView').hidden = !esCuota;
     q('reporteView').hidden = !esReporte;
-    const esDoc = !esOficios && !esBitacora && !esAsignaciones && !esReloj && !esCuota && !esReporte && !esCamp;
+    const esDoc = !esOficios && !esBitacora && !esAsignaciones && !esReloj && !esCuota && !esReporte && !esCamp && !esLd;
     q('asignacionesView').hidden = !esAsignaciones;
     document.querySelector('.layout').style.display = esDoc ? 'grid' : 'none';
     q('oficiosView').style.display   = esOficios  ? 'grid'  : 'none';
@@ -12040,6 +12108,9 @@ mainTabs.forEach(btn=>{
     } else if(esCamp){
       abrirGrupoNavegacion(q('navGrupo-otros'), false);
       CAMP.render();
+    } else if(esLd){
+      abrirGrupoNavegacion(q('navGrupo-otros'), false);
+      ldAlAbrir();
     } else if(esReporte){
       RP.init(); RP.render();
     } else if(esCuota){
@@ -22487,6 +22558,185 @@ async function pegarCapturaDeslindes(){
   const zona = q('bDeslindesOcr'); if(zona) zona.focus();
   decir('👉 Presiona <b>Ctrl+V</b> ahora para pegar la captura.');
 }
+/* ---------- Lector de documentos (Otros): OCR general de PDF, imágenes y capturas ----------
+   Cada documento se lee en su turno (cola) y su texto queda en un recuadro editable,
+   para copiarlo o descargarlo como .txt. No toca los datos del expediente. */
+const LD = {docs: [], sig: 1, ocupado: false};
+function ldDecir(html, color){ const e = q('ldEstado'); if(e){ e.innerHTML = html || ''; e.style.color = color || ''; } }
+function ldAlAbrir(){
+  // se deja listo el lector mientras se elige el archivo
+  try{ cargarPdfJsB().catch(()=>{}); }catch(e){}
+  try{ obtenerOcrB().catch(()=>{}); }catch(e){}
+}
+function ldEsLegible(f){ return /pdf$|^image\//i.test(f.type || '') || /\.(pdf|png|jpe?g|webp|bmp|gif|tiff?)$/i.test(f.name || ''); }
+function ldAgregar(lista){
+  const todos = [...(lista || [])], files = todos.filter(ldEsLegible);
+  if(!files.length){ if(todos.length) ldDecir('⚠ Solo se pueden leer PDF o imágenes (JPG, PNG…).', '#8a6d1f'); return; }
+  files.forEach(f => LD.docs.push({id: LD.sig++, file: f, nombre: f.name || 'captura.png', estado: 'espera', texto: ''}));
+  if(files.length < todos.length) ldDecir('⚠ Se omitieron ' + (todos.length - files.length) + ' archivo(s) que no son PDF ni imagen.', '#8a6d1f');
+  ldRender(); ldProcesar();
+}
+async function ldProcesar(){
+  if(LD.ocupado) return;
+  LD.ocupado = true; const zona = q('ldZona'); zona && zona.classList.add('leyendo');
+  try{
+    let d;
+    while((d = LD.docs.find(x => x.estado === 'espera'))){
+      d.estado = 'leyendo'; ldRender();
+      const t0 = performance.now();
+      try{ await ldLeer(d); d.estado = 'listo'; }
+      catch(err){ console.error(err); d.estado = 'error'; d.error = err && err.message || String(err); }
+      d.seg = (performance.now() - t0) / 1000;
+      ldRender();
+    }
+  } finally {
+    LD.ocupado = false; zona && zona.classList.remove('leyendo');
+    const n = LD.docs.filter(x => x.estado === 'listo').length;
+    if(n) ldDecir('✔ ' + n + ' documento(s) leído(s). Revisa el texto: el OCR puede confundir alguna letra.', 'var(--ok,#1e7d3c)');
+  }
+}
+async function ldLeer(d){
+  const prog = m => { const el = document.querySelector('#ldLista [data-ld="' + d.id + '"] .ld-estado'); if(el) el.textContent = '⏳ ' + m + '…'; };
+  prog('preparando el lector (la primera vez puede tardar unos segundos)');
+  const datos = await leerArchivoB(d.file);
+  const esPdf = /pdf$/i.test(d.file.type || '') || /\.pdf$/i.test(d.nombre);
+  const forzar = !!(q('ldForzar') && q('ldForzar').checked), rapido = !!(q('ldRapido') && q('ldRapido').checked);
+  d.esPdf = esPdf;
+  if(!esPdf) d.miniatura = datos;
+  let r = esPdf ? await textoDePdfB(datos, prog, forzar, rapido) : await textoDeImagenB(datos, prog, rapido);
+  /* PDF escaneado (sin texto o casi sin texto): se leen sus páginas con el OCR. */
+  if(esPdf && !forzar && String(r.texto || '').replace(/\s+/g, '').length < 60){ r = await textoDePdfB(datos, prog, true, rapido); r.usoOcr = true; }
+  d.usoOcr = !esPdf || forzar || !!r.usoOcr;
+  d.conf = typeof r.conf === 'number' ? r.conf : null;
+  d.texto = String(r.texto || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  if(!d.texto) throw new Error('no se encontró texto (prueba con una imagen más nítida o más grande)');
+}
+function ldConteo(t){
+  const p = (String(t).match(/[\p{L}\p{N}]+/gu) || []).length;
+  return p.toLocaleString('es-CL') + ' palabras · ' + String(t).length.toLocaleString('es-CL') + ' caracteres';
+}
+function ldRender(){
+  const lista = q('ldLista'); if(!lista) return;
+  const hay = LD.docs.length;
+  ['ldCopiarTodo', 'ldBajarTodo'].forEach(id => { const b = q(id); if(b) b.disabled = !LD.docs.some(x => x.estado === 'listo'); });
+  { const b = q('ldLimpiar'); if(b) b.disabled = !hay || LD.ocupado; }
+  if(!hay){ lista.innerHTML = '<div class="ld-vacio">Aún no hay documentos. El texto leído aparecerá aquí y se puede corregir antes de copiarlo.</div>'; return; }
+  const vacio = lista.querySelector('.ld-vacio'); if(vacio) vacio.remove();
+  [...lista.querySelectorAll('.ld-doc')].forEach(el => { if(!LD.docs.some(x => String(x.id) === el.dataset.ld)) el.remove(); });
+  LD.docs.forEach(d => {
+    let card = lista.querySelector('.ld-doc[data-ld="' + d.id + '"]');
+    if(!card){
+      card = document.createElement('div'); card.className = 'ld-doc'; card.dataset.ld = d.id;
+      card.innerHTML = '<div class="ld-doc-head"><span class="ld-mini"></span><div class="ld-cab"><div class="ld-nombre"></div><div class="ld-info"></div></div>'
+        + '<span class="ld-estado"></span><div class="ld-acc">'
+        + '<button type="button" class="btn btn-outline btn-sm" data-acc="copiar" disabled>📋 Copiar texto</button>'
+        + '<button type="button" class="btn btn-outline btn-sm" data-acc="bajar" disabled>⬇ .txt</button>'
+        + '<button type="button" class="btn btn-outline btn-sm" data-acc="quitar" title="Quitar este documento">✕</button></div></div>'
+        + '<textarea data-temporal spellcheck="false" hidden aria-label="Texto leído"></textarea>';
+      card.querySelector('.ld-nombre').textContent = d.nombre;
+      card.querySelector('textarea').addEventListener('input', e => { d.texto = e.target.value; card.querySelector('.ld-info').textContent = ldInfo(d); });
+      card.querySelector('[data-acc="copiar"]').onclick = () => ldCopiar(d.texto, 'Texto de «' + d.nombre + '» copiado.');
+      card.querySelector('[data-acc="bajar"]').onclick = () => ldBajar(d.texto, d.nombre.replace(/\.[^.]+$/, '') + '.txt');
+      card.querySelector('[data-acc="quitar"]').onclick = () => { if(d.estado === 'leyendo') return; LD.docs = LD.docs.filter(x => x !== d); ldRender(); };
+      lista.appendChild(card);
+    }
+    const mini = card.querySelector('.ld-mini');
+    if(!mini.dataset.lista && (d.miniatura || d.esPdf !== undefined || /\.pdf$/i.test(d.nombre))){
+      mini.dataset.lista = '1';
+      mini.innerHTML = d.miniatura ? '<img class="ld-thumb" alt="">' : '<span class="ld-thumb pdf">PDF</span>';
+      if(d.miniatura) mini.querySelector('img').src = d.miniatura;
+    }
+    const est = card.querySelector('.ld-estado');
+    if(d.estado === 'espera'){ est.className = 'ld-estado esp'; est.textContent = '⏸ en espera'; }
+    else if(d.estado === 'leyendo'){ est.className = 'ld-estado esp'; if(!/⏳/.test(est.textContent)) est.textContent = '⏳ leyendo…'; }
+    else if(d.estado === 'error'){ est.className = 'ld-estado mal'; est.textContent = '⚠ ' + (d.error || 'no se pudo leer'); }
+    else { est.className = 'ld-estado ok'; est.textContent = '✔ leído'; }
+    card.querySelector('.ld-info').textContent = ldInfo(d);
+    card.querySelector('[data-acc="quitar"]').disabled = d.estado === 'leyendo';
+    const ta = card.querySelector('textarea');
+    if(d.estado === 'listo' && !ta.dataset.lleno){
+      ta.dataset.lleno = '1'; ta.value = d.texto; ta.hidden = false;
+      ta.style.height = Math.min(560, Math.max(240, 22 * (d.texto.split('\n').length + 1))) + 'px';
+      card.querySelectorAll('[data-acc="copiar"],[data-acc="bajar"]').forEach(b => b.disabled = false);
+    }
+  });
+}
+function ldInfo(d){
+  const partes = [];
+  if(d.file && d.file.size) partes.push((d.file.size / 1024 < 1024 ? Math.max(1, Math.round(d.file.size / 1024)) + ' KB' : (d.file.size / 1048576).toFixed(1).replace('.', ',') + ' MB'));
+  if(d.estado === 'listo'){
+    partes.push(d.usoOcr ? 'leído con OCR' + (d.conf != null ? ' (confianza ' + Math.round(d.conf) + '%)' : '') : 'texto del PDF');
+    partes.push(ldConteo(d.texto));
+    if(d.seg) partes.push(d.seg.toFixed(1).replace('.', ',') + ' s');
+  }
+  return partes.join(' · ');
+}
+async function ldCopiar(texto, aviso){
+  let ok = false;
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(texto); ok = true; } }catch(e){}
+  if(!ok){
+    const t = document.createElement('textarea'); t.value = texto; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); try{ ok = document.execCommand('copy'); }catch(e){} t.remove();
+  }
+  flashStatus(ok ? '✔ ' + aviso : '⚠ No se pudo copiar: selecciona el texto y usa Ctrl+C.');
+}
+function ldBajar(texto, nombre){
+  const blob = new Blob(['﻿' + texto.replace(/\r?\n/g, '\r\n')], {type: 'text/plain;charset=utf-8'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre || 'texto.txt';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function ldTextoTodo(){
+  const listos = LD.docs.filter(x => x.estado === 'listo');
+  return listos.length === 1 ? listos[0].texto : listos.map(d => '===== ' + d.nombre + ' =====\n\n' + d.texto).join('\n\n\n');
+}
+function ldCopiarTodo(){ ldCopiar(ldTextoTodo(), 'Texto de todos los documentos copiado.'); }
+function ldDescargarTodo(){
+  const listos = LD.docs.filter(x => x.estado === 'listo');
+  ldBajar(ldTextoTodo(), listos.length === 1 ? listos[0].nombre.replace(/\.[^.]+$/, '') + '.txt' : 'documentos_leidos.txt');
+}
+function ldLimpiar(){
+  if(LD.ocupado) return;
+  if(LD.docs.length && !confirm('¿Quitar todos los documentos y su texto?')) return;
+  LD.docs = []; ldDecir(''); ldRender();
+}
+function ldImagenesDe(dt){
+  const files = [];
+  [...((dt && dt.files) || [])].forEach(f => files.push(f));
+  if(!files.length) [...((dt && dt.items) || [])].forEach(it => { if(it.kind === 'file'){ const f = it.getAsFile(); if(f) files.push(f); } });
+  return files.map((f, i) => (!f.name || f.name === 'image.png') ? new File([f], 'captura_' + new Date().toTimeString().slice(0, 8).replace(/:/g, '') + (i ? '_' + (i + 1) : '') + '.' + ((f.type || 'image/png').split('/')[1] || 'png'), {type: f.type || 'image/png'}) : f);
+}
+async function ldPegarCaptura(){
+  if(navigator.clipboard && navigator.clipboard.read){
+    try{
+      const items = await navigator.clipboard.read(), files = [];
+      for(const it of items){
+        const tipo = it.types.find(t => /^image\//.test(t));
+        if(tipo){ const blob = await it.getType(tipo); files.push(new File([blob], 'captura_' + new Date().toTimeString().slice(0, 8).replace(/:/g, '') + '.' + (tipo.split('/')[1] || 'png'), {type: tipo})); }
+      }
+      if(files.length){ ldDecir(''); return ldAgregar(files); }
+      ldDecir('⚠ No hay una imagen copiada. Toma la captura (Win+Shift+S o Impr Pant) y vuelve a pulsar «Pegar captura».', '#8a6d1f');
+      return;
+    }catch(e){ /* sin permiso o sin soporte: se usa Ctrl+V */ }
+  }
+  const zona = q('ldZona'); if(zona) zona.focus();
+  ldDecir('👉 Presiona <b>Ctrl+V</b> ahora para pegar la captura.');
+}
+(function(){
+  const vista = q('ldView'), zona = q('ldZona'); if(!vista || !zona) return;
+  /* Ctrl+V en cualquier parte de la pestaña (menos dentro de un recuadro de texto). */
+  document.addEventListener('paste', e => {
+    if(vista.hidden) return;
+    if(e.target && e.target.closest && e.target.closest('textarea,input,[contenteditable="true"]')) return;
+    const files = ldImagenesDe(e.clipboardData);
+    if(files.length){ e.preventDefault(); ldDecir(''); ldAgregar(files); }
+  });
+  /* Arrastrar y soltar sobre toda la pestaña. */
+  let capa = 0;
+  vista.addEventListener('dragenter', e => { e.preventDefault(); capa++; zona.classList.add('sobre'); });
+  vista.addEventListener('dragover', e => { e.preventDefault(); });
+  vista.addEventListener('dragleave', () => { if(--capa <= 0){ capa = 0; zona.classList.remove('sobre'); } });
+  vista.addEventListener('drop', e => { e.preventDefault(); capa = 0; zona.classList.remove('sobre'); ldAgregar(e.dataTransfer && e.dataTransfer.files); });
+})();
 /* Botón «↕ ordenar por rumbo»: reordena el recuadro (deslindes en orden y el resto
    del texto como NOTA), como hacía antes el lector. */
 function ordenarDeslindesOcr(){
