@@ -15749,7 +15749,27 @@ function bloquesFinales(tab, base){
   }
   const final = salida.map(b => ({...b, texto: lineaANotifMayus(tab, b.id, firmaSubrogante(b.id, vistoInvestidura(textoSegunContexto(tab,b.id,b.texto))))}));
   if(/Rectificatoria$/.test(tab)) return final.map(b => ({...b, texto: ajustarTextoRectificatoria(b.id, b.texto)}));
+  if(tab === 'resolucionB') return cierreResolucionBSinNumeral(final);
   return final;
+}
+
+/* «PUBLÍQUESE, ANÓTESE Y COMUNÍQUESE en su oportunidad.» va sin numeral. Antes era
+   el punto 7 del RESUELVO, y una edición a mano o un párrafo agregado con esa
+   redacción antigua («7.- PUBLÍQUESE…») podía seguir apareciendo: se le quita
+   el número y, si ya está el cierre automático, no se repite. */
+function cierreResolucionBSinNumeral(bloques){
+  const reNum = /^[ \t]*\d+\s*\.-?[ \t]*(PUBL[IÍ]QUESE,\s*AN[OÓ]TESE\s+Y\s+COMUN[IÍ]QUESE)/gim;
+  const hayCierre = bloques.some(b => b.id === 'cierre' && /PUBL[IÍ]QUESE,\s*AN[OÓ]TESE/i.test(b.texto));
+  return bloques.map(b=>{
+    if(b.id === 'cierre') return {...b, texto: b.texto.replace(reNum, '$1')};
+    reNum.lastIndex = 0;
+    if(!reNum.test(b.texto)) return b;
+    const lineas = String(b.texto).split('\n');
+    const texto = (hayCierre
+      ? lineas.filter(l => !/^[ \t]*\d+\s*\.-?[ \t]*PUBL[IÍ]QUESE,\s*AN[OÓ]TESE/i.test(l))
+      : lineas.map(l => l.replace(reNum, '$1'))).join('\n').trim();
+    return {...b, texto};
+  }).filter(b => b.texto !== '');
 }
 
 /* Detalles de redacción del modelo «resolución 158170» que las reglas
