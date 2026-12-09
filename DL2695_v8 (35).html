@@ -21670,14 +21670,23 @@ function limpiarOcrDeslindes(t){
   return x;
 }
 
-/* Símbolos que nunca aparecen en minutas ni informes técnicos: el OCR no los propone. */
-const OCR_SIMBOLOS_PROHIBIDOS = '|¦~^©®™¢£¥€§¶¤{}[]<>\\@#=¬¨`¡¿';
+/* Símbolos que nunca aparecen en minutas ni informes técnicos: el OCR no los propone.
+   (Las rayas de las tablas sí se dejan leer como «|» o «[», y se borran después:
+   prohibirlas hace que salgan como «l» o «I» pegadas al texto.) */
+const OCR_SIMBOLOS_PROHIBIDOS = '©®™¢£¥€¶¤@#¬¨¡¿';
 /* ¿El texto trae deslindes con rumbo («NORESTE :», «NORTE:», …)? (Un informe técnico
    menciona la «minuta de deslindes», pero no los trae.) */
 function pareceDeslindesOcr(t){ return (String(t || '').match(/\b(?:nor|sur)[\s-]?(?:este|oeste)\s*[:;]|\b(?:norte|sur|oriente|poniente|este|oeste)\s*[:;]/gi) || []).length >= 2; }
+/* Rótulos de la minuta / informe reconocidos: si una pasada pierde filas de la tabla, baja su puntaje. */
+function rotulosOcr(t){
+  const u = normTxt(t || ''), set = new Set();
+  (u.match(/\b(expediente|solicitante|materia|plano|superficie|region|provincia|comuna|lugar|catastral|avaluo|rol)\b/g) || []).forEach(x => set.add(x));
+  return set.size;
+}
+function puntajeOcr(r){ return r.rumbos * 2 + r.rotulos * 1.5 + r.conf / 100; }
 function lecturaOcrSuficiente(r){
   if(!r) return false;
-  return pareceDeslindesOcr(r.texto) ? (r.rumbos >= 4 && r.conf >= 80) : r.conf >= 80;
+  return pareceDeslindesOcr(r.texto) ? (r.rumbos >= 4 && r.conf >= 80 && r.rotulos >= 5) : r.conf >= 80;
 }
 /* Corrige lo que el OCR agrega o confunde y que no existe en el documento: símbolos
    sueltos, «N*» por «N°», «m”» por «m²», «_X_», signos repetidos, renglones de puras manchas. */
@@ -21685,12 +21694,17 @@ function limpiarRuidoOcr(t){
   let x = String(t || '').normalize('NFC');
   x = x.replace(/[|¦~^©®™¢£¥€§¶¤{}\[\]<>\\@#=¬¨`¡¿]/g, ' ');
   x = x.replace(/\b([Nn])\s?[*°º?"'’”“%«»]+(?=\s*\d)/g, '$1°').replace(/\b([Nn])[oO0](?=\s+\d)/g, '$1°')
-       .replace(/(^|\s)N(?=\d{1,5}\b)/gm, '$1N°');
+       .replace(/(^|\s)N(?=\d{1,5}\b)/gm, '$1N°').replace(/\bN°\s?9(?=\s+\d)/g, 'N°');
   x = x.replace(/(\d)\s?m\s?[”"'’*?2](?=[\s.,;:)]|$)/gm, '$1 m²');
   x = x.replace(/(^|[\s(])_+([A-Za-z])_+(?=[\s.,;:óoÓO]|$)/gm, '$1$2 ').replace(/\s_(?=\s)/g, ' ');
+  // cifras partidas por el OCR: «29. 015. 578» → «29.015.578»; «s 22.866.055» → «$ 22.866.055»
+  for(let i = 0; i < 3; i++) x = x.replace(/(\d)\.\s{1,2}(\d{3})(?!\d)/g, '$1.$2');
+  x = x.replace(/(^|[\s(])[sS§]\s?(?=\d{1,3}(?:\.\d{3})+)/gm, '$1$ ');
   x = x.replace(/,{2,}/g, ',').replace(/;{2,}/g, ';').replace(/:{2,}/g, ':').replace(/([.,;:])\s*\1(?!\.)/g, '$1');
   // «llario Pranzini» → «Ilario»: una palabra no empieza con «ll» minúscula antes de un nombre propio
   x = x.replace(/(^|[:;,]\s*|\s)ll([aeiouáéíóú][a-záéíóúñ]+)(?=\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ])/gm, '$1Il$2');
+  // «l» o «I» sueltas (bordes de la tabla): no son palabras en español
+  x = x.split('\n').map(l => l.replace(/(^|\s)[lI](?=\s|$)/g, '$1')).join('\n');
   // tokens sueltos de pura puntuación que no significan nada («.», «'», «"», «°»)
   x = x.split('\n').map(l => l.replace(/(^|\s)[.,'"“”‘’°º´]{1,3}(?=\s|$)/g, '$1').replace(/[ \t]+$/, '')).join('\n');
   // rayas de la tabla y manchas leídas como «——», «-—», «*—», «]]»
@@ -21742,6 +21756,7 @@ async function reconocerLienzoB(w, lienzo, cfg){
   }
   const res = {texto: limpiarRuidoOcr(texto), conf: r.data.confidence, palabras};
   res.rumbos = parsearDeslindes(limpiarOcrDeslindes(res.texto)).hallados;
+  res.rotulos = rotulosOcr(res.texto);
   return res;
 }
 async function ocrDeLienzoB(lienzo, progreso, rapido){
@@ -21757,14 +21772,14 @@ async function ocrDeLienzoB(lienzo, progreso, rapido){
   for(let i = 0; i < total; i++){
     progreso && progreso(i ? 'mejorando la lectura (pasada ' + (i + 1) + ' de ' + total + ')' : 'leyendo');
     const r = await reconocerLienzoB(w, lienzo, ESTRATEGIAS_OCR_B[i]);
-    if(!mejor || r.rumbos > mejor.rumbos || (r.rumbos === mejor.rumbos && r.conf > mejor.conf)) mejor = r;
+    if(!mejor || puntajeOcr(r) > puntajeOcr(mejor)) mejor = r;
     if(lecturaOcrSuficiente(mejor)) break;
   }
   if(!rapido && mejor.conf < 55 && (mejor.rumbos < 2 || !pareceDeslindesOcr(mejor.texto))){   // último recurso: foto tomada de lado
     for(const ang of [90, 270]){
       progreso && progreso('probando la imagen girada ' + ang + '°');
       const r = await reconocerLienzoB(w, rotarLienzoB(lienzo, ang), ESTRATEGIAS_OCR_B[0]);
-      if(r.rumbos > mejor.rumbos || (r.rumbos === mejor.rumbos && r.conf > mejor.conf + 10)) mejor = r;
+      if(puntajeOcr(r) > puntajeOcr(mejor) + 0.1) mejor = r;
       if(mejor.conf >= 70) break;
     }
   }
@@ -21971,11 +21986,44 @@ const HECHOS_VPM = [
   [/port[oó]n/i, 'portón'], [/radier/i, 'radier'], [/ba[ñn]o\b/i, 'baño']
 ];
 const MESES_RE = '(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)';
+/* Comuna del Maule a partir de un texto leído (admite una letra mal leída: «LENARES» → Linares). */
+function comunaDeTextoOcr(txt){
+  const todas = Object.values(COMUNAS_MAULE).flat(), n = normTxt(txt || '').trim();
+  if(!n) return '';
+  const exacta = todas.find(x => normTxt(x) === n) || todas.slice().sort((a, b) => b.length - a.length).find(x => new RegExp('^' + normTxt(x) + '\\b').test(n));
+  if(exacta) return exacta;
+  const pal = n.split(/\s+/);
+  for(const x of todas){
+    const nx = normTxt(x), k = nx.split(/\s+/).length, cand = pal.slice(0, k).join(' ');
+    if(nx.length >= 5 && distLev(cand, nx) <= 1) return x;
+  }
+  return '';
+}
+/* Nombre del solicitante en el encabezado del informe técnico: justo antes de
+   «Regularización de posesión de inmueble» o justo antes de «INFORME TÉCNICO». */
+function solicitanteEncabezadoOcr(tx){
+  const lineas = String(tx || '').split('\n');
+  const esNombre = s => /^[A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{5,80}$/.test(s) && s.trim().split(/\s+/).length >= 2
+    && !/\b(SEREMI|REGI[OÓ]N|INFORME|MINISTERIO|SECRETARI|BIENES|NACIONALES|EXPEDIENTE|COMUNA|SE[ÑN]OR|TALCA|MAULE|T[EÉ]CNICO|MINUTA|DESLINDES)\b/.test(s);
+  const candidatos = (l) => String(l || '').split(/\s{3,}/).map(x => x.trim()).filter(Boolean).reverse();
+  for(let i = 0; i < Math.min(lineas.length, 40); i++){
+    if(/regularizaci[oó]n\s+de\s+posesi[oó]n|^\s*informe\s+t[eé]cnico/i.test(lineas[i])){
+      for(let j = i - 1; j >= Math.max(0, i - 3); j--){ const c = candidatos(lineas[j]).find(esNombre); if(c) return c; }
+    }
+  }
+  return '';
+}
 function extraerDatosInformeTecnico(t){
   /* Confusiones típicas del OCR en estos informes: «N*» por «N°», «m?» por «m²», «Ma.» por «Ha.». */
   const tx = String(t || '').replace(/\r/g, '')
     .replace(/\b([Nn])\s*[*°º]\s*(?=\d)/g, '$1° ').replace(/\b([Nn])\s*\*/g, '$1°')
-    .replace(/(\d)\s*m\s*[?*³]/g, '$1 m²').replace(/(\d)\s*[Mm]a\.(?![a-z])/g, '$1 Ha.');
+    .replace(/(\d)\s*m\s*[?*³]/g, '$1 m²').replace(/(\d)\s*[Mm]a\.(?![a-z])/g, '$1 Ha.')
+    .replace(/\bN°\s?9(?=\s+\d)/g, 'N°')                                   // «N°9 07401»: el «º» leído como «°9»
+    .replace(/(\d)\s?m2\?/g, '$1 m²')
+    .replace(/\$\s?(\d{1,3}(?:[.,]\d{3})+)(?![\d,])/g, (m, n) => '$' + n.replace(/,/g, '.'))   // «$19,222.935» → «$19.222.935»
+    .replace(/\bRo[iíl1]l(?=\s*\(|\s)/g, 'Rol')                                // «Roil(es)»
+    /* «EXPEDIENTE   H   179982»: los dos puntos de la tabla leídos como H, h, i, l o 1 */
+    .replace(/^(\s*(?:SOLICITANTE|MATERIA|EXPEDIENTE|PLANO(?:\s*N[°º])?|SUPERFICIE|REGI[OÓ]N|PROVINCIA|COMUNA|LUGAR|ROL)[ \t]+)[hHiIl1;](?=[ \t])/gim, '$1:');
   const una = tx.replace(/\s+/g, ' ');
   const d = {};
   /* N° de plano: «07106 - 21.738 - S.R.», «Plano N° 07408-22.770-S.R.» */
@@ -21985,7 +22033,7 @@ function extraerDatosInformeTecnico(t){
   /* Rol de avalúo / rol matriz: «Rol N° 153-59», «Rol Matriz: 2513-79» */
   const rolAv = una.match(/\brol\s+(?:de\s+)?aval[uú]o(?:\s+fiscal)?(?:\s+s\.?\s*i\.?\s*i\.?)?\s*(?:n[°º.ro]*)?\s*[:.]?\s*(\d{1,5}\s*[-–]\s*\d{1,5})/i);
   const rolMat = una.match(/\brol\s+matriz(?:\s+s\.?\s*i\.?\s*i\.?)?\s*(?:n[°º.ro]*)?\s*[:.]?\s*(\d{1,5}\s*[-–]\s*\d{1,5})/i);
-  const rolGen = una.match(/\brol(?:\s+s\.?\s*i\.?\s*i\.?)?\s*(?:n[°º.ro]*)?\s*[:.]?\s*(\d{1,5}\s*[-–]\s*\d{1,5})/i);
+  const rolGen = una.match(/\brol(?:\s*\(\s*es\s*\)|es)?(?:\s+s\.?\s*i\.?\s*i\.?)?\s*(?:n[°º.ro]*)?\s*[:.]?\s*(\d{1,5}\s*[-–]\s*\d{1,5})/i);
   const limpiaRol = r => r.replace(/\s*[-–]\s*/, '-');
   if(rolAv || rolGen || rolMat) d.rol = limpiaRol((rolAv || rolGen || rolMat)[1]);
   if(rolMat && limpiaRol(rolMat[1]) !== d.rol) d.rolMatriz = limpiaRol(rolMat[1]);
@@ -21998,8 +22046,10 @@ function extraerDatosInformeTecnico(t){
   /* Formato del informe técnico: «…el Rol N° 559-178… ampara una superficie de 0,095 Ha. y su
      avalúo es de $… En consecuencia, el AVALÚO PROPORCIONAL a la superficie de 1.205,49 m². Es de $…».
      La primera es la superficie del ROL; la segunda, la que se regulariza. */
-  const supRol = una.match(new RegExp('ampara\\s+una\\s+superficie\\s+(?:total\\s+)?de\\s+' + num + '\\s*' + unidades, 'i'))
-    || una.match(new RegExp('superficie\\s+(?:total\\s+)?del\\s+rol[^\\d]{0,20}' + num + '\\s*' + unidades, 'i'));
+  const supRol = una.match(new RegExp('ampara(?:\\s*\\(\\s*n\\s*\\)|n)?\\s+una\\s+superficie\\s+(?:total\\s+)?de\\s+' + num + '\\s*' + unidades, 'i'))
+    || una.match(new RegExp('superficie\\s+(?:total\\s+)?del\\s+rol[^\\d]{0,20}' + num + '\\s*' + unidades, 'i'))
+    /* informe en viñetas: «Rol: 502-703 · Superficie: 4.300 m² · Avalúo: … · Superficie del predio a regularizar: …» */
+    || una.match(new RegExp('\\brol\\s*:?\\s*\\d{1,5}\\s*[-–]\\s*\\d{1,5}[^\\d]{0,40}?superficie\\s*:\\s*' + num + '\\s*' + unidades, 'i'));
   const supReg = una.match(new RegExp('proporcional\\s+a\\s+la\\s+superficie\\s+de\\s+' + num + '\\s*' + unidades, 'i'))
     || una.match(new RegExp('superficie\\s+(?:a\\s+regularizar|aproximada|mensurada|del\\s+predio|del\\s+inmueble)[^\\d]{0,20}' + num + '\\s*' + unidades, 'i'));
   if(supRol) d.supRol = {valor: supRol[1], unidad: uni(supRol[2])};
@@ -22020,10 +22070,12 @@ function extraerDatosInformeTecnico(t){
     const resto = corta(lineas0[i].replace(re, ''));
     return resto || corta(lineas0.slice(i + 1).find(l => l) || ''); };
   const comunaTxt = valorFila(/^comuna\b/i);
-  if(comunaTxt){
-    const todas = Object.values(COMUNAS_MAULE).flat();
-    const c = todas.find(x => normTxt(x) === normTxt(comunaTxt)) || todas.find(x => normTxt(comunaTxt).includes(normTxt(x)));
-    if(c) d.comuna = c;
+  const comunaFila = comunaTxt ? comunaDeTextoOcr(comunaTxt) : '';
+  if(comunaFila) d.comuna = comunaFila;
+  else {
+    /* «ubicado en la comuna de LINARES», «de la comuna de Parral», «o Comuna: Retiro» */
+    const reC = /comuna\s*(?:de|:)\s*([A-Za-zÁÉÍÓÚÑÜáéíóúñü]+(?:\s+[A-Za-zÁÉÍÓÚÑÜáéíóúñü]+){0,2})/gi;
+    let mc; while((mc = reC.exec(una))){ const c = comunaDeTextoOcr(mc[1]); if(c){ d.comuna = c; break; } }
   }
   const lugar = valorFila(/^lugar\b/i) || valorFila(/^direcci[oó]n\s+y\/o\s+nombre\s+del\s+predio\b/i);
   if(lugar && !/^(direcci|regi[oó]n|provincia|comuna)/i.test(lugar)) d.ubicacion = lugar.replace(/\s+/g, ' ').trim();
@@ -22063,7 +22115,8 @@ function extraerDatosInformeTecnico(t){
   const suma = una.match(/por\s+s[ií]\s*_*\s*(x)?\s*_*\s*[óo]\s*_*\s*(x)?\s*_*\s*agregando/i);
   if(suma && (suma[1] || suma[2])) d.suma = suma[2] ? 'si' : 'no';
   /* «Ha adquirido dicha posesión: … mediante MERA POSESIÓN MATERIAL.» */
-  const tit = una.match(/ha\s+adquirido\s+dicha\s+posesi[oó]n\s*(?:por)?\s*:?\s*([^.]{3,160})/i);
+  const tit = una.match(/ha\s+adquirido\s+dicha\s+posesi[oó]n\s*(?:por)?\s*:?\s*([^.]{3,160})/i)
+    || tx.match(/\badquirid[oa]\s+(?:por|mediante)\s+([^.\n]{3,80})/i);   // «Personal, adquirido por Compraventa» (solo ese renglón)
   if(tit){
     const t = tit[1].replace(/^.*?\b(?:mediante|por)\s+/i, '').trim();
     const modos = [[/mera\s+posesi|simple\s+posesi|sin\s+t[ií]tulo/i, 'simple'], [/herencia.*cesi[oó]n|cesi[oó]n.*herencia/i, 'herenciaCesion'],
@@ -22077,6 +22130,7 @@ function extraerDatosInformeTecnico(t){
   /* «…proporcionada por don (doña) GLORIA NATIVIDAD RIQUELME BRAVO, puedo informar…» */
   const sol = una.match(/proporcionada\s+por\s+(?:don|do[ñn]a)?\s*(?:\(\s*do[ñn]a\s*\))?\s*([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{5,80}?)\s*,/);
   if(sol) d.solicitante = sol[1].trim();
+  else { const enc = solicitanteEncabezadoOcr(tx); if(enc) d.solicitante = enc; }
   /* Fecha del informe técnico (mes y año): «enero 2025», «enero de 2025» */
   const fe = una.match(new RegExp(MESES_RE + '\\s+(?:de\\s+|del\\s+)?(\\d{4})', 'i'));
   if(fe) d.fecha = {mes: fe[1].toLowerCase().replace('setiembre', 'septiembre'), anio: fe[2]};
