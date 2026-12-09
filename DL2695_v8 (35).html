@@ -1104,7 +1104,7 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
     </div>
     <nav class="tabs" id="mainTabs" aria-label="Procedimientos y documentos">
 <div class="nav-etapa grupo-activo" id="navGrupo-a"><button type="button" class="nav-etapa-toggle" aria-expanded="false">Etapa A</button><div class="nav-documentos" role="group" aria-label="Documentos de Etapa A"><button type="button" data-tab="informe" class="active">Informe Jurídico</button><button type="button" data-tab="resolucion">Resolución</button><button type="button" data-tab="notificacion">Notificación</button></div></div>
-<div class="nav-etapa" id="navGrupo-b"><button type="button" class="nav-etapa-toggle" aria-expanded="false">Etapa B</button><div class="nav-documentos" role="group" aria-label="Documentos de Etapa B"><button type="button" data-tab="posesion" disabled aria-description="Selecciona Procede continuar en el Informe Jurídico B">Verificación de Posesión Material</button><button type="button" data-tab="informeB">Informe Jurídico B</button><button type="button" data-tab="resolucionB">Resolución B</button><button type="button" data-tab="notificacionB">Notificación B</button></div></div>
+<div class="nav-etapa" id="navGrupo-b"><button type="button" class="nav-etapa-toggle" aria-expanded="false">Etapa B</button><div class="nav-documentos" role="group" aria-label="Documentos de Etapa B"><button type="button" data-tab="informeB">Informe Jurídico B</button><button type="button" data-tab="resolucionB">Resolución B</button><button type="button" data-tab="notificacionB">Notificación B</button><button type="button" data-tab="posesion" disabled aria-description="Selecciona Procede continuar en el Informe Jurídico B">Verificación de Posesión Material</button></div></div>
 <div class="nav-etapa" id="navGrupo-c"><button type="button" class="nav-etapa-toggle" aria-expanded="false">Etapa C</button><div class="nav-documentos" role="group" aria-label="Documentos de Etapa C"><button type="button" data-tab="resolucionC">Resolución C</button><button type="button" data-tab="notificacionC">Notificación C</button></div></div>
 <div class="nav-etapa" id="navGrupo-rep"><button type="button" class="nav-etapa-toggle" aria-expanded="false">Reposición</button><div class="nav-documentos" role="group" aria-label="Documentos de Reposición"><button type="button" data-tab="resolucionRep">Resolución</button><button type="button" data-tab="notificacionRep">Notificación</button><button type="button" data-tab="jerarquico" aria-describedby="navJerarquicoAyuda">Recurso Jerárquico</button><p id="navJerarquicoAyuda" style="font-size:11px;line-height:1.4;color:#566278;padding:4px 12px;margin:0;max-width:235px">Para habilitarlo, rechaza la reposición y marca Recurso Jerárquico en subsidio.</p></div></div>
 <div class="nav-etapa" id="navGrupo-otros">
@@ -10307,7 +10307,7 @@ const OFICIO_TEMPLATES = {
    ============================================================ */
 const TABS_TEXTO = [
   'informe', 'resolucion', 'notificacion',
-  'posesion', 'informeB', 'resolucionB', 'notificacionB',
+  'informeB', 'resolucionB', 'notificacionB', 'posesion',
   'resolucionRectificatoria', 'notificacionRectificatoria',
   'resolucionRevocacion', 'notificacionRevocacion',
   'resolucionDesarchivo', 'notificacionDesarchivo', 'notificacionPresunto',
@@ -16443,8 +16443,9 @@ function aplicarVisibilidadEtapaB(tab){
       break;
     case 'resolucionB':
       ubicacion();
-      incluir('tipo', 'inscripcion', 'tecnica');
-      if(esBPositivo()) incluir('superficie', 'plano', 'deslindes', 'matriz');
+      /* El lector de documentos (OCR) está siempre, igual que en el Informe Jurídico B. */
+      incluir('tipo', 'inscripcion', 'tecnica', 'deslindes', 'matriz');
+      if(esBPositivo()) incluir('superficie', 'plano');
       break;
     case 'resolucionC':
       ubicacion();
