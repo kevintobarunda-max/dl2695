@@ -1474,17 +1474,16 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
                  en PDF o imagen. Todo corre en el computador, sin internet, con el pdf.js y el
                  Tesseract que ya vienen en este archivo. -->
             <div class="ocr-zona lector-docs" id="bDeslindesOcr" tabindex="0" role="button"
-                 aria-label="Lector de documentos: minuta de deslindes, informe técnico y plano"
+                 aria-label="Lector de documentos: minuta de deslindes e informe técnico"
                  onclick="if(!event.target.closest('a,button,details,input,label,table,select,textarea')) lectorElegir('')"
                  onkeydown="if(event.target===this && (event.key==='Enter'||event.key===' ')){event.preventDefault();lectorElegir('');}">
               <input type="file" id="lectorArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden
                      onchange="lectorAgregar(this.files, this.dataset.tipo || ''); this.value=''">
               <div class="ocr-titulo">🔎 Lector de documentos (OCR)</div>
-              <div class="ocr-sub">Agrega la <b>minuta de deslindes</b>, el <b>informe técnico</b> y el <b>plano</b> (PDF o imagen). Se leen juntos y se proponen los datos del expediente.</div>
+              <div class="ocr-sub">Agrega la <b>minuta de deslindes</b> y el <b>informe técnico</b> (PDF o imagen). Se leen juntos y se proponen los datos del expediente.</div>
               <div class="lector-botones">
                 <button type="button" class="btn btn-outline btn-sm" onclick="lectorElegir('minuta')">📄 Minuta de deslindes</button>
                 <button type="button" class="btn btn-outline btn-sm" onclick="lectorElegir('informe')">📄 Informe técnico</button>
-                <button type="button" class="btn btn-outline btn-sm" onclick="lectorElegir('plano')">🗺️ Plano</button>
                 <button type="button" class="btn btn-primary btn-sm" onclick="pegarCapturaDeslindes()" title="Pega la captura de pantalla que copiaste (Win+Shift+S o Impr Pant)">📋 Pegar captura</button>
               </div>
               <span class="ocr-tip">También puedes arrastrar aquí varios archivos a la vez: se reconoce solo qué documento es cada uno.</span>
@@ -21705,7 +21704,7 @@ function esArchivoOcrDeslindes(f){ return f && (/^image\//.test(f.type) || /pdf$
    viene del documento más confiable para él y, si los documentos no coinciden
    (superficie, plano, rol…), se avisa.
    ============================================================ */
-const TIPOS_DOC = {minuta: 'Minuta de deslindes', informe: 'Informe técnico', plano: 'Plano'};
+const TIPOS_DOC = {minuta: 'Minuta de deslindes', informe: 'Informe técnico'};
 const _lector = {docs: [], ocupado: false, sec: 0};
 /* Documento preferido para cada dato (el primero que lo traiga manda). */
 const PRIORIDAD_DATO = {
@@ -21719,8 +21718,7 @@ function clasificarDoc(texto){
   const u = normTxt(texto);
   const pts = {
     minuta: /minuta de deslindes|siguientes deslindes|unidad superficie|id catastral|el \(los\) predio/.test(u) * 3 + (u.match(/\b(noreste|sureste|suroeste|noroeste|norte|sur|oriente|poniente)\s*:/g) || []).length * 0.5,
-    informe: /oficinas de impuestos internos|ha adquirido dicha posesion|siguientes hechos|posesion material|avaluo proporcional|personalmente/.test(u) * 4,
-    plano: /cuadro de (superficies|coordenadas)|escala\s*1\s*[:/]|datum|utm|lamina|plano de (mensura|subdivision)|levantamiento/.test(u) * 4
+    informe: /oficinas de impuestos internos|ha adquirido dicha posesion|siguientes hechos|posesion material|avaluo proporcional|personalmente/.test(u) * 4
   };
   const mejor = Object.entries(pts).sort((a, b) => b[1] - a[1])[0];
   return mejor[1] > 0 ? mejor[0] : 'informe';
