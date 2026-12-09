@@ -21798,8 +21798,23 @@ async function lectorLeerDoc(doc){
   if(!doc.tipoForzado) doc.tipo = clasificarDoc(doc.texto);
   doc.datos = extraerDatosDoc(doc);
 }
+/* Informe técnico: la sección «OBSERVACIONES» no se lee (suele nombrar otros roles,
+   como el del SII, que no son el del inmueble). Va desde el rótulo hasta el siguiente
+   punto numerado («5.- …») o hasta el final. La minuta de deslindes se lee completa. */
+function informeSinObservaciones(t){
+  const lineas = String(t || '').split('\n'), salida = [];
+  const reObs = /^[\s>*•\-–]*(?:\d{1,2}\s*[.)]\s*-?\s*)?(?:OBSERVACI[OÓ0]N(?:ES)?|OBS\.)(?![a-záéíóú])/i;
+  const rePunto = /^\s*\d{1,2}\s*\.\s*-/;
+  let dentro = false;
+  lineas.forEach(l => {
+    if(reObs.test(l)){ dentro = true; return; }
+    if(dentro && rePunto.test(l)) dentro = false;
+    if(!dentro) salida.push(l);
+  });
+  return salida.join('\n');
+}
 function extraerDatosDoc(doc){
-  const d = extraerDatosInformeTecnico(doc.texto);
+  const d = extraerDatosInformeTecnico(doc.tipo === 'informe' ? informeSinObservaciones(doc.texto) : doc.texto);
   /* Minuta: el bloque completo entre «…siguientes deslindes:» y la fila siguiente
      (REGIÓN, PROVINCIA, COMUNA, LUGAR, ID Catastral), limpio de errores típicos del OCR
      («NORESTE 1:» → «NORESTE :») y con los renglones partidos unidos. */
@@ -22173,7 +22188,7 @@ async function ocrGeneralB(files){
   _ocrGeneralOcupado = false; zona && zona.classList.remove('leyendo');
   const bruto = textos.join('\n').trim();
   if(!bruto){ decir('⚠ No se encontró texto. Prueba con una imagen más nítida.', '#a33'); return; }
-  _ocrGeneralDatos = extraerDatosInformeTecnico(bruto);
+  _ocrGeneralDatos = extraerDatosInformeTecnico(informeSinObservaciones(bruto));
   const n = filasOcrGeneral(_ocrGeneralDatos).length;
   mostrarResultadoOcrGeneral(_ocrGeneralDatos);
   decir(n ? `✓ Se encontraron ${n} dato${n === 1 ? '' : 's'}. <b>Revisa las cifras</b> (el OCR puede confundir números), marca los que quieras y pulsa «Aplicar los marcados».`
