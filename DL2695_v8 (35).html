@@ -390,6 +390,19 @@
   .bit-checklist label.hecha{color:var(--gris-600);}
   .revc-abrir{margin:0 0 12px;}
   .ocr-general{margin-bottom:12px;}
+  .lector-botones{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;}
+  .lector-doc{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:4px 6px;align-items:center;border:1px solid #e3e6ec;border-radius:8px;padding:5px 7px;margin-top:6px;background:#fff;font-size:12px;cursor:default;}
+  .lector-doc .lector-nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;}
+  .lector-doc select{grid-column:2;grid-row:2;width:auto;max-width:100%;justify-self:start;font-size:11.5px;padding:2px 4px;}
+  .lector-doc .lector-x{grid-column:3;grid-row:1;}
+  .lector-doc .lector-x{border:none;background:transparent;color:#a33;cursor:pointer;font-size:13px;}
+  .lector-doc .lector-prog{grid-column:2 / -1;grid-row:3;font-size:11px;color:var(--tinta-suave);}
+  .lector-doc.error .lector-prog{color:#a33;}
+  .lector-doc details{grid-column:1 / -1;}
+  .lector-doc details textarea{width:100%;font-size:11px;font-family:var(--mono);}
+  .lector-pie{display:flex;justify-content:flex-end;margin-top:6px;}
+  .lector-fuente{margin-bottom:2px;}
+  .lector-difiere{font-size:11px;color:#a15c00;background:#fff6e5;border-radius:5px;padding:2px 5px;margin-bottom:3px;}
   .ocr-gen-tabla{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;background:#fff;}
   .ocr-gen-tabla th,.ocr-gen-tabla td{border:1px solid #e3e6ec;padding:4px 6px;vertical-align:top;text-align:left;}
   .ocr-gen-tabla th{background:#f3f5f9;font-size:11px;}
@@ -1418,21 +1431,6 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
         <details class="calc-inline" id="detalleEtapaB">
           <summary>📐 Plano, deslindes y rol matriz (documentos B)</summary>
           <div style="margin-top:10px;">
-            <!-- OCR general: informe técnico o minuta de deslindes → plano, rol, superficie,
-                 avalúos, hechos de la verificación y deslindes. Corre sin internet. -->
-            <div class="ocr-zona ocr-general" id="bOcrGeneral" tabindex="0" role="button"
-                 aria-label="Leer datos del informe técnico o de la minuta"
-                 onclick="if(!event.target.closest('a,button,details,input,label,table')) q('bOcrGeneralArchivo').click()"
-                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();q('bOcrGeneralArchivo').click();}">
-              <input type="file" id="bOcrGeneralArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden
-                     onchange="ocrGeneralB(this.files); this.value=''">
-              <div class="ocr-titulo">🔎 OCR general · informe técnico o minuta</div>
-              <div class="ocr-sub">Obtiene <b>N° de plano, rol, superficie, avalúos, hechos de la verificación</b> y deslindes. Arrastra aquí una imagen o PDF, o
-                <button type="button" class="btn btn-outline btn-sm" onclick="q('bOcrGeneralArchivo').click()">Abrir archivo…</button>
-                <button type="button" class="btn btn-primary btn-sm" onclick="pegarCapturaGeneralB()">📋 Pegar captura</button></div>
-              <div class="ocr-estado" id="bOcrGeneralEstado" aria-live="polite"></div>
-              <div id="bOcrGeneralResultado"></div>
-            </div>
             <div data-lateral="plano" class="check-row" id="row-bPlanoCatastral" style="margin-bottom:8px;">
               <input type="checkbox" id="bPlanoCatastral" onchange="toggleClass('row-bPlanoCatastral','checked',this.checked); generar();">
               <div><div class="lbl">El plano es catastral <span class="hint">· marca la casilla si lo es; si no, dirá solo «Plano N°»</span></div></div>
@@ -1472,22 +1470,30 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
             <div class="hint" id="bDeslindesEstado" style="margin:2px 0 0"></div>
             <!-- Lector OCR: imagen o PDF de los deslindes (arrastrar, abrir o pegar). Todo corre en el
                  computador, sin internet, con el pdf.js y el Tesseract que ya vienen en este archivo. -->
-            <div class="ocr-zona" id="bDeslindesOcr" tabindex="0" role="button"
-                 aria-label="Leer deslindes desde una imagen o PDF"
-                 onclick="if(!event.target.closest('a,button,details')) q('bDeslindesArchivo').click()"
-                 onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();q('bDeslindesArchivo').click();}">
-              <input type="file" id="bDeslindesArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden
-                     onchange="ocrDeslindesArchivos(this.files); this.value=''">
-              <div class="ocr-titulo">📷 Lector OCR de deslindes</div>
-              <div class="ocr-sub">Arrastra aquí una <b>imagen</b> o <b>PDF</b> de la minuta, o
-                <button type="button" class="btn btn-outline btn-sm" onclick="q('bDeslindesArchivo').click()">Abrir archivo…</button>
+            <!-- Lector ÚNICO de documentos (OCR): minuta de deslindes, informe técnico y plano,
+                 en PDF o imagen. Todo corre en el computador, sin internet, con el pdf.js y el
+                 Tesseract que ya vienen en este archivo. -->
+            <div class="ocr-zona lector-docs" id="bDeslindesOcr" tabindex="0" role="button"
+                 aria-label="Lector de documentos: minuta de deslindes, informe técnico y plano"
+                 onclick="if(!event.target.closest('a,button,details,input,label,table,select,textarea')) lectorElegir('')"
+                 onkeydown="if(event.target===this && (event.key==='Enter'||event.key===' ')){event.preventDefault();lectorElegir('');}">
+              <input type="file" id="lectorArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden
+                     onchange="lectorAgregar(this.files, this.dataset.tipo || ''); this.value=''">
+              <div class="ocr-titulo">🔎 Lector de documentos (OCR)</div>
+              <div class="ocr-sub">Agrega la <b>minuta de deslindes</b>, el <b>informe técnico</b> y el <b>plano</b> (PDF o imagen). Se leen juntos y se proponen los datos del expediente.</div>
+              <div class="lector-botones">
+                <button type="button" class="btn btn-outline btn-sm" onclick="lectorElegir('minuta')">📄 Minuta de deslindes</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="lectorElegir('informe')">📄 Informe técnico</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="lectorElegir('plano')">🗺️ Plano</button>
                 <button type="button" class="btn btn-primary btn-sm" onclick="pegarCapturaDeslindes()" title="Pega la captura de pantalla que copiaste (Win+Shift+S o Impr Pant)">📋 Pegar captura</button>
-                <span class="ocr-tip">Toma la captura (Win+Shift+S o Impr Pant) y pulsa «Pegar captura», o presiona Ctrl+V en el recuadro.</span></div>
-              <div class="ocr-estado" id="bDeslindesOcrEstado" aria-live="polite"></div>
-              <details class="ocr-bruto" id="bDeslindesOcrBrutoBox" hidden>
-                <summary>Ver el texto leído completo</summary>
-                <textarea id="bDeslindesOcrBruto" data-temporal rows="6" readonly spellcheck="false"></textarea>
-              </details>
+              </div>
+              <span class="ocr-tip">También puedes arrastrar aquí varios archivos a la vez: se reconoce solo qué documento es cada uno.</span>
+              <div id="lectorDocs"></div>
+              <div class="ocr-estado" id="bOcrGeneralEstado" aria-live="polite"></div>
+              <div id="bOcrGeneralResultado"></div>
+              <div id="bDeslindesOcrEstado" hidden></div>
+              <details class="ocr-bruto" id="bDeslindesOcrBrutoBox" hidden><summary>Texto leído</summary><textarea id="bDeslindesOcrBruto" data-temporal rows="4" readonly></textarea></details>
+            </div>
             </div></div></div>
 
           </div>
@@ -19561,6 +19567,7 @@ function nuevoExpediente(){
     window._firmaIgnorada = null;
     /* Lo leído por los lectores OCR (general de B y de deslindes) se borra también. */
     _ocrGeneralDatos = null;
+    try{ _lector.docs = []; lectorRender(); }catch(e){}
     ['bOcrGeneralResultado', 'bOcrGeneralEstado', 'bDeslindesOcrEstado'].forEach(id => { const e = q(id); if(e){ e.innerHTML = ''; e.style.color = ''; } });
     { const crudo = q('bDeslindesOcrBruto'), box = q('bDeslindesOcrBrutoBox'); if(crudo) crudo.value = ''; if(box) box.hidden = true; }
   } finally { _restaurando = false; }
@@ -21686,63 +21693,165 @@ async function textoDeImagenB(dataUrl, progreso, rapido){ return ocrDeImagenB(da
    reconocimiento de texto. El resultado se ordena por rumbo y queda en el recuadro para revisar. */
 let _ocrDeslindesOcupado = false;
 function esArchivoOcrDeslindes(f){ return f && (/^image\//.test(f.type) || /pdf$/i.test(f.type) || /\.(pdf|png|jpe?g|webp|bmp|gif|tiff?)$/i.test(f.name || '')); }
-async function ocrDeslindesArchivos(files){
-  const estado = q('bDeslindesOcrEstado'), zona = q('bDeslindesOcr'), ta = q('bDeslindes');
+/* ============================================================
+   LECTOR ÚNICO DE DOCUMENTOS (OCR)
+   Minuta de deslindes, informe técnico y plano (PDF o imagen). Cada archivo se
+   lee en cola (se pueden seguir agregando mientras lee), se reconoce qué
+   documento es, y los datos de todos se combinan en una sola tabla: cada dato
+   viene del documento más confiable para él y, si los documentos no coinciden
+   (superficie, plano, rol…), se avisa.
+   ============================================================ */
+const TIPOS_DOC = {minuta: 'Minuta de deslindes', informe: 'Informe técnico', plano: 'Plano'};
+const _lector = {docs: [], ocupado: false, sec: 0};
+/* Documento preferido para cada dato (el primero que lo traiga manda). */
+const PRIORIDAD_DATO = {
+  deslindes: ['minuta', 'plano', 'informe'], superficie: ['minuta', 'informe', 'plano'], plano: ['plano', 'minuta', 'informe'],
+  fecha: ['plano', 'informe', 'minuta'], comuna: ['minuta', 'informe', 'plano'], ubicacion: ['minuta', 'informe', 'plano'],
+  expediente: ['minuta', 'informe', 'plano']
+};
+function lectorElegir(tipo){ const inp = q('lectorArchivo'); if(!inp) return; inp.dataset.tipo = tipo || ''; inp.click(); }
+function ocrDeslindesArchivos(files){ return lectorAgregar(files, ''); }
+function clasificarDoc(texto){
+  const u = normTxt(texto);
+  const pts = {
+    minuta: /minuta de deslindes|siguientes deslindes|unidad superficie|id catastral|el \(los\) predio/.test(u) * 3 + (u.match(/\b(noreste|sureste|suroeste|noroeste|norte|sur|oriente|poniente)\s*:/g) || []).length * 0.5,
+    informe: /oficinas de impuestos internos|ha adquirido dicha posesion|siguientes hechos|posesion material|avaluo proporcional|personalmente/.test(u) * 4,
+    plano: /cuadro de (superficies|coordenadas)|escala\s*1\s*[:/]|datum|utm|lamina|plano de (mensura|subdivision)|levantamiento/.test(u) * 4
+  };
+  const mejor = Object.entries(pts).sort((a, b) => b[1] - a[1])[0];
+  return mejor[1] > 0 ? mejor[0] : 'informe';
+}
+function lectorAgregar(files, tipo){
   const lista = Array.from(files || []).filter(esArchivoOcrDeslindes);
-  const decir = (html, color) => { if(estado){ estado.innerHTML = html; estado.style.color = color || ''; } };
-  if(!lista.length){ decir('⚠ Solo se pueden leer imágenes (JPG, PNG…) o PDF.', '#a33'); return; }
-  if(_ocrDeslindesOcupado){ decir('⏳ Espera: todavía se está leyendo el archivo anterior.'); return; }
-  _ocrDeslindesOcupado = true; zona && zona.classList.add('leyendo');
-  const textos = []; let conOcr = false;
+  const est = q('bOcrGeneralEstado');
+  if(!lista.length){ if(est){ est.innerHTML = '⚠ Solo se pueden leer imágenes (JPG, PNG…) o PDF.'; est.style.color = '#a33'; } return; }
+  lista.forEach(f => _lector.docs.push({id: ++_lector.sec, file: f, nombre: f.name || 'captura', tipoForzado: tipo || '', tipo: tipo || '', estado: 'en cola', texto: '', datos: null}));
+  lectorRender();
+  lectorProcesar();
+}
+async function lectorProcesar(){
+  if(_lector.ocupado) return;
+  _lector.ocupado = true;
+  const zona = q('bDeslindesOcr'); zona && zona.classList.add('leyendo');
   try{
-    for(const [i, f] of lista.entries()){
-      const pre = (lista.length > 1 ? '(' + (i + 1) + '/' + lista.length + ') ' : '') + '«' + escaparHtml(f.name || 'imagen') + '»: ';
-      const progreso = m => decir('⏳ ' + pre + escaparHtml(m) + '…');
-      progreso('preparando el lector (la primera vez puede tardar unos segundos)');
-      const datos = await leerArchivoB(f);
-      const esPdf = /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name || '');
-      const r = esPdf ? await textoDePdfB(datos, progreso, false, false) : await textoDeImagenB(datos, progreso, false);
-      const usoOcr = !esPdf || r.usoOcr;
-      conOcr = conOcr || usoOcr;
-      textos.push(usoOcr ? limpiarOcrDeslindes(r.texto || '') : String(r.texto || ''));
+    let doc;
+    while((doc = _lector.docs.find(d => d.estado === 'en cola'))){
+      doc.estado = 'leyendo'; lectorRender();
+      try{ await lectorLeerDoc(doc); doc.estado = 'listo'; }
+      catch(err){ console.error(err); doc.estado = 'error'; doc.error = err && err.message || String(err); }
+      lectorRender(); lectorMostrarResultados();
     }
-  } catch(err){
-    console.error(err);
-    decir('⚠ No se pudo leer el archivo: ' + escaparHtml(err.message || String(err)), '#a33');
-    _ocrDeslindesOcupado = false; zona && zona.classList.remove('leyendo');
-    return;
+  } finally {
+    _lector.ocupado = false; zona && zona.classList.remove('leyendo');
   }
-  _ocrDeslindesOcupado = false; zona && zona.classList.remove('leyendo');
-
-  const bruto = textos.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  const box = q('bDeslindesOcrBrutoBox'), crudo = q('bDeslindesOcrBruto');
-  if(crudo) crudo.value = bruto;
-  if(box) box.hidden = !bruto;
-  if(!bruto){ decir('⚠ No se encontró texto en el archivo. Prueba con una imagen más nítida o escríbelos a mano.', '#a33'); return; }
-
-  const p = parsearDeslindes(bruto);
-  /* Transcripción LITERAL: el recuadro recibe el texto tal como está en la imagen,
-     línea por línea (deslindes, notas, superficie, todo). Los documentos igual
-     reconocen los rumbos. «↕ Ordenar por rumbo» lo reordena si se prefiere. */
-  const otros = p.hallados ? textosNoDeslindeOcr(bruto) : [];
-  const nuevo = bruto.split('\n').map(l => l.replace(/[ \t]+$/, '')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
-  if(ta){
-    const previo = ta.value.trim();
-    if(previo && previo !== nuevo){
-      const reemplazar = confirm('El recuadro ya tiene deslindes.\n\nAceptar: reemplazarlos por los leídos.\nCancelar: agregar los leídos al final.');
-      ta.value = reemplazar ? nuevo : previo + '\n' + nuevo;
-    } else ta.value = nuevo;
-    generar();
+}
+async function lectorLeerDoc(doc){
+  const progreso = m => { doc.progreso = m; const el = document.querySelector(`[data-doc="${doc.id}"] .lector-prog`); if(el) el.textContent = m + '…'; };
+  progreso('preparando el lector (la primera vez puede tardar unos segundos)');
+  const datos = await leerArchivoB(doc.file);
+  const esPdf = /pdf$/i.test(doc.file.type) || /\.pdf$/i.test(doc.nombre);
+  let r = esPdf ? await textoDePdfB(datos, progreso, false, false) : await textoDeImagenB(datos, progreso, false);
+  doc.usoOcr = !esPdf || !!r.usoOcr;
+  /* PDF escaneado (sin texto o casi sin texto): se fuerza el OCR de sus páginas. */
+  if(esPdf && String(r.texto || '').replace(/\s+/g, '').length < 60){ r = await textoDePdfB(datos, progreso, true, false); doc.usoOcr = true; }
+  doc.texto = String(r.texto || '').trim();
+  if(!doc.texto) throw new Error('no se encontró texto (prueba con una imagen más nítida)');
+  if(!doc.tipoForzado) doc.tipo = clasificarDoc(doc.texto);
+  doc.datos = extraerDatosDoc(doc);
+}
+function extraerDatosDoc(doc){
+  const d = extraerDatosInformeTecnico(doc.texto);
+  /* Minuta: el bloque completo entre «…siguientes deslindes:» y la fila siguiente
+     (REGIÓN, PROVINCIA, COMUNA, LUGAR, ID Catastral), limpio de errores típicos del OCR
+     («NORESTE 1:» → «NORESTE :») y con los renglones partidos unidos. */
+  if(doc.tipo === 'minuta'){
+    const limpio = doc.usoOcr ? limpiarOcrDeslindes(doc.texto) : doc.texto;
+    const m = limpio.match(/siguientes\s+deslindes\s*:?[^\S\n]*\n?([\s\S]*?)(?=\n\s*(?:REGI[OÓ]N|PROVINCIA|COMUNA|LUGAR|ID\s+CATASTRAL|DIRECCI[OÓ]N\s+Y)\b|$)/i);
+    if(m && /\b(nor|sur|este|oeste|oriente|poniente|norte)/i.test(m[1])){
+      const reInicio = /^\s*(?:al\s+)?(?:nor|sur|este|oeste|oriente|poniente|norte|lote|sitio|parcela|retazo|hijuela|nota|observaci)/i;
+      const unidas = [];
+      m[1].split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).forEach(l => {
+        const prev = unidas[unidas.length - 1];
+        if(prev && !reInicio.test(l) && !/[.;]$/.test(prev)) unidas[unidas.length - 1] = prev + ' ' + l;
+        else unidas.push(l);
+      });
+      if(unidas.length) d.deslindes = unidas.join('\n');
+    }
   }
-  const nNotas = (p.notas || []).length;
-  const sitios = (p.sitios.length > 1 ? ' en ' + p.sitios.length + ' lotes/sitios' : '')
-    + (nNotas ? ', y ' + nNotas + ' nota' + (nNotas === 1 ? '' : 's') : '')
-    + '. Se transcribió tal cual la imagen (lo que no es deslinde queda en el recuadro; para que salga en la resolución, escríbele «NOTA:» al comienzo de la línea) · <a href="#" onclick="ordenarDeslindesOcr();return false">↕ ordenar por rumbo</a>';
-  decir(p.hallados
-    ? '✓ Leído' + (conOcr ? ' con OCR' : '') + ': se reconocieron ' + p.hallados + ' rumbo' + (p.hallados === 1 ? '' : 's') + sitios + '. '
-      + (conOcr ? '<b>Revisa las cifras y nombres</b>: el OCR puede confundir letras y números.' : 'Revisa el resultado.')
-    : '⚠ Se leyó el texto, pero no se reconocieron rumbos (NORTE, SUR…). Quedó en el recuadro para que lo corrijas.',
-    p.hallados ? '#2f6b3a' : '#8a6d1f');
+  /* Minuta sin el rótulo «siguientes deslindes»: se transcribe el texto (como el lector de antes). */
+  if(!d.deslindes && doc.tipo === 'minuta'){
+    const limpio = doc.usoOcr ? limpiarOcrDeslindes(doc.texto) : doc.texto;
+    try{ if(parsearDeslindes(limpio).hallados) d.deslindes = limpio.split('\n').map(l => l.replace(/[ \t]+$/, '')).join('\n').replace(/\n{3,}/g, '\n\n').trim(); }catch(e){}
+  }
+  /* En el informe técnico no se toman deslindes ni hechos de la minuta, y viceversa. */
+  if(doc.tipo === 'minuta' || doc.tipo === 'plano'){ delete d.hechos; delete d.hechosTexto; delete d.anios; delete d.suma; delete d.titulo; }
+  return d;
+}
+/* Clave para comparar valores entre documentos. */
+function claveDato(k, v){
+  if(v == null) return '';
+  if(k === 'superficie' || k === 'supRol'){ const n = parseNum(v.valor); return isNaN(n) ? normTxt(v.valor) : String(Math.round((v.unidad === 'ha' ? n * M2_POR_HA : n) * 100)); }
+  if(k === 'plano') return String(v.num || '').replace(/\D/g, '');
+  if(k === 'fecha') return v.mes + v.anio;
+  if(k === 'titulo') return v.modo || normTxt(v.texto);
+  if(k === 'hechos') return '';
+  return normTxt(typeof v === 'string' ? v : JSON.stringify(v)).replace(/[^a-z0-9]/g, '');
+}
+function textoDato(k, v){
+  if(k === 'superficie' || k === 'supRol') return v.valor + ' ' + (v.unidad === 'ha' ? 'ha' : 'm²');
+  if(k === 'plano') return v.num + (v.sigla ? ' ' + v.sigla : '');
+  if(k === 'fecha') return v.mes + ' de ' + v.anio;
+  if(k === 'titulo') return v.texto;
+  return String(v);
+}
+function datosCombinados(){
+  const listos = _lector.docs.filter(d => d.estado === 'listo' && d.datos);
+  const out = {_fuente: {}, _otros: {}};
+  const claves = ['expediente', 'comuna', 'ubicacion', 'plano', 'rol', 'rolMatriz', 'superficie', 'supRol', 'avaluoTotal', 'avaluoProporcional',
+    'hechosTexto', 'hechos', 'anios', 'suma', 'titulo', 'solicitante', 'fecha', 'deslindes'];
+  claves.forEach(k => {
+    const orden = PRIORIDAD_DATO[k] || ['informe', 'minuta', 'plano'];
+    const con = listos.filter(d => d.datos[k] != null && !(Array.isArray(d.datos[k]) && !d.datos[k].length))
+      .sort((a, b) => (orden.indexOf(a.tipo) + 10 * (orden.indexOf(a.tipo) < 0)) - (orden.indexOf(b.tipo) + 10 * (orden.indexOf(b.tipo) < 0)));
+    if(!con.length) return;
+    out[k] = con[0].datos[k];
+    out._fuente[k] = TIPOS_DOC[con[0].tipo] || con[0].tipo;
+    const base = claveDato(k, out[k]);
+    const distintos = con.slice(1).filter(d => base && claveDato(k, d.datos[k]) && claveDato(k, d.datos[k]) !== base);
+    if(distintos.length) out._otros[k] = distintos.map(d => (TIPOS_DOC[d.tipo] || d.tipo) + ': ' + textoDato(k, d.datos[k]));
+  });
+  return out;
+}
+function lectorMostrarResultados(){
+  const d = datosCombinados();
+  _ocrGeneralDatos = d;
+  mostrarResultadoOcrGeneral(d);
+  const est = q('bOcrGeneralEstado'); if(!est) return;
+  const n = filasOcrGeneral(d).length, leyendo = _lector.docs.some(x => x.estado === 'en cola' || x.estado === 'leyendo');
+  const avisos = Object.keys(d._otros).length;
+  est.style.color = n ? '#2f6b3a' : '#8a6d1f';
+  est.innerHTML = !_lector.docs.length ? '' : (leyendo ? '⏳ Leyendo… ' : '')
+    + (n ? `✓ ${n} dato${n === 1 ? '' : 's'} encontrado${n === 1 ? '' : 's'}. <b>Revisa las cifras</b>, marca los que quieras y pulsa «Aplicar los marcados».`
+         : (leyendo ? '' : '⚠ Se leyó el texto, pero no se reconocieron datos.'))
+    + (avisos ? ` <span style="color:#a15c00">⚠ ${avisos} dato${avisos === 1 ? '' : 's'} no coincide${avisos === 1 ? '' : 'n'} entre documentos.</span>` : '');
+}
+function lectorRender(){
+  const cont = q('lectorDocs'); if(!cont) return;
+  cont.innerHTML = _lector.docs.map(d => `<div class="lector-doc ${d.estado}" data-doc="${d.id}">
+      <span class="lector-ico">${d.estado === 'listo' ? '✅' : d.estado === 'error' ? '⚠️' : '⏳'}</span>
+      <span class="lector-nom" title="${escapeAttr(d.nombre)}">${escaparHtml(d.nombre)}</span>
+      <select aria-label="Tipo de documento" onchange="lectorCambiarTipo(${d.id}, this.value)">${Object.entries(TIPOS_DOC).map(([k, t]) => `<option value="${k}"${k === d.tipo ? ' selected' : ''}>${t}</option>`).join('')}${d.tipo ? '' : '<option value="" selected>reconociendo…</option>'}</select>
+      <button type="button" class="lector-x" title="Quitar este documento" onclick="lectorQuitar(${d.id})">✕</button>
+      <div class="lector-prog">${d.estado === 'leyendo' ? escaparHtml(d.progreso || 'leyendo') + '…' : d.estado === 'en cola' ? 'en espera…' : d.estado === 'error' ? 'No se pudo leer: ' + escaparHtml(d.error || '') : (d.usoOcr ? 'leído con OCR' : 'texto del PDF')}</div>
+      ${d.texto ? `<details class="ocr-bruto"><summary>Ver el texto leído</summary><textarea rows="5" readonly spellcheck="false">${escaparHtml(d.texto)}</textarea></details>` : ''}
+    </div>`).join('') + (_lector.docs.length ? `<div class="lector-pie"><button type="button" class="btn btn-outline btn-sm" onclick="lectorLimpiar()">Limpiar lector</button></div>` : '');
+}
+function lectorCambiarTipo(id, tipo){ const d = _lector.docs.find(x => x.id === id); if(!d) return; d.tipo = d.tipoForzado = tipo; if(d.texto) d.datos = extraerDatosDoc(d); lectorRender(); lectorMostrarResultados(); }
+function lectorQuitar(id){ _lector.docs = _lector.docs.filter(x => x.id !== id || x.estado === 'leyendo'); lectorRender(); lectorMostrarResultados(); }
+function lectorLimpiar(){
+  _lector.docs = _lector.docs.filter(x => x.estado === 'leyendo');
+  _ocrGeneralDatos = null; lectorRender();
+  ['bOcrGeneralResultado', 'bOcrGeneralEstado'].forEach(id => { const e = q(id); if(e) e.innerHTML = ''; });
 }
 /* ============================================================
    OCR GENERAL DE B: lee el informe técnico o la minuta de deslindes y propone
@@ -21804,8 +21913,9 @@ function extraerDatosInformeTecnico(t){
   const expM = una.match(/expediente\s*n?\s*[°º"'*.]?\s*:?\s*(\d{5,7})\b/i);
   if(expM) d.expediente = expM[1];
   const valorFila = (re) => { const i = lineas0.findIndex(l => re.test(l)); if(i < 0) return '';
-    const resto = lineas0[i].replace(re, '').replace(/^\s*:?\s*/, '').trim();
-    return resto || (lineas0.slice(i + 1).find(l => l) || ''); };
+    const corta = t => t.replace(/^[\s:—–-]+/, '').split(/\s{3,}|\s+(?:NOTA|OBSERVACI[OÓ]N|REGI[OÓ]N|PROVINCIA|COMUNA|ESCALA)\b/)[0].trim();
+    const resto = corta(lineas0[i].replace(re, ''));
+    return resto || corta(lineas0.slice(i + 1).find(l => l) || ''); };
   const comunaTxt = valorFila(/^comuna\b/i);
   if(comunaTxt){
     const todas = Object.values(COMUNAS_MAULE).flat();
@@ -21827,7 +21937,8 @@ function extraerDatosInformeTecnico(t){
   const lista = tx.match(/(?:existencia\s+de\s+(?:los\s+)?siguientes\s+hechos|siguientes\s+hechos|actos\s+posesorios(?:\s+constatados)?|hechos\s+posesorios)\s*:?\s*\n?([\s\S]{3,400}?)(?:\.\s*(?:\n|$)|\n\s*\n|\n\s*\d+\s*[.)-]\s|$)/i);
   if(lista){
     /* La lista termina donde empieza otro dato del informe (plano, rol, superficie, N°…). */
-    const cuerpo = lista[1].split(/\n(?=[^\n]*(?:plano|\brol\b|superficie|\bsup\.|n[°º]\s*\d|deslinde|norte|sur\b|:))/i)[0];
+    const cuerpo = lista[1].split(/\n(?=[^\n]*(?:plano|\brol\b|superficie|\bsup\.|n[°º]\s*\d|deslinde|norte|sur\b|:))/i)[0]
+      .replace(/\n(?=\s*[a-záéíóúñü])/g, ' ');   // la línea siguiente sigue la misma frase
     const items = cuerpo.split(/\n|;|,|\s+y\s+|•|·|^\s*-\s|\n\s*-\s/).map(x => x.replace(/^[\s\-–•·*]+|[\s.;,]+$/g, '').trim())
       .filter(x => x && x.length < 80 && !/plano|\brol\b|superficie|\d{3,}/i.test(x));
     if(items.length) d.hechosTexto = items.join(', ').replace(/,([^,]*)$/, ' y$1');
@@ -21867,7 +21978,7 @@ function extraerDatosInformeTecnico(t){
   const fe = una.match(new RegExp(MESES_RE + '\\s+(?:de\\s+|del\\s+)?(\\d{4})', 'i'));
   if(fe) d.fecha = {mes: fe[1].toLowerCase().replace('setiembre', 'septiembre'), anio: fe[2]};
   /* Deslindes: líneas con rumbo */
-  const reRumbo = /^\s*(?:al\s+)?(nor[\s-]?(?:este|oeste|oriente|poniente)|sur[\s-]?(?:este|oeste|oriente|poniente)|norte|sur|este|oriente|oeste|poniente)\b\s*[:.\-–]/i;
+  const reRumbo = /^\s*(?:al\s+)?(nor[\s-]?(?:este|oeste|oriente|poniente)|sur[\s-]?(?:este|oeste|oriente|poniente)|norte|sur|este|oriente|oeste|poniente)\b\s*(?:[1lI|]\s*)?[:.\-–]/i;
   const reSitio = /^\s*(?:lote|sitio|parcela|retazo|hijuela)\s+(?:n[°º.]?\s*)?["“”']?[a-z0-9]{1,3}\b/i;
   const lineas = tx.split('\n');
   const desl = lineas.filter(l => reRumbo.test(l) || reSitio.test(l));
@@ -21884,6 +21995,14 @@ function extraerDatosInformeTecnico(t){
   return d;
 }
 function filasOcrGeneral(d){
+  const filas = filasOcrGeneralBase(d);
+  if(d && d._fuente) filas.forEach(x => {
+    const k = x.k === 'hechos' ? (d._fuente.hechosTexto ? 'hechosTexto' : 'hechos') : x.k;
+    x.fuente = d._fuente[k] || ''; x.otros = (d._otros || {})[k] || [];
+  });
+  return filas;
+}
+function filasOcrGeneralBase(d){
   const unir = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : (l[0] || '');
   const cap = t => t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   const f = [];
@@ -21912,7 +22031,7 @@ function mostrarResultadoOcrGeneral(d){
   if(!filas.length){ caja.innerHTML = ''; return; }
   caja.innerHTML = `<table class="ocr-gen-tabla"><thead><tr><th></th><th>Dato</th><th>Leído <span class="hint">(puedes corregirlo)</span></th></tr></thead><tbody>`
     + filas.map(x => `<tr><td><input type="checkbox" data-k="${x.k}" ${x.actual && String(x.actual).trim() ? '' : 'checked'}></td><td><b>${escaparHtml(x.t)}</b>${x.actual && String(x.actual).trim() ? `<div class="hint">ahora: ${escaparHtml(String(x.actual).slice(0, 60))}</div>` : ''}</td>`
-      + `<td>${x.largo ? `<textarea data-v="${x.k}" rows="4">${escaparHtml(x.v)}</textarea>`
+      + `<td>${x.fuente ? `<div class="hint lector-fuente">de: ${escaparHtml(x.fuente)}</div>` : ''}${x.otros && x.otros.length ? `<div class="lector-difiere">⚠ No coincide · ${x.otros.map(escaparHtml).join(' · ')}</div>` : ''}${x.largo ? `<textarea data-v="${x.k}" rows="4">${escaparHtml(x.v)}</textarea>`
         : x.k === 'titulo' ? `<select data-v="titulo">${Object.entries(TITULO_APARENTE_BC).map(([k, t]) => `<option value="${k}"${k === x.modo ? ' selected' : ''}>${escaparHtml(t)}</option>`).join('')}</select>${x.modo ? '' : `<div class="hint">leído: ${escaparHtml(x.v)}</div>`}`
         : x.k === 'suma' ? `<select data-v="suma"><option value="si"${x.v === 'Sí' ? ' selected' : ''}>Sí</option><option value="no"${x.v === 'Sí' ? '' : ' selected'}>No (por sí)</option></select>`
         : (x.k === 'superficie' || x.k === 'supRol') ? `<div class="ocr-gen-sup"><input type="text" data-v="${x.k}" value="${escapeAttr(x.v)}"><select data-u="${x.k}"><option value="m2"${x.unidad === 'ha' ? '' : ' selected'}>m²</option><option value="ha"${x.unidad === 'ha' ? ' selected' : ''}>ha</option></select></div><div class="hint">${x.k === 'supRol' ? 'la del rol (para el avalúo proporcional) · ' : x.deTabla ? 'superficie total de la minuta (no la de cada lote) · ' : 'la que se regulariza · '}leído en <b>${x.unidad === 'ha' ? 'hectáreas (ha)' : 'metros cuadrados (m²)'}</b></div>`
