@@ -1494,7 +1494,7 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
               <div id="bDeslindesOcrEstado" hidden></div>
               <details class="ocr-bruto" id="bDeslindesOcrBrutoBox" hidden><summary>Texto leído</summary><textarea id="bDeslindesOcrBruto" data-temporal rows="4" readonly></textarea></details>
             </div>
-            </div></div></div>
+            </div></div>
 
           </div>
         </details>
@@ -14071,6 +14071,7 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape' && q('modalRev
    en esta sesión, mientras no esté marcada «Resolución C hecha». */
 const _revcMostrada = new Set();
 function revisionCAlEntrar(){
+  if(activeMainTab() !== 'resolucionC') return;   // ya se cambió de pestaña
   const exp = String(val('expN') || '').trim() || '(sin expediente)';
   if(_revcMostrada.has(exp)) return;
   _revcMostrada.add(exp);
