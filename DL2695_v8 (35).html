@@ -21621,10 +21621,11 @@ async function obtenerOcrB(){
   return _ocrB;
 }
 /* Estrategias, de la más precisa a las de respaldo (se prueban en orden y solo si faltan rumbos):
-   1) gris corregido + bloque de texto · 2) gris + detección automática de columnas · 3) en blanco y negro adaptativo */
+   1) gris corregido + detección automática de columnas y tablas (la más rápida y la que mejor
+   lee las minutas en tabla) · 2) gris + bloque de texto · 3) en blanco y negro adaptativo · 4) por columnas */
 const ESTRATEGIAS_OCR_B = [
+  {o: {fondo: true, enderezar: true, rojo: true, ancho: 2800}, psm: '3'},
   {o: {fondo: true, enderezar: true, rojo: true, ancho: 3600}, psm: '6'},
-  {o: {fondo: true, enderezar: true, rojo: true, ancho: 3000}, psm: '3'},
   {o: {fondo: true, enderezar: true, rojo: true, binario: true, ancho: 3600}, psm: '6'},
   {o: {fondo: true, enderezar: true, rojo: true, ancho: 4200}, psm: '4'}
 ];
@@ -21669,13 +21670,53 @@ function limpiarOcrDeslindes(t){
   return x;
 }
 
+/* Símbolos que nunca aparecen en minutas ni informes técnicos: el OCR no los propone. */
+const OCR_SIMBOLOS_PROHIBIDOS = '|¦~^©®™¢£¥€§¶¤{}[]<>\\@#=¬¨`¡¿';
+/* ¿El texto trae deslindes con rumbo («NORESTE :», «NORTE:», …)? (Un informe técnico
+   menciona la «minuta de deslindes», pero no los trae.) */
+function pareceDeslindesOcr(t){ return (String(t || '').match(/\b(?:nor|sur)[\s-]?(?:este|oeste)\s*[:;]|\b(?:norte|sur|oriente|poniente|este|oeste)\s*[:;]/gi) || []).length >= 2; }
+function lecturaOcrSuficiente(r){
+  if(!r) return false;
+  return pareceDeslindesOcr(r.texto) ? (r.rumbos >= 4 && r.conf >= 80) : r.conf >= 80;
+}
+/* Corrige lo que el OCR agrega o confunde y que no existe en el documento: símbolos
+   sueltos, «N*» por «N°», «m”» por «m²», «_X_», signos repetidos, renglones de puras manchas. */
+function limpiarRuidoOcr(t){
+  let x = String(t || '').normalize('NFC');
+  x = x.replace(/[|¦~^©®™¢£¥€§¶¤{}\[\]<>\\@#=¬¨`¡¿]/g, ' ');
+  x = x.replace(/\b([Nn])\s?[*°º?"'’”“%«»]+(?=\s*\d)/g, '$1°').replace(/\b([Nn])[oO0](?=\s+\d)/g, '$1°')
+       .replace(/(^|\s)N(?=\d{1,5}\b)/gm, '$1N°');
+  x = x.replace(/(\d)\s?m\s?[”"'’*?2](?=[\s.,;:)]|$)/gm, '$1 m²');
+  x = x.replace(/(^|[\s(])_+([A-Za-z])_+(?=[\s.,;:óoÓO]|$)/gm, '$1$2 ').replace(/\s_(?=\s)/g, ' ');
+  x = x.replace(/,{2,}/g, ',').replace(/;{2,}/g, ';').replace(/:{2,}/g, ':').replace(/([.,;:])\s*\1(?!\.)/g, '$1');
+  // «llario Pranzini» → «Ilario»: una palabra no empieza con «ll» minúscula antes de un nombre propio
+  x = x.replace(/(^|[:;,]\s*|\s)ll([aeiouáéíóú][a-záéíóúñ]+)(?=\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ])/gm, '$1Il$2');
+  // tokens sueltos de pura puntuación que no significan nada («.», «'», «"», «°»)
+  x = x.split('\n').map(l => l.replace(/(^|\s)[.,'"“”‘’°º´]{1,3}(?=\s|$)/g, '$1').replace(/[ \t]+$/, '')).join('\n');
+  // rayas de la tabla y manchas leídas como «——», «-—», «*—», «]]»
+  x = x.split('\n').map(l => l.split(/(\s+)/).filter(tk => !(/—/.test(tk) && !/\p{L}{3,}/u.test(tk)) && !/^[\-–_.,*'"“”:;\]\[)(]{2,}$/.test(tk)).join('')).join('\n');
+  // renglones de manchas: casi sin letras ni números, o sin ninguna palabra ni cifra reconocible
+  x = x.split('\n').filter(l => {
+    const s = l.replace(/\s/g, ''); if(!s) return true;
+    const a = (s.match(/[\p{L}\p{N}]/gu) || []).length;
+    if(a < 2 || a / s.length < 0.5) return false;
+    return /\p{L}{3,}|\d{2,}|^\s*(?:ha|m2|m²|há|has)\.?\s*$/iu.test(l);
+  }).join('\n');
+  return x.replace(/\n{3,}/g, '\n\n');
+}
 async function reconocerLienzoB(w, lienzo, cfg){
-  await w.setParameters({tessedit_pageseg_mode: cfg.psm, preserve_interword_spaces: '1', user_defined_dpi: '300'});
+  await w.setParameters({tessedit_pageseg_mode: cfg.psm, preserve_interword_spaces: '1', user_defined_dpi: '300',
+    tessedit_char_blacklist: OCR_SIMBOLOS_PROHIBIDOS});
   const r = await w.recognize(prepararLienzoOcrB(lienzo, cfg.o).toDataURL('image/png'));
   const palabras = [], lineas = [];
   (r.data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => {
     (l.words || []).forEach(wd => palabras.push({t: wd.text, c: wd.confidence}));
-    if(l.bbox && String(l.text || '').trim()) lineas.push({t: String(l.text).replace(/\s+$/, ''), x0: l.bbox.x0, x1: l.bbox.x1, y0: l.bbox.y0, y1: l.bbox.y1});
+    /* Basura del OCR: «palabras» de poca confianza hechas solo de símbolos (manchas,
+       líneas de la tabla, el logo…) se quitan de su renglón. */
+    const basura = new Set((l.words || []).filter(wd => wd.confidence < 60 && /^[^\p{L}\p{N}]+$/u.test(wd.text || '') && !/^[:$\-–()]$/.test(wd.text)).map(wd => wd.text));
+    let tl = String(l.text || '');
+    if(basura.size) tl = tl.split(/(\s+)/).filter(x => !basura.has(x)).join('');
+    if(l.bbox && tl.trim()) lineas.push({t: tl.replace(/\s+$/, ''), x0: l.bbox.x0, x1: l.bbox.x1, y0: l.bbox.y0, y1: l.bbox.y1});
   })));
   /* Saltos de línea según la posición real de cada renglón en la imagen: una línea
      en blanco solo donde en la foto hay un espacio vertical grande entre renglones. */
@@ -21699,7 +21740,7 @@ async function reconocerLienzoB(w, lienzo, cfg){
       return (i && (f.y0 - filas[i - 1].y1) > alto * 1.1 ? '\n' : '') + t;
     }).join('\n');
   }
-  const res = {texto, conf: r.data.confidence, palabras};
+  const res = {texto: limpiarRuidoOcr(texto), conf: r.data.confidence, palabras};
   res.rumbos = parsearDeslindes(limpiarOcrDeslindes(res.texto)).hallados;
   return res;
 }
@@ -21709,19 +21750,22 @@ async function ocrDeLienzoB(lienzo, progreso, rapido){
   /* Se prueban TODAS las estrategias y gana la que reconoce más rumbos y, entre
      ellas, la de mayor confianza del OCR: así la transcripción queda lo más fiel
      posible a la imagen (es más lento, pero más preciso). */
+  /* Más rápido: si la primera pasada ya es buena (alta confianza y, en una minuta,
+     los rumbos reconocidos), no se hacen las demás. */
   let mejor = null;
   const total = rapido ? 1 : ESTRATEGIAS_OCR_B.length;
   for(let i = 0; i < total; i++){
-    progreso && progreso('leyendo (pasada ' + (i + 1) + ' de ' + total + ')');
+    progreso && progreso(i ? 'mejorando la lectura (pasada ' + (i + 1) + ' de ' + total + ')' : 'leyendo');
     const r = await reconocerLienzoB(w, lienzo, ESTRATEGIAS_OCR_B[i]);
     if(!mejor || r.rumbos > mejor.rumbos || (r.rumbos === mejor.rumbos && r.conf > mejor.conf)) mejor = r;
+    if(lecturaOcrSuficiente(mejor)) break;
   }
-  if(mejor.rumbos < 2 && !rapido){                               // último recurso: foto tomada de lado
+  if(!rapido && mejor.conf < 55 && (mejor.rumbos < 2 || !pareceDeslindesOcr(mejor.texto))){   // último recurso: foto tomada de lado
     for(const ang of [90, 270]){
       progreso && progreso('probando la imagen girada ' + ang + '°');
       const r = await reconocerLienzoB(w, rotarLienzoB(lienzo, ang), ESTRATEGIAS_OCR_B[0]);
-      if(r.rumbos > mejor.rumbos) mejor = r;
-      if(mejor.rumbos >= 2) break;
+      if(r.rumbos > mejor.rumbos || (r.rumbos === mejor.rumbos && r.conf > mejor.conf + 10)) mejor = r;
+      if(mejor.conf >= 70) break;
     }
   }
   return mejor;
@@ -21750,7 +21794,11 @@ const PRIORIDAD_DATO = {
   fecha: ['plano', 'informe', 'minuta'], comuna: ['minuta', 'informe', 'plano'], ubicacion: ['minuta', 'informe', 'plano'],
   expediente: ['minuta', 'informe', 'plano'], solicitante: ['minuta', 'informe', 'plano'], genero: ['informe', 'minuta', 'plano']
 };
-function lectorElegir(tipo){ const inp = q('lectorArchivo'); if(!inp) return; inp.dataset.tipo = tipo || ''; inp.click(); }
+function lectorElegir(tipo){
+  const inp = q('lectorArchivo'); if(!inp) return; inp.dataset.tipo = tipo || ''; inp.click();
+  /* Mientras eliges el archivo, el lector se va preparando (así la lectura parte de inmediato). */
+  setTimeout(() => { try{ obtenerOcrB().catch(() => {}); cargarPdfJsB().catch(() => {}); }catch(e){} }, 50);
+}
 function ocrDeslindesArchivos(files){ return lectorAgregar(files, ''); }
 function clasificarDoc(texto){
   const u = normTxt(texto);
