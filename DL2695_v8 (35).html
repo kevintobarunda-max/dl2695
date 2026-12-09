@@ -16401,6 +16401,9 @@ function aplicarVisibilidadEtapaB(tab){
       avaluos();
       incluir('rol', 'plano', 'subrogancia');
       if(esBPositivo()) incluir('inscripcion');
+      /* Igual que en la Resolución B: minuta de deslindes con el lector de documentos
+         (OCR), rol matriz, fecha del informe técnico y superficie. */
+      incluir('deslindes', 'matriz', 'tecnica', 'superficie');
       break;
     case 'resolucionB':
       ubicacion();
