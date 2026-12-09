@@ -14604,7 +14604,8 @@ function partesResolucionB(){
     bloques.push(bl('res-4', `4.- Fíjese un cartel en el frontis del inmueble que se regulariza, haciendo referencia entre otros antecedentes, a la fecha de la segunda publicación y al vencimiento del plazo para deducir oposición.`));
     bloques.push(bl('res-5', `5.- Notifíquese ${alALa()} la presente resolución por carta certificada al domicilio que ${v('registra','registran')} en estos antecedentes administrativos o mediante correo electrónico si ha señalado expresamente ser ${notificadoForma()} de esta forma.`));
     bloques.push(bl('res-6', `6.- ${publicacionWeb}`));
-    bloques.push(bl('res-7', '7.- PUBLÍQUESE, ANÓTESE Y COMUNÍQUESE en su oportunidad.'));
+    /* Fórmula de cierre, sin numeral (como «Anótese, Notifíquese y Archívese.» en la negativa). */
+    bloques.push(bl('cierre', 'PUBLÍQUESE, ANÓTESE Y COMUNÍQUESE en su oportunidad.'));
   } else {
     /* Al denegar y archivar no se ordenan publicaciones, así que la minuta de
        deslindes no cumple ninguna función en el acto. */
