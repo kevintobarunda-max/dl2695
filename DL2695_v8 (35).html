@@ -13208,21 +13208,20 @@ const PUBLICACION_C = 'Publíquese la presente resolución en el sitio electrón
    mayúsculas («…la que adquirió por COMPRAVENTA DE DERECHOS») y la Resolución C en
    minúsculas («…la que adquirió por compraventa de derechos.»). */
 const TITULO_APARENTE_BC = {
-  comite: 'Compraventa de derechos a comité o loteo', compraventa: 'Escritura pública de compraventa',
-  compraventaCuota: 'Compraventa de cuota de dominio o de derechos y acciones', promesa: 'Contrato de promesa de compraventa',
-  cesion: 'Cesión de derechos', herenciaCesion: 'Herencia y cesión de derechos', adjudicacion: 'Adjudicación o liquidación de comunidad',
-  herencia: 'Herencia con inscripción especial de herencia', conyugal: 'Liquidación de bienes en sociedad conyugal',
-  donacion: 'Donación', privado: 'Documento privado de venta de terreno', simple: 'Simple posesión material, sin título'
+  comite: 'Compraventa de derechos', compraventa: 'Compraventa', compraventaCuota: 'Compraventa de cuota de dominio',
+  promesa: 'Promesa de compraventa', cesion: 'Cesión de derechos', herenciaCesion: 'Herencia y cesión de derechos',
+  adjudicacion: 'Adjudicación', herencia: 'Herencia', conyugal: 'Liquidación de sociedad conyugal',
+  donacion: 'Donación', privado: 'Documento privado de venta', simple: 'Simple posesión material'
 };
 const MODO_ADQ_TEXTO_C = Object.fromEntries(Object.entries(TITULO_APARENTE_BC).map(([k, t]) => [k, t.toLocaleLowerCase('es-CL')]));
-/* Redacciones anteriores de C → la de la lista común (borradores guardados). */
+/* Redacciones anteriores de C → la forma simple (borradores guardados). */
 const MODO_ADQ_C_ANTERIOR = {
-  'compraventa de derechos a comité o loteo': 'compraventa de derechos a comité o loteo', 'compraventa de derechos': 'compraventa de derechos a comité o loteo',
-  'compraventa': 'escritura pública de compraventa', 'compraventa de cuota de dominio': 'compraventa de cuota de dominio o de derechos y acciones',
-  'promesa de compraventa': 'contrato de promesa de compraventa', 'adjudicación': 'adjudicación o liquidación de comunidad',
-  'adjudicación en liquidación de comunidad': 'adjudicación o liquidación de comunidad', 'herencia': 'herencia con inscripción especial de herencia',
-  'liquidación de la sociedad conyugal': 'liquidación de bienes en sociedad conyugal', 'compraventa por documento privado': 'documento privado de venta de terreno',
-  'documento privado de venta': 'documento privado de venta de terreno', 'simple posesión material': 'simple posesión material, sin título'};
+  'compraventa de derechos a comité o loteo': 'compraventa de derechos', 'escritura pública de compraventa': 'compraventa',
+  'compraventa de cuota de dominio o de derechos y acciones': 'compraventa de cuota de dominio', 'contrato de promesa de compraventa': 'promesa de compraventa',
+  'adjudicación o liquidación de comunidad': 'adjudicación', 'adjudicación en liquidación de comunidad': 'adjudicación',
+  'herencia con inscripción especial de herencia': 'herencia', 'liquidación de bienes en sociedad conyugal': 'liquidación de sociedad conyugal',
+  'liquidación de la sociedad conyugal': 'liquidación de sociedad conyugal', 'documento privado de venta de terreno': 'documento privado de venta',
+  'compraventa por documento privado': 'documento privado de venta', 'simple posesión material, sin título': 'simple posesión material'};
 function modoAdqTextoC(){
   const sel = q('modoAdq'); if(!sel || !sel.value || sel.value === 'libre') return '';
   const op = sel.options[sel.selectedIndex];
