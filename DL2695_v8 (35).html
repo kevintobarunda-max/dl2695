@@ -3754,6 +3754,30 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
         .tab-content.active {
             display: block;
         }
+        /* ---- Entregas por plazo (Tramitación B) ---- */
+        .entregas-panel{margin:0 0 18px;padding:14px 16px;border:1px solid #dfe4ea;border-radius:10px;background:#f8fafc}
+        .entregas-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+        .entregas-head h3{margin:0;font-size:16px;color:#1a252f}
+        .entregas-head .hint{font-size:13px;color:#5b6775}
+        .entregas-head button{margin-left:auto;border:1px solid #2c3e50;background:#fff;color:#2c3e50;border-radius:6px;padding:5px 12px;font-weight:600;cursor:pointer}
+        .entregas-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+        .entrega-card{border:2px solid #dfe4ea;border-radius:10px;background:#fff;padding:10px 12px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+        .entrega-card:hover{border-color:#8aa1b8}
+        .entrega-card.activa{border-color:#2c3e50;box-shadow:0 0 0 3px rgba(44,62,80,.15)}
+        .entrega-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:7px}
+        .entrega-top b{font-size:15px}
+        .entrega-dias{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#e8f1ff;color:#1f4f8a;white-space:nowrap}
+        .entrega-card.pronto .entrega-dias{background:#fff3d6;color:#8a5a00}
+        .entrega-card.vencida .entrega-dias{background:#fde2e1;color:#a32020}
+        .entrega-card.completa .entrega-dias{background:#dff3e4;color:#1e6b34}
+        .entrega-barra{display:flex;height:12px;border-radius:999px;overflow:hidden;background:#e9ecef}
+        .entrega-barra i{display:block;height:100%}
+        .entrega-barra .b-listo{background:#2e9d55}.entrega-barra .b-eval{background:#f0b429}.entrega-barra .b-pend{background:#c3cad3}
+        .entrega-num{margin-top:7px;font-size:12.5px;color:#3d4955;line-height:1.45}
+        .entrega-num strong{font-size:14px;color:#1a252f}
+        .entregas-leyenda{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#5b6775}
+        .entregas-leyenda span::before{content:&#x27;&#x27;;display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+        .filtro-plazo-aviso{margin:0 0 10px;padding:8px 12px;border-radius:8px;background:#e8f1ff;color:#1f4f8a;font-size:14px;font-weight:600}
         
         /* Dashboard de estadísticas */
         .stats-panel {
@@ -3953,6 +3977,17 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
                 &lt;div class=&quot;stat-sub&quot;&gt;Sin evaluación asignada&lt;/div&gt;
             &lt;/div&gt;
         &lt;/div&gt;
+
+        &lt;div class=&quot;entregas-panel&quot; id=&quot;entregasB&quot;&gt;
+            &lt;div class=&quot;entregas-head&quot;&gt;
+                &lt;h3&gt;📅 Entregas por plazo&lt;/h3&gt;
+                &lt;span class=&quot;hint&quot;&gt;Pulsa un plazo para ver solo esas B y su avance.&lt;/span&gt;
+                &lt;button type=&quot;button&quot; id=&quot;verTodasB&quot; hidden onclick=&quot;filtrarPlazo(&#x27;&#x27;)&quot;&gt;Ver todas las B&lt;/button&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;entregas-lista&quot; id=&quot;entregasLista&quot;&gt;&lt;/div&gt;
+            &lt;div class=&quot;entregas-leyenda&quot;&gt;&lt;span style=&quot;--c:#2e9d55&quot;&gt;Lista (check)&lt;/span&gt;&lt;span style=&quot;--c:#f0b429&quot;&gt;Evaluada (+/−) sin cerrar&lt;/span&gt;&lt;span style=&quot;--c:#c3cad3&quot;&gt;Pendiente&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;p class=&quot;filtro-plazo-aviso&quot; id=&quot;filtroPlazoAviso&quot; hidden&gt;&lt;/p&gt;
 
         &lt;div class=&quot;action-bar&quot;&gt;
             &lt;button class=&quot;btn-export&quot; onclick=&quot;exportarExcel(&#x27;tablaTramitaciones&#x27;, &#x27;Tramitacion_B.xlsx&#x27;)&quot;&gt;📊 Exportar Tramitación B a Excel&lt;/button&gt;
@@ -9535,13 +9570,14 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
             let n = 0;
             Array.from(tabla.tBodies[0].rows).forEach(fila =&gt; {
                 const mia = esMia(fila);
-                fila.style.display = mia ? &#x27;&#x27; : &#x27;none&#x27;;
-                if(mia) fila.cells[1].textContent = ++n;
+                const ver = mia &amp;&amp; (tabla.id !== &#x27;tablaTramitaciones&#x27; || enPlazoFiltrado(fila));
+                fila.style.display = ver ? &#x27;&#x27; : &#x27;none&#x27;;
+                if(ver) fila.cells[1].textContent = ++n;
             });
             const caja = tabla.closest(&#x27;.table-responsive&#x27;) || tabla.parentElement;
             let vacio = caja.nextElementSibling &amp;&amp; caja.nextElementSibling.classList.contains(&#x27;sin-asignaciones&#x27;) ? caja.nextElementSibling : null;
             if(!vacio){ vacio = document.createElement(&#x27;p&#x27;); vacio.className = &#x27;sin-asignaciones&#x27;; vacio.style.cssText = &#x27;margin:10px 0;padding:10px 12px;border:1px dashed #b9c3d0;border-radius:8px;color:#4b5868;font-size:14px;background:#f7f9fc&#x27;; caja.after(vacio); }
-            vacio.hidden = n &gt; 0;
+            vacio.hidden = n &gt; 0 || (tabla.id === &#x27;tablaTramitaciones&#x27; &amp;&amp; !!PLAZO_FILTRO);
             vacio.textContent = &#x27;No tienes asignaciones en esta tabla&#x27; + (perfilNombre() ? &#x27; (&#x27; + perfilNombre() + &#x27;)&#x27; : &#x27;&#x27;) + &#x27;. Agrégalas con «Agregar manualmente» o «Agregar expedientes desde fotos o PDF».&#x27;;
         });
         calcularEstadisticas();
@@ -9550,7 +9586,7 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
 
     function calcularEstadisticas() {
         // 1. Estadísticas Tramitación B
-        const filasB = Array.from(document.querySelectorAll(&quot;#tablaTramitaciones tbody tr&quot;)).filter(esMia);
+        const filasB = Array.from(document.querySelectorAll(&quot;#tablaTramitaciones tbody tr&quot;)).filter(f =&gt; esMia(f) &amp;&amp; enPlazoFiltrado(f));
         const totalB = filasB.length;
         let listosB = 0;
         let sinCerrarB = 0;
@@ -9576,6 +9612,7 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
         document.getElementById(&quot;t-listos-val&quot;).innerText = `${listosB} / ${totalB} (${pctListosB}%)`;
         document.getElementById(&quot;t-sin-cerrar-val&quot;).innerText = `${sinCerrarB} (${pctSinCerrarB}%)`;
         document.getElementById(&quot;t-pendientes-val&quot;).innerText = `${pendientesB} (${pctPendientesB}%)`;
+        renderEntregas();
 
         // 2. Estadísticas Reposiciones
         const filasR = Array.from(document.querySelectorAll(&quot;#tablaReposiciones tbody tr&quot;)).filter(esMia);
@@ -9606,6 +9643,86 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
         document.getElementById(&quot;r-pendientes-val&quot;).innerText = `${pendientesR} (${pctPendientesR}%)`;
     }
 
+/* ===== Entregas por plazo (Tramitación B) =====
+   El «Plazo Máximo» se escribe como 11.12, 11/12, 11-12-2026 o 2026-12-11. Las B con
+   el mismo plazo forman una entrega; se muestra cuántas están listas, evaluadas
+   sin cerrar y pendientes, y cuántos días faltan. */
+let PLAZO_FILTRO = &#x27;&#x27;;
+function plazoDeTexto(txt){
+    const t = String(txt || &#x27;&#x27;).trim();
+    if(!t) return null;
+    let d, m, a;
+    let x = t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
+    if(x){ a = +x[1]; m = +x[2]; d = +x[3]; }
+    else if((x = t.match(/^(\d{1,2})\s*[-\/.]\s*(\d{1,2})(?:\s*[-\/.]\s*(\d{2,4}))?$/))){ d = +x[1]; m = +x[2]; a = x[3] ? +x[3] : 0; if(a &amp;&amp; a &lt; 100) a += 2000; }
+    else return {clave: &#x27;txt:&#x27; + t.toLowerCase(), etiqueta: t, fecha: null};
+    if(!(d &gt;= 1 &amp;&amp; d &lt;= 31 &amp;&amp; m &gt;= 1 &amp;&amp; m &lt;= 12)) return {clave: &#x27;txt:&#x27; + t.toLowerCase(), etiqueta: t, fecha: null};
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    if(!a){ a = hoy.getFullYear(); if(new Date(a, m - 1, d) &lt; new Date(hoy.getTime() - 180 * 864e5)) a++; }
+    const fecha = new Date(a, m - 1, d);
+    const dd = String(d).padStart(2, &#x27;0&#x27;), mm = String(m).padStart(2, &#x27;0&#x27;);
+    return {clave: a + &#x27;-&#x27; + mm + &#x27;-&#x27; + dd, etiqueta: dd + &#x27;.&#x27; + mm + (a !== hoy.getFullYear() ? &#x27;.&#x27; + a : &#x27;&#x27;), fecha};
+}
+function plazoDeFila(fila){ const i = fila.querySelector(&#x27;td:nth-child(9) input&#x27;); return plazoDeTexto(i ? i.value : &#x27;&#x27;); }
+function enPlazoFiltrado(fila){
+    if(!PLAZO_FILTRO) return true;
+    const p = plazoDeFila(fila);
+    return PLAZO_FILTRO === &#x27;sin&#x27; ? !p : !!p &amp;&amp; p.clave === PLAZO_FILTRO;
+}
+function filtrarPlazo(clave){
+    PLAZO_FILTRO = (clave &amp;&amp; clave === PLAZO_FILTRO) ? &#x27;&#x27; : (clave || &#x27;&#x27;);
+    aplicarFiltroPerfil();
+}
+window.filtrarPlazo = filtrarPlazo;
+function renderEntregas(){
+    const lista = document.getElementById(&#x27;entregasLista&#x27;); if(!lista) return;
+    const filas = Array.from(document.querySelectorAll(&#x27;#tablaTramitaciones tbody tr&#x27;)).filter(esMia);
+    const grupos = new Map();
+    filas.forEach(f =&gt; {
+        const p = plazoDeFila(f), clave = p ? p.clave : &#x27;sin&#x27;;
+        if(!grupos.has(clave)) grupos.set(clave, {clave, etiqueta: p ? p.etiqueta : &#x27;Sin plazo&#x27;, fecha: p ? p.fecha : null, total: 0, listos: 0, eval: 0, pend: 0});
+        const g = grupos.get(clave); g.total++;
+        const chk = f.querySelector(&#x27;.autocheck&#x27;).checked, ev = f.querySelector(&#x27;.autoselect&#x27;).value;
+        if(chk) g.listos++; else if(ev === &#x27;Positiva&#x27; || ev === &#x27;Negativa&#x27;) g.eval++; else g.pend++;
+    });
+    if(PLAZO_FILTRO &amp;&amp; !grupos.has(PLAZO_FILTRO)) PLAZO_FILTRO = &#x27;&#x27;;
+    const orden = Array.from(grupos.values()).sort((a, b) =&gt; (a.clave === &#x27;sin&#x27;) - (b.clave === &#x27;sin&#x27;) || ((a.fecha ? a.fecha.getTime() : 9e15) - (b.fecha ? b.fecha.getTime() : 9e15)));
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    const pct = (n, t) =&gt; t ? Math.round(n * 1000 / t) / 10 : 0;
+    lista.innerHTML = &#x27;&#x27;;
+    if(!orden.length){ lista.innerHTML = &#x27;&lt;p style=&quot;margin:0;color:#5b6775&quot;&gt;Aún no tienes B asignadas.&lt;/p&gt;&#x27;; }
+    orden.forEach(g =&gt; {
+        const b = document.createElement(&#x27;button&#x27;); b.type = &#x27;button&#x27;; b.className = &#x27;entrega-card&#x27;; b.dataset.clave = g.clave;
+        let dias = &#x27;&#x27;, clase = &#x27;&#x27;;
+        if(g.listos === g.total){ dias = &#x27;✓ completa&#x27;; clase = &#x27;completa&#x27;; }
+        else if(g.fecha){
+            const n = Math.round((g.fecha - hoy) / 864e5);
+            dias = n &lt; 0 ? &#x27;vencido hace &#x27; + (-n) + (n === -1 ? &#x27; día&#x27; : &#x27; días&#x27;) : n === 0 ? &#x27;vence hoy&#x27; : &#x27;faltan &#x27; + n + (n === 1 ? &#x27; día&#x27; : &#x27; días&#x27;);
+            clase = n &lt; 0 ? &#x27;vencida&#x27; : n &lt;= 3 ? &#x27;pronto&#x27; : &#x27;&#x27;;
+        } else if(g.clave === &#x27;sin&#x27;) dias = &#x27;escribe el plazo&#x27;;
+        if(clase) b.classList.add(clase);
+        if(g.clave === PLAZO_FILTRO) b.classList.add(&#x27;activa&#x27;);
+        const top = document.createElement(&#x27;div&#x27;); top.className = &#x27;entrega-top&#x27;;
+        const tit = document.createElement(&#x27;b&#x27;); tit.textContent = g.clave === &#x27;sin&#x27; ? &#x27;Sin plazo&#x27; : &#x27;Plazo &#x27; + g.etiqueta;
+        const sp = document.createElement(&#x27;span&#x27;); sp.className = &#x27;entrega-dias&#x27;; sp.textContent = dias;
+        top.append(tit, sp);
+        const barra = document.createElement(&#x27;div&#x27;); barra.className = &#x27;entrega-barra&#x27;;
+        [[&#x27;b-listo&#x27;, g.listos], [&#x27;b-eval&#x27;, g.eval], [&#x27;b-pend&#x27;, g.pend]].forEach(([c, n]) =&gt; { const i = document.createElement(&#x27;i&#x27;); i.className = c; i.style.width = pct(n, g.total) + &#x27;%&#x27;; barra.append(i); });
+        const num = document.createElement(&#x27;div&#x27;); num.className = &#x27;entrega-num&#x27;;
+        num.innerHTML = &#x27;&lt;strong&gt;&#x27; + g.listos + &#x27; de &#x27; + g.total + &#x27; listas (&#x27; + pct(g.listos, g.total) + &#x27;%)&lt;/strong&gt;&lt;br&gt;&#x27; + g.eval + &#x27; evaluada&#x27; + (g.eval === 1 ? &#x27;&#x27; : &#x27;s&#x27;) + &#x27; sin cerrar · &#x27; + g.pend + &#x27; pendiente&#x27; + (g.pend === 1 ? &#x27;&#x27; : &#x27;s&#x27;);
+        b.append(top, barra, num);
+        b.title = g.clave === PLAZO_FILTRO ? &#x27;Volver a ver todas las B&#x27; : &#x27;Ver solo las B de este plazo&#x27;;
+        b.onclick = () =&gt; filtrarPlazo(g.clave);
+        lista.append(b);
+    });
+    const todas = document.getElementById(&#x27;verTodasB&#x27;); if(todas) todas.hidden = !PLAZO_FILTRO;
+    const aviso = document.getElementById(&#x27;filtroPlazoAviso&#x27;);
+    if(aviso){
+        const g = grupos.get(PLAZO_FILTRO);
+        aviso.hidden = !PLAZO_FILTRO || !g;
+        if(g) aviso.textContent = &#x27;Mostrando solo las &#x27; + g.total + &#x27; B &#x27; + (g.clave === &#x27;sin&#x27; ? &#x27;sin plazo&#x27; : &#x27;con plazo &#x27; + g.etiqueta) + &#x27;. Los contadores de arriba son de esta entrega.&#x27;;
+    }
+}
 const camposFicha=[&#x27;codigo&#x27;,&#x27;estado&#x27;,&#x27;comuna&#x27;,&#x27;nombre&#x27;,&#x27;unidad&#x27;];
 function editarFicha(tabla,fila){
   const dialogo=document.createElement(&#x27;dialog&#x27;);
@@ -9870,6 +9987,8 @@ function prepararImportacion(tabla){
         }));
         cargarDatos();
         document.querySelectorAll(&quot;table&quot;).forEach(prepararImportacion);
+        const tb = document.getElementById(&#x27;tablaTramitaciones&#x27;);
+        if(tb) tb.addEventListener(&#x27;change&#x27;, e =&gt; { if(e.target.matches(&#x27;td:nth-child(9) input&#x27;)) aplicarFiltroPerfil(); });
         aplicarFiltroPerfil();
     };
 &lt;/script&gt;
