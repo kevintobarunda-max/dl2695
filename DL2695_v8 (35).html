@@ -1043,6 +1043,7 @@ body[data-documento="resolucionRep"][data-rep-fundamentos-auto="no"] #sidePanel 
 #sidePanel[data-campos]:not([data-campos~="calidad"]) [data-lateral="calidad"],
 #sidePanel[data-campos]:not([data-campos~="comuna"]) [data-lateral="comuna"],
 #sidePanel[data-campos]:not([data-campos~="deslindes"]) [data-lateral="deslindes"],
+#sidePanel[data-campos]:not([data-campos~="lector"]) [data-lateral="lector"],
 #sidePanel[data-campos]:not([data-campos~="direccion"]) [data-lateral="direccion"],
 #sidePanel[data-campos]:not([data-campos~="domicilio"]) [data-lateral="domicilio"],
 #sidePanel[data-campos]:not([data-campos~="fecha"]) [data-lateral="fecha"],
@@ -1150,7 +1151,6 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
       <button type="button" onclick="nuevoExpediente()" title="Vacía los datos del expediente actual y deja las firmas, la bitácora y el padrón">➕ Nuevo expediente</button>
       <button type="button" onclick="guardarRespaldo()" title="Guarda TODO el progreso en un archivo del disco: expedientes, bitácora, documentos y ediciones. La primera vez pregunta dónde; después reescribe el mismo archivo.">💾 Guardar</button>
       <button type="button" onclick="abrirRespaldo()" title="Carga un archivo de respaldo y deja la herramienta tal como estaba">📂 Abrir</button>
-      <button type="button" onclick="borrarGuardado()" title="Borra absolutamente todo lo guardado y deja la herramienta como recién abierta">🗑 Iniciar de nuevo</button>
     </div>
     <div class="reloj-mini" aria-label="Control de horas trabajadas">
       <div class="reloj-acciones"><strong id="relojHora">--:--</strong><span id="relojNombre"></span>
@@ -1279,6 +1279,34 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
           elegirlos aquí de una lista.
         </p>
         <p class="hint" id="padronAviso" style="margin:6px 0 0;display:none"></p>
+        <!-- Lector de documentos (OCR), arriba, bajo el N° de expediente (Etapa B y Resolución C positiva). -->
+        <div data-lateral="lector" id="slotLectorOcr">
+            <!-- Lector OCR: imagen o PDF de los deslindes (arrastrar, abrir o pegar). Todo corre en el
+                 computador, sin internet, con el pdf.js y el Tesseract que ya vienen en este archivo. -->
+            <!-- Lector ÚNICO de documentos (OCR): minuta de deslindes, informe técnico y plano,
+                 en PDF o imagen. Todo corre en el computador, sin internet, con el pdf.js y el
+                 Tesseract que ya vienen en este archivo. -->
+            <div class="ocr-zona lector-docs" id="bDeslindesOcr" tabindex="0" role="button"
+                 aria-label="Lector de documentos: minuta de deslindes e informe técnico"
+                 onclick="if(!event.target.closest('a,button,details,input,label,table,select,textarea')) lectorElegir('')"
+                 onkeydown="if(event.target===this && (event.key==='Enter'||event.key===' ')){event.preventDefault();lectorElegir('');}">
+              <input type="file" id="lectorArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden
+                     onchange="lectorAgregar(this.files, this.dataset.tipo || ''); this.value=''">
+              <div class="ocr-titulo">🔎 Lector de documentos (OCR)</div>
+              <div class="ocr-sub">Agrega la <b>minuta de deslindes</b> y el <b>informe técnico</b> (PDF o imagen). Se leen juntos y se proponen los datos del expediente.</div>
+              <div class="lector-botones">
+                <button type="button" class="btn btn-outline btn-sm" onclick="lectorElegir('minuta')">📄 Minuta de deslindes</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="lectorElegir('informe')">📄 Informe técnico</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="pegarCapturaDeslindes()" title="Pega la captura de pantalla que copiaste (Win+Shift+S o Impr Pant)">📋 Pegar captura</button>
+              </div>
+              <span class="ocr-tip">También puedes arrastrar aquí varios archivos a la vez: se reconoce solo qué documento es cada uno.</span>
+              <div id="lectorDocs"></div>
+              <div class="ocr-estado" id="bOcrGeneralEstado" aria-live="polite"></div>
+              <div id="bOcrGeneralResultado"></div>
+              <div id="bDeslindesOcrEstado" hidden></div>
+              <details class="ocr-bruto" id="bDeslindesOcrBrutoBox" hidden><summary>Texto leído</summary><textarea id="bDeslindesOcrBruto" data-temporal rows="4" readonly></textarea></details>
+            </div>
+        </div>
       </fieldset>
 
       <fieldset data-lateral="inmueble">
@@ -1465,34 +1493,9 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
             </p>
             <div data-lateral="deslindes" id="slotMinutaB"><div id="minutaCompartidaBC"><div class="field">
               <label>Pega aquí los deslindes de la minuta <span class="hint">· se ordenan solos; admite NORESTE, SURESTE… y varios lotes</span></label>
-              <textarea id="bDeslindes" rows="6" spellcheck="false" placeholder="Pega o escribe aquí los deslindes, o usa el lector OCR de abajo." oninput="generar()" onpaste="ordenarDeslindesAlPegar()"></textarea>
+              <textarea id="bDeslindes" rows="6" spellcheck="false" placeholder="Pega o escribe aquí los deslindes, o usa el lector OCR de arriba (bajo el N° de expediente)." oninput="generar()" onpaste="ordenarDeslindesAlPegar()"></textarea>
             </div>
             <div class="hint" id="bDeslindesEstado" style="margin:2px 0 0"></div>
-            <!-- Lector OCR: imagen o PDF de los deslindes (arrastrar, abrir o pegar). Todo corre en el
-                 computador, sin internet, con el pdf.js y el Tesseract que ya vienen en este archivo. -->
-            <!-- Lector ÚNICO de documentos (OCR): minuta de deslindes, informe técnico y plano,
-                 en PDF o imagen. Todo corre en el computador, sin internet, con el pdf.js y el
-                 Tesseract que ya vienen en este archivo. -->
-            <div class="ocr-zona lector-docs" id="bDeslindesOcr" tabindex="0" role="button"
-                 aria-label="Lector de documentos: minuta de deslindes e informe técnico"
-                 onclick="if(!event.target.closest('a,button,details,input,label,table,select,textarea')) lectorElegir('')"
-                 onkeydown="if(event.target===this && (event.key==='Enter'||event.key===' ')){event.preventDefault();lectorElegir('');}">
-              <input type="file" id="lectorArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden
-                     onchange="lectorAgregar(this.files, this.dataset.tipo || ''); this.value=''">
-              <div class="ocr-titulo">🔎 Lector de documentos (OCR)</div>
-              <div class="ocr-sub">Agrega la <b>minuta de deslindes</b> y el <b>informe técnico</b> (PDF o imagen). Se leen juntos y se proponen los datos del expediente.</div>
-              <div class="lector-botones">
-                <button type="button" class="btn btn-outline btn-sm" onclick="lectorElegir('minuta')">📄 Minuta de deslindes</button>
-                <button type="button" class="btn btn-outline btn-sm" onclick="lectorElegir('informe')">📄 Informe técnico</button>
-                <button type="button" class="btn btn-primary btn-sm" onclick="pegarCapturaDeslindes()" title="Pega la captura de pantalla que copiaste (Win+Shift+S o Impr Pant)">📋 Pegar captura</button>
-              </div>
-              <span class="ocr-tip">También puedes arrastrar aquí varios archivos a la vez: se reconoce solo qué documento es cada uno.</span>
-              <div id="lectorDocs"></div>
-              <div class="ocr-estado" id="bOcrGeneralEstado" aria-live="polite"></div>
-              <div id="bOcrGeneralResultado"></div>
-              <div id="bDeslindesOcrEstado" hidden></div>
-              <details class="ocr-bruto" id="bDeslindesOcrBrutoBox" hidden><summary>Texto leído</summary><textarea id="bDeslindesOcrBruto" data-temporal rows="4" readonly></textarea></details>
-            </div>
             </div></div>
 
           </div>
@@ -16439,18 +16442,18 @@ function aplicarVisibilidadEtapaB(tab){
       if(esBPositivo()) incluir('inscripcion');
       /* Igual que en la Resolución B: minuta de deslindes con el lector de documentos
          (OCR), rol matriz, fecha del informe técnico y superficie. */
-      incluir('deslindes', 'matriz', 'tecnica', 'superficie');
+      incluir('deslindes', 'matriz', 'tecnica', 'superficie', 'lector');
       break;
     case 'resolucionB':
       ubicacion();
       /* El lector de documentos (OCR) está siempre, igual que en el Informe Jurídico B. */
-      incluir('tipo', 'inscripcion', 'tecnica', 'deslindes', 'matriz');
+      incluir('tipo', 'inscripcion', 'tecnica', 'deslindes', 'matriz', 'lector');
       if(esBPositivo()) incluir('superficie', 'plano');
       break;
     case 'resolucionC':
       ubicacion();
       campos.delete('fecha'); // El acto C usa resCFecha en su propio formulario.
-      if(esCPositiva()) incluir('rut', 'fichaC');
+      if(esCPositiva()) incluir('rut', 'fichaC', 'lector');
       else incluir('ingreso');
       break;
     case 'resolucionRep':
