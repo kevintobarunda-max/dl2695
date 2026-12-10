@@ -15238,7 +15238,7 @@ function partesResolucionB(){
   bloques.push(bl('vistos', vistoConfigurable('resolucionB', vistos)));
   bloques.push(bl('cons-titulo', 'CONSIDERANDO:'));
 
-  bloques.push(bl('cons-1', `1.- Que, mediante Informe Técnico de fecha ${blank(fechaInformeTecnicoB(),'____________')}, se constató que ${solicitanteMin()}, ${nombresRes}, ${v('ejerce','ejercen')} posesión material respecto del inmueble ${d.tipoBien}, ubicado en ${ubicacionRes}.`));
+  bloques.push(bl('cons-1', `1.- Que, mediante Informe Técnico de fecha ${blank(fechaInformeTecnicoB(),'____________')}, se constató que ${solicitanteMin()}, ${nombresRes}, ${positivo ? '' : 'no '}${v('ejerce','ejercen')} posesión material respecto del inmueble ${d.tipoBien}, ubicado en ${ubicacionRes}.`));
 
   if(positivo){
     bloques.push(bl('cons-2', `2.- Que, según minuta de deslindes${sinPlanoB() ? '' : ` y ${planoTexto()} N° ${planoNumero()}`}, el inmueble individualizado tiene una superficie de ${d.superficieTexto}, y los siguientes deslindes particulares:`));
