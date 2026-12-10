@@ -1225,6 +1225,10 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
   .busq-acc{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
   .busq-acc button{border:1px solid #c9d3e2;background:#fff;color:#1f4e8c;border-radius:7px;font-size:11.5px;font-weight:700;padding:3px 9px;cursor:pointer;}
   .busq-acc button:hover{background:#1f4e8c;color:#fff;border-color:#1f4e8c;}
+  .btn.btn-cerrada{color:#1e6b39;border-color:#7fbf95;}
+  .btn.btn-cerrada:hover{background:#1e7d3c;border-color:#1e7d3c;color:#fff;}
+  .btn.btn-cerrada.marcada{background:#1e7d3c;border-color:#1e7d3c;color:#fff;}
+  .btn.btn-cerrada.marcada:hover{background:#fff;color:#8f2a1f;border-color:#e0a49c;}
   .busq-acc button.cerrar{color:#1e6b39;border-color:#a9d3b7;}
   .busq-acc button.cerrar:hover{background:#1e7d3c;border-color:#1e7d3c;color:#fff;}
   .busq-acc button.cerrada{background:#1e7d3c;border-color:#1e7d3c;color:#fff;}
@@ -1412,6 +1416,11 @@ async function bgAbrir(i, destino){
     flashStatus(r.bit ? 'Exp. ' + r.exp + ' en la Bitácora' : 'Exp. ' + r.exp + ' listo para anotar una tarea en la Bitácora');
   }
 }
+window.addEventListener('load', () => {
+  const e = document.getElementById('expN');
+  if(e){ e.addEventListener('input', () => actualizarBotonCerrada()); e.addEventListener('change', () => actualizarBotonCerrada()); }
+  setTimeout(() => { try{ actualizarBotonCerrada(); }catch(err){} }, 300);
+});
 (function(){
   const inp = document.getElementById('busqGlobal'), caja = document.getElementById('busqResultados');
   if(!inp || !caja) return;
@@ -2762,6 +2771,7 @@ async function bgAbrir(i, destino){
           <button class="btn btn-outline btn-sm" onclick="copiar()">⧉ Copiar todo</button>
           <button class="btn btn-primary btn-sm" data-solo-abogado onclick="RP.agregarFinalizada()" title="Anota este expediente en el Reporte como tarea terminada, con su tarea (A, B, C, Reposición…) y su resultado">📊 Agregar al Reporte (finalizada)</button>
           <button class="btn btn-primary btn-sm" id="btnTareaProducto" onclick="alternarProductosTarea()" aria-expanded="false" aria-controls="panelProductosTarea">➕ Agregar como tarea a la bitácora</button>
+          <button type="button" class="btn btn-outline btn-sm btn-cerrada" id="btnCerradaDoc" onclick="alternarCerradaDocumento()" title="Enviada a firma: marca «Documento derivado a firma» en la Bitácora y «¿Lista?» en Asignaciones para este expediente">🔒 Cerrada</button>
           <button type="button" class="btn btn-outline btn-sm" onclick="masivoAgregarExpediente('expN','statusLine')">Agregar expediente al oficio masivo</button>
           <button class="btn btn-red btn-sm" onclick="descargar()">⬇ Descargar .txt</button>
           <button class="btn btn-red btn-sm" id="btnPdfB" style="display:none" onclick="descargarPdfB()" title="Descargar el documento actual en PDF, con sus datos y ediciones">⬇ Descargar PDF</button>
@@ -25032,6 +25042,7 @@ function leerAsignaciones(tabla){
 function guardarAsignaciones(tabla, filas){
   state.asignaciones[tabla] = filas;
   guardarTodo();
+  try{ actualizarBotonCerrada(); }catch(e){}
 }
 async function exportarAsignacionesExcel(filas,nombre){
   try{
@@ -25141,6 +25152,43 @@ async function sincronizarListaAsignaciones(exp, marcado){
   if(n){ try{ w.calcularEstadisticas(); }catch(e){} try{ w.guardarDatos(); }catch(e){} }
   return n;
 }
+/* Fila guardada de Asignaciones para un expediente (sin abrir la pestaña). */
+function asignacionGuardadaDe(exp){
+  for(const [tabla, filas] of Object.entries(state.asignaciones || {})){
+    const f = Array.isArray(filas) && filas.find(x => x && String(x.codigo || '').trim() === exp);
+    if(f) return Object.assign({tabla}, f);
+  }
+  return null;
+}
+function cerradaDe(exp){
+  exp = String(exp || '').trim(); if(!exp) return false;
+  if(enviadaAFirma(exp)) return true;
+  return Object.values(state.asignaciones || {}).some(filas => Array.isArray(filas) && filas.some(x => x && String(x.codigo || '').trim() === exp && x.checked));
+}
+/* Botón «Cerrada» junto a «Agregar como tarea a la bitácora»: el mismo dato que la
+   casilla de la Bitácora, para el expediente del formulario. */
+function actualizarBotonCerrada(){
+  const b = q('btnCerradaDoc'); if(!b) return;
+  const exp = String(val('expN') || '').trim(), si = cerradaDe(exp);
+  b.classList.toggle('marcada', si);
+  b.textContent = si ? '✔ Cerrada' : '🔒 Cerrada';
+  b.title = !exp ? 'Ingresa el N° de expediente para marcarlo como enviado a firma'
+    : si ? 'Exp. ' + exp + ' enviado a firma (Bitácora y Asignaciones). Pulsa para desmarcar.'
+    : 'Marca el Exp. ' + exp + ' como enviado a firma: «Documento derivado a firma» en la Bitácora y «¿Lista?» en Asignaciones';
+}
+async function alternarCerradaDocumento(){
+  const exp = String(val('expN') || '').trim();
+  if(!exp){ q('statusLine').textContent = 'Ingresa el número de expediente para marcarlo como cerrado (enviado a firma).'; return; }
+  const marcar = !cerradaDe(exp);
+  if(!marcar && !confirm('¿Quitar «enviada a firma» del Exp. ' + exp + '? Se desmarca en la Bitácora y en Asignaciones.')) return;
+  let fila = null;
+  try{ fila = bgFilasAsignaciones(await bgFrameAsignaciones()).find(f => f.exp === exp) || null; }catch(e){}
+  await marcarEnviadaFirma(exp, marcar, fila || asignacionGuardadaDe(exp));
+  actualizarBotonCerrada();
+  const msg = marcar ? '✔ Exp. ' + exp + ' cerrado: «Documento derivado a firma» en la Bitácora y «¿Lista?» en Asignaciones.'
+                     : 'Exp. ' + exp + ' ya no figura como enviado a firma.';
+  q('statusLine').textContent = msg; flashStatus(msg);
+}
 function enviadaAFirma(exp){ exp = String(exp || '').trim(); return !!exp && state.bitacora.some(t => t.exp === exp && t.nombre === TAREA_DERIVADO_FIRMA); }
 async function marcarEnviadaFirma(exp, marcado, fila){
   exp = String(exp || '').trim(); if(!exp) return;
@@ -25160,6 +25208,7 @@ async function marcarEnviadaFirma(exp, marcado, fila){
   try{ renderBitChecklist(); }catch(e){}
   guardarTodo();
   await sincronizarListaAsignaciones(exp, marcado);
+  try{ actualizarBotonCerrada(); }catch(e){}
 }
 function tareaDerivadoAFirma(info){
   const exp = String(info && info.codigo || '').trim();
@@ -25519,6 +25568,7 @@ function renderBitacora(){
 
   renderBitChecklist();
   renderBitacoraPreview();
+  try{ actualizarBotonCerrada(); }catch(e){}
 }
 
 /* ---------- Redacción en primera persona ----------
