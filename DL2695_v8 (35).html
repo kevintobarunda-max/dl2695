@@ -1306,6 +1306,7 @@ async function bgBuscar(texto){
     if(!r.nombre && r.asig[0]) r.nombre = r.asig[0].nombre;
     if(!r.comuna && r.asig[0]) r.comuna = r.asig[0].comuna;
   });
+  porExp.forEach(r => { r.cerrada = (typeof enviadaAFirma === 'function' && enviadaAFirma(r.exp)) || r.asig.some(f => f.lista); });
   const lista = [...porExp.values()].filter(r => r.exp || r.nombre);
   const pos = r => soloDigitos ? (String(r.exp).replace(/\D/g, '') === qd ? 0 : String(r.exp).replace(/\D/g, '').indexOf(qd) === 0 ? 1 : 2) : (bgNorm(r.nombre).indexOf(palabras[0]) === 0 ? 0 : 1);
   lista.sort((a, b) => pos(a) - pos(b) || String(a.exp).localeCompare(String(b.exp), 'es', {numeric: true}));
@@ -1338,16 +1339,16 @@ function bgPintar(qn, total){
         if(f.etapa) tags.push(`<span class="tag">${bgEsc(f.etapa)}</span>`);
         if(f.plazo) tags.push(`<span class="tag">plazo ${bgEsc(f.plazo)}</span>`);
         if(f.eval) tags.push(`<span class="tag ${f.eval === 'Positiva' ? 'pos' : 'neg'}">${bgEsc(f.eval)}</span>`);
-        if(f.lista) tags.push('<span class="tag ok">✔ lista</span>');
       });
       if(r.bit) tags.push(`<span class="tag">Bitácora · ${r.bit.tareas.length} tarea${r.bit.tareas.length === 1 ? '' : 's'}</span>`);
+      if(r.cerrada) tags.push('<span class="tag ok">✍ enviada a firma</span>');
       const ult = r.bit && r.bit.tareas.length ? r.bit.tareas[r.bit.tareas.length - 1] : null;
       return `<div class="busq-item${i === BG.sel ? ' sel' : ''}" data-i="${i}" role="option">
         <div class="busq-l1"><b>Exp. ${bgResaltar(r.exp || '—', qn)}</b>${r.nombre ? ' · ' + bgResaltar(r.nombre, qn) : ''}</div>
         <div class="busq-l2">${r.comuna ? bgResaltar(r.comuna, qn) + (ult ? ' · ' : '') : ''}${ult ? 'última tarea: ' + bgEsc(ult.nombre) + (ult.fecha ? ' (' + bgEsc(ult.fecha.split('-').reverse().join('-')) + ')' : '') : ''}<br>${tags.join('')}</div>
         <div class="busq-acc">
           ${r.asig.length ? `<button type="button" data-ir="asig">📋 Ver en Asignaciones</button>` : ''}
-          ${r.asig.map((f, k) => `<button type="button" class="${f.lista ? 'cerrada' : 'cerrar'}" data-cerrar="${k}" title="${f.lista ? 'Ya está marcada «¿Lista?» (enviada a firma) en Asignaciones · ' + bgEsc(f.nombreTabla) + '. Pulsa para desmarcar.' : 'Marca «¿Lista?» en Asignaciones · ' + bgEsc(f.nombreTabla) + ' (enviada a firma) y lo anota en la Bitácora.'}">${f.lista ? '✔ Cerrada' : '🔒 Cerrada'}${r.asig.length > 1 ? ' · ' + bgEsc(f.nombreTabla) : ''}</button>`).join('')}
+          ${r.exp ? `<button type="button" class="${r.cerrada ? 'cerrada' : 'cerrar'}" data-cerrar="1" title="${r.cerrada ? 'Enviada a firma: marcada en la Bitácora («Documento derivado a firma») y en Asignaciones («¿Lista?»). Pulsa para desmarcar.' : 'Marca enviada a firma: «Documento derivado a firma» en la Bitácora y «¿Lista?» en Asignaciones.'}">${r.cerrada ? '✔ Cerrada' : '🔒 Cerrada'}</button>` : ''}
           <button type="button" data-ir="bit">📒 ${r.bit ? 'Ver en Bitácora' : 'Anotar en Bitácora'}</button>
         </div>
       </div>`;
@@ -1373,16 +1374,13 @@ function bgDestacar(el){
 function bgIrPestana(tab){ const b = document.querySelector('#mainTabs button[data-tab="' + tab + '"]'); if(b) b.click(); }
 /* «Cerrada»: marca (o desmarca) el check «¿Lista?» de la fila en Asignaciones, que
    significa enviada a firma; Asignaciones lo guarda y anota la tarea en la Bitácora. */
-async function bgCerrarExpediente(i, k){
-  const r = BG.items[i], f = r && r.asig[k]; if(!f) return;
-  const fr = await bgFrameAsignaciones(), w = fr && fr.contentWindow;
-  const chk = f.fila.querySelector('.autocheck'); if(!chk || !w) return;
-  const marcar = !chk.checked;
-  if(!marcar && !confirm('¿Quitar la marca «Cerrada» (enviada a firma) del Exp. ' + r.exp + '?')) return;
-  chk.checked = marcar;
-  try{ w.actualizarEstado(chk); }catch(e){ console.error(e); }
-  try{ if(w.renderEntregas) w.renderEntregas(); }catch(e){}
-  flashStatus(marcar ? '✔ Exp. ' + r.exp + ' marcado como cerrado (enviado a firma) en Asignaciones' : 'Exp. ' + r.exp + ' ya no está marcado como cerrado');
+async function bgCerrarExpediente(i){
+  const r = BG.items[i]; if(!r || !r.exp) return;
+  const marcar = !r.cerrada;
+  if(!marcar && !confirm('¿Quitar «enviada a firma» del Exp. ' + r.exp + '? Se desmarca en la Bitácora y en Asignaciones.')) return;
+  await marcarEnviadaFirma(r.exp, marcar, r.asig[0]);
+  try{ const fr = document.getElementById('asignacionesFrame'); fr && fr.contentWindow && fr.contentWindow.renderEntregas && fr.contentWindow.renderEntregas(); }catch(e){}
+  flashStatus(marcar ? '✔ Exp. ' + r.exp + ' enviado a firma: marcado en la Bitácora y en Asignaciones' : 'Exp. ' + r.exp + ' ya no figura como enviado a firma');
   const inp = document.getElementById('busqGlobal'), sel = BG.sel;
   await bgBuscar(inp.value); BG.sel = Math.min(sel, BG.items.length - 1);
   document.querySelectorAll('#busqResultados .busq-item').forEach(x => x.classList.toggle('sel', +x.dataset.i === BG.sel));
@@ -1434,7 +1432,7 @@ async function bgAbrir(i, destino){
   caja.addEventListener('click', e => {
     const it = e.target.closest('.busq-item'); if(!it) return;
     const c = e.target.closest('button[data-cerrar]');
-    if(c){ bgCerrarExpediente(+it.dataset.i, +c.dataset.cerrar); return; }
+    if(c){ bgCerrarExpediente(+it.dataset.i); return; }
     const b = e.target.closest('button[data-ir]');
     bgAbrir(+it.dataset.i, b ? b.dataset.ir : '');
   });
@@ -24906,6 +24904,11 @@ function renderBitChecklist(){
   const cont = q('bitChecklist');
   if(!cont) return;
   const exp = String(val('bitExp') || '').trim();
+  /* Si nada cambió no se vuelve a dibujar: al salir del campo «Expediente» con un
+     clic en una casilla, redibujar hacía que ese clic se perdiera. */
+  const firma = exp + '|' + state.bitacora.filter(t => t.exp === exp).map(t => t.nombre).sort().join('|');
+  if(cont.dataset.firma === firma && cont.childElementCount) return;
+  cont.dataset.firma = firma;
   cont.innerHTML = BITACORA_GRUPOS.map(gr => `<div class="bit-gbox"><div class="bit-grupo">${escaparHtml(gr.etapa)}</div>` + gr.tareas.map(nombre=>{
     const marcada = exp && state.bitacora.some(t => t.exp === exp && t.nombre === nombre);
     return `<label class="${marcada ? 'hecha' : ''}" data-tarea="${escaparHtml(nombre)}">`
@@ -24948,6 +24951,10 @@ function bitacoraChecklistToggle(input){
     renderBitacora();
     guardarTodo();
     q('bitStatus').textContent = '✓ «' + nombre + '» agregado a la bitácora del expediente ' + exp + '.';
+    if(nombre === TAREA_DERIVADO_FIRMA){
+      try{ RP.marcarEnviada(exp); }catch(e){}
+      sincronizarListaAsignaciones(exp, true).then(n => { if(n) q('bitStatus').textContent += ' También quedó marcado «¿Lista?» en Asignaciones.'; });
+    }
   } else {
     const antes = state.bitacora.length;
     state.bitacora = state.bitacora.filter(t => !(t.exp === exp && t.nombre === nombre));
@@ -24957,6 +24964,7 @@ function bitacoraChecklistToggle(input){
       guardarTodo();
       q('bitStatus').textContent = '«' + nombre + '» quitado de la bitácora del expediente ' + exp + '.';
     }
+    if(nombre === TAREA_DERIVADO_FIRMA) sincronizarListaAsignaciones(exp, false).then(n => { if(n) q('bitStatus').textContent += ' También se desmarcó «¿Lista?» en Asignaciones.'; });
   }
 }
 
@@ -25119,6 +25127,40 @@ function bitacoraAgregarDesdeDocumento(){
 /* Desde Asignaciones: marcar «¿Lista?» anota «Documento derivado a firma»
    en la bitácora del expediente (fecha de hoy); desmarcarla la quita. */
 const TAREA_DERIVADO_FIRMA = 'Documento derivado a firma';
+/* «Enviada a firma» es UN solo dato con tres caras: la casilla «Documento derivado a
+   firma» de la Bitácora, el check «¿Lista?» de Asignaciones y el botón «Cerrada» del
+   buscador. Marcar o desmarcar cualquiera de ellas deja las otras igual. */
+async function sincronizarListaAsignaciones(exp, marcado){
+  if(typeof bgFrameAsignaciones !== 'function') return 0;
+  const fr = await bgFrameAsignaciones(), w = fr && fr.contentWindow; if(!w) return 0;
+  let n = 0;
+  bgFilasAsignaciones(fr).filter(f => f.exp === exp).forEach(f => {
+    const chk = f.fila.querySelector('.autocheck'); if(!chk || chk.checked === marcado) return;
+    chk.checked = marcado; f.fila.classList.toggle('fila-lista', marcado); n++;
+  });
+  if(n){ try{ w.calcularEstadisticas(); }catch(e){} try{ w.guardarDatos(); }catch(e){} }
+  return n;
+}
+function enviadaAFirma(exp){ exp = String(exp || '').trim(); return !!exp && state.bitacora.some(t => t.exp === exp && t.nombre === TAREA_DERIVADO_FIRMA); }
+async function marcarEnviadaFirma(exp, marcado, fila){
+  exp = String(exp || '').trim(); if(!exp) return;
+  const esta = t => t.exp === exp && t.nombre === TAREA_DERIVADO_FIRMA;
+  if(marcado){
+    if(!state.bitacora.some(esta)){
+      const datos = Object.assign({}, fila && fila.nombre ? {nombre: fila.nombre} : {}, fila && fila.comuna ? {comuna: fila.comuna} : {}, bitacoraDatosCompletos(exp) || {});
+      const tabla = fila ? (/reposic/i.test(fila.tabla || '') ? 'Reposición' : 'Tramitación B') : '';
+      state.bitacora.push({exp, fecha: new Date().toISOString().slice(0,10), nombre: TAREA_DERIVADO_FIRMA,
+        numero: '', nota: [tabla, fila && fila.etapa].filter(Boolean).join(' · '), origen: fila ? 'asignaciones' : 'manual', datos});
+    }
+    try{ RP.marcarEnviada(exp); }catch(e){}
+  } else {
+    state.bitacora = state.bitacora.filter(t => !esta(t));
+  }
+  try{ renderBitacora(); }catch(e){}
+  try{ renderBitChecklist(); }catch(e){}
+  guardarTodo();
+  await sincronizarListaAsignaciones(exp, marcado);
+}
 function tareaDerivadoAFirma(info){
   const exp = String(info && info.codigo || '').trim();
   if(!exp) return '';
@@ -25136,7 +25178,7 @@ function tareaDerivadoAFirma(info){
     try{ if(RP.marcarEnviada(exp)) msg += ' En el Reporte quedó como enviada.'; }catch(e){}
   } else {
     const antes = state.bitacora.length;
-    state.bitacora = state.bitacora.filter(t => !(esta(t) && t.origen === 'asignaciones'));
+    state.bitacora = state.bitacora.filter(t => !esta(t));
     if(state.bitacora.length === antes) return '';
     msg = 'Tarea «' + TAREA_DERIVADO_FIRMA + '» quitada de la bitácora (exp. ' + exp + ').';
   }
@@ -25413,9 +25455,11 @@ function bitacoraEditarCampo(i, campo, valor, trEl){
 }
 
 function bitacoraEliminar(i){
+  const t = state.bitacora[i];
   state.bitacora.splice(i,1);
   renderBitacora();
   guardarTodo();
+  if(t && t.nombre === TAREA_DERIVADO_FIRMA && !enviadaAFirma(t.exp)) sincronizarListaAsignaciones(t.exp, false);
 }
 
 /* Una tabla por expediente, con las tareas ordenadas por fecha. */
