@@ -1173,6 +1173,12 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
     </div>
 </div>
 <button type="button" data-tab="oficios">Oficios</button><button type="button" data-tab="bitacora">Bitácora</button><button type="button" data-tab="reporte" data-solo-abogado>Reporte</button><button type="button" data-tab="asignaciones">Asignaciones</button><button type="button" data-tab="reloj">Reloj Control</button>
+<div class="busq-global" role="search">
+  <span class="busq-ico" aria-hidden="true">🔍</span>
+  <input type="search" id="busqGlobal" data-temporal autocomplete="off" spellcheck="false"
+         placeholder="Buscar expediente o persona…" title="Busca en Asignaciones y en la Bitácora (Ctrl+K)"
+         aria-label="Buscar expediente o persona en Asignaciones y Bitácora">
+</div>
 </nav>
     <div class="save-bar">
       <button type="button" class="perfil-chip" id="perfilChip" onclick="abrirPerfil()" title="Cambiar de perfil (postulante o abogado/a)">👤 Elegir perfil</button>
@@ -1194,6 +1200,226 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
     </div>
   </div>
 </header>
+
+<!-- ================= BUSCADOR GLOBAL (Asignaciones + Bitácora) ================= -->
+<style>
+  nav.tabs .busq-global{margin-left:auto;position:relative;display:flex;align-items:center;flex:0 1 290px;min-width:190px;}
+  .busq-global .busq-ico{position:absolute;left:9px;font-size:12px;pointer-events:none;opacity:.85;}
+  .busq-global input{width:100%;height:26px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);
+    color:#fff;padding:3px 10px 3px 28px;font-size:12px;outline:none;}
+  .busq-global input::placeholder{color:rgba(255,255,255,.78);}
+  .busq-global input:focus{background:#fff;color:#1d2b3e;border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25);}
+  .busq-global input:focus::placeholder{color:#7a8797;}
+  .busq-res{position:fixed;z-index:6000;width:440px;max-width:calc(100vw - 16px);max-height:min(70vh,560px);overflow:auto;background:#fff;color:#1d2b3e;
+    border-radius:12px;box-shadow:0 18px 44px rgba(10,22,40,.35);border:1px solid #d9dfe8;padding:6px;}
+  .busq-res[hidden]{display:none;}
+  .busq-cab{font-size:11px;color:#6a7889;padding:4px 8px 6px;display:flex;justify-content:space-between;gap:8px;}
+  .busq-item{border-radius:9px;padding:8px 10px;cursor:pointer;border:1px solid transparent;}
+  .busq-item+.busq-item{margin-top:2px;}
+  .busq-item:hover,.busq-item.sel{background:#f1f5fb;border-color:#d3deef;}
+  .busq-l1{font-size:13px;line-height:1.3;}
+  .busq-l1 b{color:#16365f;}
+  .busq-l2{font-size:11.5px;color:#5b6b80;margin-top:2px;line-height:1.35;}
+  .busq-l2 .tag{display:inline-block;border-radius:999px;padding:0 7px;margin:2px 4px 0 0;font-size:10.5px;font-weight:700;background:#eef1f5;color:#4b5868;}
+  .busq-l2 .tag.pos{background:#e5f4ea;color:#1e6b39;} .busq-l2 .tag.neg{background:#fdecea;color:#8f2a1f;} .busq-l2 .tag.ok{background:#e3eefc;color:#1f4e8c;}
+  .busq-acc{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+  .busq-acc button{border:1px solid #c9d3e2;background:#fff;color:#1f4e8c;border-radius:7px;font-size:11.5px;font-weight:700;padding:3px 9px;cursor:pointer;}
+  .busq-acc button:hover{background:#1f4e8c;color:#fff;border-color:#1f4e8c;}
+  .busq-res mark{background:#ffe680;color:inherit;border-radius:2px;padding:0 1px;}
+  .busq-vacio{font-size:12.5px;color:#6a7889;padding:14px 10px;text-align:center;}
+  .bit-exp.busq-flash{outline:3px solid #f5b400;outline-offset:2px;border-radius:8px;transition:outline-color .4s;}
+</style>
+<div id="busqResultados" class="busq-res" hidden role="listbox" aria-label="Resultados de la búsqueda"></div>
+<script>
+/* Busca un N° de expediente o el nombre de una persona (o una comuna) en las
+   Asignaciones (Tramitación B y Reposiciones) y en la Bitácora (tareas y padrón).
+   Cada resultado lleva directo a la fila o al expediente, resaltado. */
+const BG = {items: [], sel: 0, t: null};
+function bgNorm(x){ return String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+function bgEsc(x){ return String(x == null ? '' : x).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); }
+async function bgFrameAsignaciones(){
+  const fr = document.getElementById('asignacionesFrame'); if(!fr) return null;
+  if(!fr.hasAttribute('srcdoc')){
+    await new Promise(ok => { fr.addEventListener('load', ok, {once: true}); fr.srcdoc = fr.dataset.contenido; setTimeout(ok, 5000); });
+  }
+  for(let i = 0; i < 20 && !(fr.contentDocument && fr.contentDocument.querySelector('table[data-table-id] tbody')); i++) await new Promise(r => setTimeout(r, 100));
+  return fr;
+}
+function bgFilasAsignaciones(fr){
+  const out = []; if(!fr || !fr.contentDocument) return out;
+  const w = fr.contentWindow, d = fr.contentDocument;
+  d.querySelectorAll('table[data-table-id]').forEach(tabla => {
+    const nombreTabla = tabla.id === 'tablaReposiciones' ? 'Reposiciones' : 'Tramitación B';
+    Array.from(tabla.tBodies[0] ? tabla.tBodies[0].rows : []).forEach(fila => {
+      try{ if(w.esMia && !w.esMia(fila)) return; }catch(e){}
+      const c = fila.cells; if(!c || c.length < 7) return;
+      const val = sel => { const e = fila.querySelector(sel); return e ? (e.type === 'checkbox' ? e.checked : e.value) : ''; };
+      out.push({tabla: tabla.id, nombreTabla, fila,
+        exp: c[2].textContent.trim(), estado: c[3].textContent.trim(), comuna: c[4].textContent.trim(), nombre: c[5].textContent.trim(),
+        unidad: c[6].textContent.trim(), etapa: val('.etapa-select'), plazo: val('td:nth-child(9) input'), eval: val('.autoselect'), lista: !!val('.autocheck')});
+    });
+  });
+  return out;
+}
+async function bgBuscar(texto){
+  const qn = bgNorm(texto), caja = document.getElementById('busqResultados');
+  if(!qn){ bgCerrar(); return; }
+  const soloDigitos = /^\d[\d.\s-]*$/.test(qn), qd = qn.replace(/\D/g, '');
+  const palabras = qn.split(' ').filter(Boolean);
+  const coincide = (exp, texto) => {
+    if(soloDigitos) return String(exp || '').replace(/\D/g, '').indexOf(qd) >= 0;
+    const h = bgNorm(texto + ' ' + exp);
+    return palabras.every(p => h.indexOf(p) >= 0);
+  };
+  const porExp = new Map();
+  const reg = exp => { const k = String(exp || '').trim(); if(!porExp.has(k)) porExp.set(k, {exp: k, nombre: '', comuna: '', asig: [], bit: null}); return porExp.get(k); };
+
+  bgMostrar('<div class="busq-vacio">Buscando…</div>');
+  const fr = await bgFrameAsignaciones();
+  if(bgNorm(document.getElementById('busqGlobal').value) !== qn) return;   // ya se escribió otra cosa
+  bgFilasAsignaciones(fr).forEach(f => {
+    if(!coincide(f.exp, f.nombre + ' ' + f.comuna + ' ' + f.estado)) return;
+    const r = reg(f.exp); r.asig.push(f); r.nombre = r.nombre || f.nombre; r.comuna = r.comuna || f.comuna;
+  });
+  try{
+    bitacoraAgrupada().forEach(g => {
+      const datos = (typeof bitacoraDatosCompletos === 'function' && bitacoraDatosCompletos(g.exp)) || {};
+      const nombre = g.quien || datos.nombre || '', comuna = datos.comuna || '';
+      const notas = g.tareas.map(t => (t.nombre || '') + ' ' + (t.numero || '') + ' ' + (t.nota || '')).join(' ');
+      if(!coincide(g.exp, nombre + ' ' + comuna + ' ' + (soloDigitos ? '' : notas))) return;
+      const r = reg(g.exp); r.bit = g; r.nombre = r.nombre || nombre; r.comuna = r.comuna || comuna;
+    });
+  }catch(e){ console.error(e); }
+
+  /* Un mismo expediente reúne lo que haya en ambos lados, aunque el nombre solo
+     esté en uno (p. ej. la bitácora sin padrón no conoce al solicitante). */
+  const filasTodas = bgFilasAsignaciones(fr);
+  let grupos = []; try{ grupos = bitacoraAgrupada(); }catch(e){}
+  porExp.forEach(r => {
+    if(!r.exp) return;
+    if(!r.asig.length) r.asig = filasTodas.filter(f => f.exp === r.exp);
+    if(!r.bit) r.bit = grupos.find(g => g.exp === r.exp) || null;
+    if(!r.nombre && r.asig[0]) r.nombre = r.asig[0].nombre;
+    if(!r.comuna && r.asig[0]) r.comuna = r.asig[0].comuna;
+  });
+  const lista = [...porExp.values()].filter(r => r.exp || r.nombre);
+  const pos = r => soloDigitos ? (String(r.exp).replace(/\D/g, '') === qd ? 0 : String(r.exp).replace(/\D/g, '').indexOf(qd) === 0 ? 1 : 2) : (bgNorm(r.nombre).indexOf(palabras[0]) === 0 ? 0 : 1);
+  lista.sort((a, b) => pos(a) - pos(b) || String(a.exp).localeCompare(String(b.exp), 'es', {numeric: true}));
+  BG.items = lista.slice(0, 15); BG.sel = 0;
+  bgPintar(qn, lista.length);
+}
+function bgResaltar(t, qn){
+  const s = String(t || ''); if(!qn) return bgEsc(s);
+  const n = bgNorm(s), pals = /^\d[\d.\s-]*$/.test(qn) ? [qn.replace(/\D/g, '')] : qn.split(' ').filter(Boolean);
+  const marcas = new Array(s.length).fill(false);
+  /* bgNorm conserva la longitud letra a letra salvo espacios repetidos: se compara sin acentos */
+  const plano = s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  if(plano.length !== s.length) return bgEsc(s);
+  pals.forEach(p => { if(!p) return; let i = plano.indexOf(p); while(i >= 0){ for(let k = i; k < i + p.length; k++) marcas[k] = true; i = plano.indexOf(p, i + p.length); } });
+  let out = '', dentro = false;
+  for(let i = 0; i < s.length; i++){
+    if(marcas[i] && !dentro){ out += '<mark>'; dentro = true; }
+    if(!marcas[i] && dentro){ out += '</mark>'; dentro = false; }
+    out += bgEsc(s[i]);
+  }
+  return out + (dentro ? '</mark>' : '');
+}
+function bgPintar(qn, total){
+  if(!BG.items.length){ bgMostrar('<div class="busq-vacio">Sin resultados en Asignaciones ni en la Bitácora.</div>'); return; }
+  const html = `<div class="busq-cab"><span>${total} resultado${total === 1 ? '' : 's'}${total > BG.items.length ? ' · se muestran ' + BG.items.length : ''}</span><span>↑↓ elegir · Enter abrir · Esc cerrar</span></div>`
+    + BG.items.map((r, i) => {
+      const tags = [];
+      r.asig.forEach(f => {
+        tags.push(`<span class="tag">Asignaciones · ${bgEsc(f.nombreTabla)}</span>`);
+        if(f.etapa) tags.push(`<span class="tag">${bgEsc(f.etapa)}</span>`);
+        if(f.plazo) tags.push(`<span class="tag">plazo ${bgEsc(f.plazo)}</span>`);
+        if(f.eval) tags.push(`<span class="tag ${f.eval === 'Positiva' ? 'pos' : 'neg'}">${bgEsc(f.eval)}</span>`);
+        if(f.lista) tags.push('<span class="tag ok">✔ lista</span>');
+      });
+      if(r.bit) tags.push(`<span class="tag">Bitácora · ${r.bit.tareas.length} tarea${r.bit.tareas.length === 1 ? '' : 's'}</span>`);
+      const ult = r.bit && r.bit.tareas.length ? r.bit.tareas[r.bit.tareas.length - 1] : null;
+      return `<div class="busq-item${i === BG.sel ? ' sel' : ''}" data-i="${i}" role="option">
+        <div class="busq-l1"><b>Exp. ${bgResaltar(r.exp || '—', qn)}</b>${r.nombre ? ' · ' + bgResaltar(r.nombre, qn) : ''}</div>
+        <div class="busq-l2">${r.comuna ? bgResaltar(r.comuna, qn) + (ult ? ' · ' : '') : ''}${ult ? 'última tarea: ' + bgEsc(ult.nombre) + (ult.fecha ? ' (' + bgEsc(ult.fecha.split('-').reverse().join('-')) + ')' : '') : ''}<br>${tags.join('')}</div>
+        <div class="busq-acc">
+          ${r.asig.length ? `<button type="button" data-ir="asig">📋 Ver en Asignaciones</button>` : ''}
+          <button type="button" data-ir="bit">📒 ${r.bit ? 'Ver en Bitácora' : 'Anotar en Bitácora'}</button>
+        </div>
+      </div>`;
+    }).join('');
+  bgMostrar(html);
+}
+function bgMostrar(html){
+  const caja = document.getElementById('busqResultados'), inp = document.getElementById('busqGlobal');
+  caja.innerHTML = html; caja.hidden = false;
+  const r = inp.getBoundingClientRect(), ancho = Math.min(440, window.innerWidth - 16);
+  caja.style.top = (r.bottom + 6) + 'px';
+  caja.style.left = Math.max(8, Math.min(r.right - ancho, window.innerWidth - ancho - 8)) + 'px';
+}
+function bgCerrar(){ const c = document.getElementById('busqResultados'); if(c){ c.hidden = true; c.innerHTML = ''; } BG.items = []; }
+function bgDestacar(el){
+  if(!el) return;
+  el.scrollIntoView({block: 'center', behavior: 'smooth'});
+  const celdas = el.cells ? Array.from(el.cells) : [el];
+  celdas.forEach(c => { try{ c.animate([{backgroundColor: '#ffe680'}, {backgroundColor: '#ffe680', offset: .6}, {backgroundColor: 'transparent'}], {duration: 2800}); }catch(e){} });
+  const prev = el.style.outline; el.style.outline = '3px solid #f5b400'; el.style.outlineOffset = '-2px';
+  setTimeout(() => { el.style.outline = prev; el.style.outlineOffset = ''; }, 2800);
+}
+function bgIrPestana(tab){ const b = document.querySelector('#mainTabs button[data-tab="' + tab + '"]'); if(b) b.click(); }
+async function bgAbrir(i, destino){
+  const r = BG.items[i]; if(!r) return;
+  destino = destino || (r.asig.length ? 'asig' : 'bit');
+  bgCerrar(); document.getElementById('busqGlobal').blur();
+  if(destino === 'asig' && r.asig.length){
+    bgIrPestana('asignaciones');
+    const fr = await bgFrameAsignaciones(), f = r.asig[0], d = fr && fr.contentDocument, w = fr && fr.contentWindow;
+    if(!d) return;
+    const cont = f.fila.closest('.tab-content');
+    const btn = cont && Array.from(d.querySelectorAll('.tab-btn')).find(b => (b.getAttribute('onclick') || '').indexOf("'" + cont.id + "'") >= 0);
+    if(btn && !btn.classList.contains('active')) btn.click();
+    if(f.fila.style.display === 'none' && w.filtrarPlazo) w.filtrarPlazo('');   // estaba oculta por el filtro de plazo
+    setTimeout(() => bgDestacar(f.fila), 120);
+    flashStatus('Exp. ' + r.exp + ' en Asignaciones · ' + f.nombreTabla);
+  } else {
+    bgIrPestana('bitacora');
+    const exp = q('bitExp'); if(exp){ exp.value = r.exp; try{ bitacoraExpMostrar(r.exp); }catch(e){} }
+    setTimeout(() => {
+      const grupo = Array.from(document.querySelectorAll('#bitacoraTablas .bit-exp')).find(g => {
+        const h = g.querySelector('.bit-exp-head'); return h && new RegExp('Expediente\\s+' + String(r.exp).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!\\d)').test(h.textContent);
+      });
+      if(grupo){ grupo.classList.add('busq-flash'); bgDestacar(grupo); setTimeout(() => grupo.classList.remove('busq-flash'), 2800); }
+      else { const t = q('bitNombre'); if(exp) exp.scrollIntoView({block: 'center', behavior: 'smooth'}); if(t) t.focus(); }
+    }, 150);
+    flashStatus(r.bit ? 'Exp. ' + r.exp + ' en la Bitácora' : 'Exp. ' + r.exp + ' listo para anotar una tarea en la Bitácora');
+  }
+}
+(function(){
+  const inp = document.getElementById('busqGlobal'), caja = document.getElementById('busqResultados');
+  if(!inp || !caja) return;
+  inp.addEventListener('input', () => { clearTimeout(BG.t); BG.t = setTimeout(() => bgBuscar(inp.value), 140); });
+  inp.addEventListener('focus', () => { if(inp.value.trim()) bgBuscar(inp.value); });
+  inp.addEventListener('keydown', e => {
+    if(e.key === 'Escape'){ bgCerrar(); inp.blur(); return; }
+    if(!BG.items.length) return;
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+      e.preventDefault();
+      BG.sel = (BG.sel + (e.key === 'ArrowDown' ? 1 : -1) + BG.items.length) % BG.items.length;
+      caja.querySelectorAll('.busq-item').forEach(x => x.classList.toggle('sel', +x.dataset.i === BG.sel));
+      const s = caja.querySelector('.busq-item.sel'); if(s) s.scrollIntoView({block: 'nearest'});
+    }
+    if(e.key === 'Enter'){ e.preventDefault(); bgAbrir(BG.sel); }
+  });
+  caja.addEventListener('mousedown', e => e.preventDefault());   // no se pierde el foco al hacer clic
+  caja.addEventListener('click', e => {
+    const it = e.target.closest('.busq-item'); if(!it) return;
+    const b = e.target.closest('button[data-ir]');
+    bgAbrir(+it.dataset.i, b ? b.dataset.ir : '');
+  });
+  document.addEventListener('mousedown', e => { if(!caja.hidden && !caja.contains(e.target) && e.target !== inp) bgCerrar(); });
+  window.addEventListener('resize', () => { if(!caja.hidden) bgCerrar(); });
+  document.addEventListener('keydown', e => { if((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')){ e.preventDefault(); inp.focus(); inp.select(); } });
+})();
+</script>
 
 <!-- ================= PERFIL (Postulante / Abogado/a) ================= -->
 <style>
