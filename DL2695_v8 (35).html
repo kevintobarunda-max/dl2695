@@ -476,6 +476,7 @@
   .c-fila{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
   .c-fila3{grid-template-columns:1.3fr 1fr 1fr;}
   .c-fila4{grid-template-columns:1fr 1fr 1fr 1.6fr;}
+  .c-insc-tit{font-weight:700;font-size:12.5px;margin:10px 0 4px;color:var(--azul,#1f3a5f);display:flex;justify-content:space-between;align-items:center;}
   @media (max-width:900px){ .c-fila,.c-fila3,.c-fila4{grid-template-columns:1fr 1fr;} }
   .c-pre{display:flex;align-items:stretch;}
   .c-pre span{display:flex;align-items:center;padding:0 9px;border:1px solid #d7dbe2;border-right:none;border-radius:8px 0 0 8px;background:#f1f3f7;font-size:13px;color:var(--tinta-suave);font-weight:600;}
@@ -2287,12 +2288,17 @@ window.addEventListener('load', () => {
 <fieldset class="c-card" id="cInscripcionSelector"><legend><span class="c-num">4</span>Inscripción conservatoria</legend>
   <select id="cTieneInscripcion" onchange="generar()"><option value="con">Con inscripción anterior · se ordena su cancelación</option><option value="sin">Sin inscripción conservatoria · primera inscripción</option></select>
   <div id="cInscripcionAnteriorCampos">
+    <div class="field" style="margin-top:8px"><label for="cNumInsc">Inscripciones a cancelar</label>
+      <select id="cNumInsc" data-temporal onchange="cambiarNumInscC(this.value)"><option value="1">1 inscripción</option><option value="2">2 inscripciones</option><option value="3">3 inscripciones</option><option value="4">4 inscripciones</option><option value="5">5 inscripciones</option></select>
+      <input type="hidden" id="cInscExtraDatos"></div>
+    <div class="c-insc-tit" id="cInscTit1" style="display:none">Inscripción 1</div>
     <div class="c-fila c-fila4">
       <div class="field"><label for="cFojas">Fojas</label><input type="text" id="cFojas" autocomplete="off"></div>
       <div class="field"><label for="cNumeroInsc">N°</label><input type="text" id="cNumeroInsc" autocomplete="off"></div>
       <div class="field"><label for="cAnioInsc">Año</label><select id="cAnioInsc" data-anios onchange="generar()"><option value="">Año…</option><option value="2.027">2.027</option><option value="2.026">2.026</option><option value="2.025">2.025</option><option value="2.024">2.024</option><option value="2.023">2.023</option><option value="2.022">2.022</option><option value="2.021">2.021</option><option value="2.020">2.020</option><option value="2.019">2.019</option><option value="2.018">2.018</option><option value="2.017">2.017</option><option value="2.016">2.016</option><option value="2.015">2.015</option><option value="2.014">2.014</option><option value="2.013">2.013</option><option value="2.012">2.012</option><option value="2.011">2.011</option><option value="2.010">2.010</option><option value="2.009">2.009</option><option value="2.008">2.008</option><option value="2.007">2.007</option><option value="2.006">2.006</option><option value="2.005">2.005</option><option value="2.004">2.004</option><option value="2.003">2.003</option><option value="2.002">2.002</option><option value="2.001">2.001</option><option value="2.000">2.000</option><option value="1.999">1.999</option><option value="1.998">1.998</option><option value="1.997">1.997</option><option value="1.996">1.996</option><option value="1.995">1.995</option><option value="1.994">1.994</option><option value="1.993">1.993</option><option value="1.992">1.992</option><option value="1.991">1.991</option><option value="1.990">1.990</option><option value="1.989">1.989</option><option value="1.988">1.988</option><option value="1.987">1.987</option><option value="1.986">1.986</option><option value="1.985">1.985</option><option value="1.984">1.984</option><option value="1.983">1.983</option><option value="1.982">1.982</option><option value="1.981">1.981</option><option value="1.980">1.980</option><option value="1.979">1.979</option><option value="1.978">1.978</option><option value="1.977">1.977</option><option value="1.976">1.976</option><option value="1.975">1.975</option><option value="1.974">1.974</option><option value="1.973">1.973</option><option value="1.972">1.972</option><option value="1.971">1.971</option><option value="1.970">1.970</option><option value="1.969">1.969</option><option value="1.968">1.968</option><option value="1.967">1.967</option><option value="1.966">1.966</option><option value="1.965">1.965</option><option value="1.964">1.964</option><option value="1.963">1.963</option><option value="1.962">1.962</option><option value="1.961">1.961</option><option value="1.960">1.960</option><option value="1.959">1.959</option><option value="1.958">1.958</option><option value="1.957">1.957</option><option value="1.956">1.956</option><option value="1.955">1.955</option><option value="1.954">1.954</option><option value="1.953">1.953</option><option value="1.952">1.952</option><option value="1.951">1.951</option><option value="1.950">1.950</option><option value="1.949">1.949</option><option value="1.948">1.948</option><option value="1.947">1.947</option><option value="1.946">1.946</option><option value="1.945">1.945</option><option value="1.944">1.944</option><option value="1.943">1.943</option><option value="1.942">1.942</option><option value="1.941">1.941</option><option value="1.940">1.940</option><option value="1.939">1.939</option><option value="1.938">1.938</option><option value="1.937">1.937</option><option value="1.936">1.936</option><option value="1.935">1.935</option><option value="1.934">1.934</option><option value="1.933">1.933</option><option value="1.932">1.932</option><option value="1.931">1.931</option><option value="1.930">1.930</option><option value="1.929">1.929</option><option value="1.928">1.928</option><option value="1.927">1.927</option><option value="1.926">1.926</option><option value="1.925">1.925</option><option value="1.924">1.924</option><option value="1.923">1.923</option><option value="1.922">1.922</option><option value="1.921">1.921</option><option value="1.920">1.920</option><option value="1.919">1.919</option><option value="1.918">1.918</option><option value="1.917">1.917</option><option value="1.916">1.916</option><option value="1.915">1.915</option><option value="1.914">1.914</option><option value="1.913">1.913</option><option value="1.912">1.912</option><option value="1.911">1.911</option><option value="1.910">1.910</option><option value="1.909">1.909</option><option value="1.908">1.908</option><option value="1.907">1.907</option><option value="1.906">1.906</option><option value="1.905">1.905</option><option value="1.904">1.904</option><option value="1.903">1.903</option><option value="1.902">1.902</option><option value="1.901">1.901</option><option value="1.900">1.900</option><option value="1.899">1.899</option><option value="1.898">1.898</option><option value="1.897">1.897</option><option value="1.896">1.896</option><option value="1.895">1.895</option><option value="1.894">1.894</option><option value="1.893">1.893</option><option value="1.892">1.892</option><option value="1.891">1.891</option><option value="1.890">1.890</option><option value="1.889">1.889</option><option value="1.888">1.888</option><option value="1.887">1.887</option><option value="1.886">1.886</option><option value="1.885">1.885</option><option value="1.884">1.884</option><option value="1.883">1.883</option><option value="1.882">1.882</option><option value="1.881">1.881</option><option value="1.880">1.880</option><option value="1.879">1.879</option><option value="1.878">1.878</option><option value="1.877">1.877</option><option value="1.876">1.876</option><option value="1.875">1.875</option><option value="1.874">1.874</option><option value="1.873">1.873</option><option value="1.872">1.872</option><option value="1.871">1.871</option><option value="1.870">1.870</option><option value="1.869">1.869</option><option value="1.868">1.868</option><option value="1.867">1.867</option><option value="1.866">1.866</option><option value="1.865">1.865</option><option value="1.864">1.864</option><option value="1.863">1.863</option><option value="1.862">1.862</option><option value="1.861">1.861</option><option value="1.860">1.860</option><option value="1.859">1.859</option><option value="1.858">1.858</option><option value="1.857">1.857</option><option value="1.856">1.856</option><option value="1.855">1.855</option><option value="1.854">1.854</option><option value="1.853">1.853</option><option value="1.852">1.852</option><option value="1.851">1.851</option><option value="1.850">1.850</option></select></div>
       <div class="field"><label for="cCbrAnteriorMenu">Conservador</label><select id="cCbrAnteriorMenu" data-temporal onchange="elegirTerrenoC(this)"></select><input type="text" aria-label="Otro valor" style="display:none" id="cCbrAnterior" oninput="generar()" autocomplete="off"></div>
     </div>
+    <div id="cInscExtraC"></div>
     <p class="c-nota">En blanco se usan las inscripciones del panel izquierdo (con varias: «… y …, ambas del Registro…»).</p>
     <div id="cAvisosCbr"></div>
     <div class="field" id="cCuerpoCiertoCampo"><label for="cCuerpoCierto">Cuerpo cierto del inmueble a cancelar <span class="c-ayuda">· obligatorio para Curicó, Talca y San Javier (pauta C)</span></label><input type="text" id="cCuerpoCierto" oninput="generar()" autocomplete="off" placeholder="el Lote N° 6 de la Parcela Santa Regina, de 1.927,04 m²"></div>
@@ -13986,12 +13992,48 @@ function cambioJurisdiccionC(d){
   if(!distinto && val('cJurisdiccion') !== 'si') return '';
   return `Ordénese al Conservador de Bienes Raíces de ${blank(nuevo, '____________')}, dar estricto cumplimiento a los Artículos 54°, 88° y 89° del Reglamento del Registro Conservatorio de Bienes Raíces. Una vez efectuada la inscripción, se ruega oficiar al Conservador de Bienes Raíces de ${blank(distinto || val('cJurisdiccion') === 'si' ? anterior : '', '____________')}, con el objeto de que este último efectúe las cancelaciones que en derecho corresponda, debiendo enviar copia de la respectiva inscripción.`;
 }
+/* C · varias inscripciones a cancelar: la primera son los campos de siempre (cFojas…);
+   las demás se guardan en un campo oculto como lista (se conservan con el expediente). */
+function cInscExtra(){ try{ const a = JSON.parse(val('cInscExtraDatos') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function guardarCInscExtra(a){ const h = q('cInscExtraDatos'); if(h) h.value = JSON.stringify(a); }
+function cambiarNumInscC(n){
+  n = Math.max(1, Math.min(5, parseInt(n, 10) || 1));
+  const a = cInscExtra().slice(0, n - 1);
+  while(a.length < n - 1) a.push({fojas: '', num: '', anio: '', cbr: ''});
+  guardarCInscExtra(a); renderCInscExtra(true); generar(); try{ guardarTodo(); }catch(e){}
+}
+function editarCInscExtra(i, k, v){ const a = cInscExtra(); if(!a[i]) return; a[i][k] = v; guardarCInscExtra(a); generar(); }
+function quitarCInscExtra(i){ const a = cInscExtra(); a.splice(i, 1); guardarCInscExtra(a); renderCInscExtra(true); generar(); }
+function renderCInscExtra(forzar){
+  const cont = q('cInscExtraC'); if(!cont) return;
+  const a = cInscExtra();
+  const sel = q('cNumInsc'); if(sel) sel.value = String(a.length + 1);
+  const t1 = q('cInscTit1'); if(t1) t1.style.display = a.length ? '' : 'none';
+  if(!forzar && cont.children.length === a.length) return;   // no se redibuja mientras escribes
+  const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  cont.innerHTML = a.map((x, i) => `<div class="c-insc-extra">
+      <div class="c-insc-tit">Inscripción ${i + 2} <button type="button" class="btn btn-outline btn-sm" title="Quitar esta inscripción" onclick="quitarCInscExtra(${i})">✕</button></div>
+      <div class="c-fila c-fila4">
+        <div class="field"><label>Fojas</label><input type="text" data-temporal autocomplete="off" value="${esc(x.fojas)}" oninput="editarCInscExtra(${i},'fojas',this.value)"></div>
+        <div class="field"><label>N°</label><input type="text" data-temporal autocomplete="off" value="${esc(x.num)}" oninput="editarCInscExtra(${i},'num',this.value)"></div>
+        <div class="field"><label>Año</label><select data-temporal onchange="editarCInscExtra(${i},'anio',this.value)">${opcionesAnio(x.anio)}</select></div>
+        <div class="field"><label>Conservador</label><input type="text" data-temporal autocomplete="off" value="${esc(x.cbr)}" placeholder="el mismo de la inscripción 1" oninput="editarCInscExtra(${i},'cbr',this.value)"></div>
+      </div></div>`).join('');
+}
+/* Inscripciones escritas en C (la 1 y las agregadas). Vacía → se usan las del panel izquierdo. */
+function inscripcionesPropiasC(){
+  const cbr1 = val('cCbrAnterior') || (inscripcionesDominio()[0] || {}).cbr || val('cbr');
+  const lista = [];
+  if(['cFojas', 'cNumeroInsc', 'cAnioInsc'].some(id => String(val(id) || '').trim()))
+    lista.push({fojas: val('cFojas'), vta: false, num: val('cNumeroInsc'), anio: val('cAnioInsc'), cbr: cbr1});
+  cInscExtra().forEach(x => { if([x.fojas, x.num, x.anio].some(t => String(t || '').trim())) lista.push({fojas: x.fojas, vta: false, num: x.num, anio: x.anio, cbr: String(x.cbr || '').trim() || cbr1}); });
+  return lista;
+}
 function cancelacionC(){
-  const propias = ['cFojas', 'cNumeroInsc', 'cAnioInsc'].some(id => String(val(id) || '').trim());
-  const varias = !propias && inscripcionesDominio().length > 1;
-  let formula = propias
-    ? `Fojas ${blank(val('cFojas'))}, N° ${blank(val('cNumeroInsc'))} del año ${blank(val('cAnioInsc'))} del Registro de Propiedad del Conservador de Bienes Raíces de ${blank(val('cCbrAnterior') || val('cbr'))}`
-    : inscripcionFormula('N°');
+  const listaC = inscripcionesPropiasC();
+  const propias = listaC.length > 0;
+  const varias = propias ? listaC.length > 1 : inscripcionesDominio().length > 1;
+  let formula = propias ? inscripcionFormulaDe(listaC, 'N°') : inscripcionFormula('N°');
   /* Si en C se eligió otro Conservador para la inscripción anterior, ése es el que se cita. */
   if(!propias && val('cCbrAnterior')){
     const base = (inscripcionesDominio()[0] || {}).cbr || val('cbr');
@@ -14008,8 +14050,8 @@ function cancelacionC(){
   if(tipo === 'mixta'){
     const lista = inscripcionesDominio();
     const f = x => `Fojas ${fojasTxt(x.fojas, x.vta)}, N° ${blank(x.num, '____')} del año ${blank(x.anio, '____')}`;
-    const total = propias ? {fojas: val('cFojas'), num: val('cNumeroInsc'), anio: val('cAnioInsc'), cbr: val('cCbrAnterior') || val('cbr')} : {...lista[0], cbr: val('cCbrAnterior') || lista[0].cbr};
-    const parcial = propias ? lista[0] : (lista[1] || {});
+    const total = propias ? listaC[0] : {...lista[0], cbr: val('cCbrAnterior') || lista[0].cbr};
+    const parcial = propias ? (listaC[1] || lista[0]) : (lista[1] || {});
     const cbrT = blank(total.cbr || val('cbr'), '____________'), cbrP = parcial.cbr || val('cbr');
     const regP = !cbrP || normTxt(cbrP) === normTxt(cbrT) ? 'del Registro de Propiedad del mismo Conservador' : `del Registro de Propiedad del Conservador de Bienes Raíces de ${cbrP}`;
     return `3.- Transcurrido el plazo de dos años, cancélese totalmente, por el solo ministerio de la ley, la inscripción anterior relativa al mismo inmueble, en lo pertinente, especialmente la de ${f(total)}, del Registro de Propiedad del Conservador de Bienes Raíces de ${cbrT}, subinscribiéndose al margen de ella la presente Resolución e Inscripción. A su vez, cancélese parcialmente conforme a la cabida que se pretende regularizar y a los derechos adquiridos por ${solicitanteMin()}, la inscripción de ${f(parcial)} ${regP}.`;
@@ -14163,6 +14205,7 @@ function actualizarModelosCRepo(){
   marcarSentidoC();
   ['cDatosPositivos','cMinutaPositiva','cVistoPositivo','cInscripcionSelector'].forEach(id=>q(id).style.display = positiva ? '' : 'none');
   q('cInscripcionAnteriorCampos').style.display = positiva && !cSinInscripcion() ? '' : 'none';
+  try{ renderCInscExtra(); }catch(e){}
   if(q('cAlcanceManual') && String(val('cAlcanceCancelacion') || '').trim()) q('cAlcanceManual').open = true;
   q('cBloqueNegativo').style.display = positiva ? 'none' : '';
   try{ avisosInscripcionC(); }catch(e){}
@@ -14815,11 +14858,12 @@ function inscripcionesDominio(){
 /* «Fojas 12 vuelta, N° 34 del año 1990 del Registro de Propiedad del Conservador de
    Bienes Raíces de Talca». Con varias del mismo Conservador: «Fojas …, N° … del año …
    y Fojas …, N° … del año …, ambas del Registro de Propiedad del Conservador …». */
-function inscripcionFormula(nSimbolo){
+function inscripcionFormula(nSimbolo){ return inscripcionFormulaDe(inscripcionesDominio(), nSimbolo); }
+function inscripcionFormulaDe(listaInsc, nSimbolo){
   const N = nSimbolo || 'N°';
   const una = x => `Fojas ${fojasTxt(x.fojas, x.vta)}, ${N} ${blank(x.num, '____')} del año ${blank(x.anio, '____')}`;
   const grupos = [];
-  inscripcionesDominio().forEach(x => {
+  listaInsc.forEach(x => {
     const c = blank(x.cbr, '____________');
     const gr = grupos.find(g => g.cbr === c);
     if(gr) gr.items.push(x); else grupos.push({cbr: c, items: [x]});
@@ -20458,7 +20502,7 @@ function nuevoExpediente(){
     q('btnFiscalSi').classList.toggle('active', false);
     q('btnFiscalNo').classList.toggle('active', true);
     aplicarResultadoUI(); sincronizarSentidoConInforme(); aplicarSentidoBUI(); aplicarSentidoRepUI(); aplicarModoFirmaUnidad();
-    renderSolicitantes(); renderPresuntos(); renderJqFilas(); renderInscripcionesExtra(); renderRolesExtra();
+    renderSolicitantes(); renderPresuntos(); renderJqFilas(); renderInscripcionesExtra(); renderRolesExtra(); { const h = q('cInscExtraDatos'); if(h) h.value = ''; try{ renderCInscExtra(true); }catch(e){} }
     document.querySelectorAll('[data-raw]').forEach(t => { t.value = ''; });
     actualizarEquivalenciaSup();
     sincronizarCbrSelect('cbrSelect', 'cbr'); sincronizarNotarioSelect(); aplicarObjetoUI();
