@@ -13769,8 +13769,8 @@ function capitalizarInicial(t){ t = String(t || '').trim(); return t ? t.charAt(
    menor a 5.000 m², rural y la posesión proviene de cesiones de derechos, compra de
    cuotas, compraventas de derechos u otras similares o de simple posesión material;
    no se oficia si proviene de herencia o herencia remota (Memorándum N°1-2024).
-   En Linares, Sagrada Familia, Longaví y Maule el oficio va en Word; en las demás
-   comunas, por Doc Digital (cuando no existió principio de coordinación). */
+   En Linares, Sagrada Familia, Longaví y Maule el oficio a la DOM va por SISTRED;
+   en las demás comunas, por Doc Digital (cuando no existió principio de coordinación). */
 const DOM_EN_WORD = ['linares', 'sagrada familia', 'longavi', 'maule'];
 /* ---------- ¿Corresponde oficiar? (etapas A y B) ----------
    Se calcula con los datos ingresados, según el Memorándum N°1-2024: se oficia a la
@@ -13799,7 +13799,7 @@ function evaluarOficios(){
   else if(similar){ ver = 'si'; motivo = 'Corresponde oficiar a la DOM' + (val('comuna') ? ' de ' + val('comuna') : '') + ': menor a 5.000 m², rural y ' + MODOS_OFICIO_DOM[modo] + '.'; }
   else { ver = 'revisar'; motivo = 'Revisa si «' + (modoTxt || modo) + '» es similar a una cesión o compra de derechos: si lo es, se oficia a la DOM.'; }
   const extra = [];
-  if(ver === 'si' && val('comuna')) extra.push(DOM_EN_WORD.includes(normTxt(val('comuna'))) ? 'La DOM de ' + val('comuna') + ' recibe el oficio en Word.' : 'Se envía por Doc Digital.');
+  if(ver === 'si' && val('comuna')) extra.push(DOM_EN_WORD.includes(normTxt(val('comuna'))) ? 'Oficio a la DOM de ' + val('comuna') + ': se envía por SISTRED.' : 'Oficio a la DOM de ' + val('comuna') + ': se envía por Doc Digital.');
   if(modo === 'comite' || val('modoComite')) extra.push('Comité / loteo' + (val('modoComite') ? ' «' + val('modoComite') + '»' : '') + ': en la respuesta de la DOM revisa si es un loteo regular (aprobado) o irregular.');
   try{
     const camp = [];
@@ -13833,7 +13833,7 @@ function criterioOficioDom(){
   const m2 = superficieEnM2() || 0, rural = val('tipoBien') !== 'Urbano', modo = val('modoAdq');
   const herencia = /^herencia/.test(modo);
   const similares = ['comite', 'compraventaCuota', 'cesion', 'simple', 'privado', 'compraventa', 'promesa'].includes(modo);
-  const via = val('comuna') ? (DOM_EN_WORD.includes(normTxt(val('comuna'))) ? ' · DOM de ' + val('comuna') + ': en Word' : ' · por Doc Digital') : '';
+  const via = val('comuna') ? (DOM_EN_WORD.includes(normTxt(val('comuna'))) ? ' · DOM de ' + val('comuna') + ': por SISTRED' : ' · DOM de ' + val('comuna') + ': por Doc Digital') : '';
   if(!m2) return {corresponde: null, texto: 'Falta la superficie para saber si corresponde oficiar'};
   if(m2 >= 5000) return {corresponde: false, texto: 'No se oficia: superficie de 5.000 m² o más'};
   if(!rural) return {corresponde: false, texto: 'No se oficia: inmueble urbano'};
@@ -16174,7 +16174,7 @@ const RECORDATORIOS = {
   'Oficios': ['Se debe acompañar el CIP, el avalúo y la escritura, si tiene.',
     'Una vez firmado por todos se entregan 3 copias a don Hernán (aplica también para documento digital).',
     'Sólo se oficia si (excluyentes): 1. es menor a 5.000 m²; 2. es rural; 3. la posesión proviene de cesiones de derechos, compra de cuotas de dominio, compraventas de derechos u otras similares o de simple posesión material. No se oficia si proviene de herencia o herencia remota (Memorándum N°1-2024 Seremi Maule).',
-    'Si no existió principio de coordinación se oficia por Doc Digital, salvo las DOM de Linares, Sagrada Familia, Longaví y Maule, que van en Word.',
+    'Si no existió principio de coordinación se oficia por Doc Digital, salvo las DOM de Linares, Sagrada Familia, Longaví y Maule, que van por SISTRED.',
     'SERVIU es el Servicio de Vivienda y MINVU es la SEREMI de Vivienda.',
     'Se pueden incluir comunas distintas en SERVIU y MINVU; en DOM debe ser la misma comuna.',
     'El oficio por Doc Digital no lleva la firma del Seremi.']
