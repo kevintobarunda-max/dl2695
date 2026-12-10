@@ -17039,6 +17039,22 @@ function partesCopiables(partes, lista){
     if(/^resolucion/.test(tab)) out = partesSistema(gen, lista, 'resolucion');
     else if(/^notificacion/.test(tab)) out = partesSistema(gen, lista, 'notificacion');
   }catch(e){ console.error(e); out = gen; }
+  /* Fuera de las resoluciones, «Cuerpo» lleva también el lugar y fecha («Región del Maule, …»)
+     y el «Saluda atentamente…», en el orden en que van en el documento. Sus botones propios se mantienen. */
+  if(!/^resolucion/.test(tab)) try{
+    const cu = out.find(c => c.label === 'Cuerpo' && !c.sub);
+    const extras = ['Lugar y fecha', 'Saludo'].map(l => gen.find(c => c.label === l)).filter(c => c && c.texto && (c.ids || []).length);
+    if(cu && extras.length){
+      const pos = id => lista.findIndex(b => b.id === id);
+      const piezas = (cu.ids || []).map(id => { const bl = lista.find(b => b.id === id); return bl ? {pos: pos(id), texto: String(bl.texto).trim()} : null; }).filter(x => x && x.texto);
+      extras.forEach(c => { if(!c.ids.some(id => (cu.ids || []).includes(id))) piezas.push({pos: Math.min(...c.ids.map(pos)) + (c.label === 'Saludo' ? 0.5 : -0.5), texto: c.texto.trim()}); });
+      piezas.sort((x, y) => x.pos - y.pos);
+      cu.texto = piezas.map(x => x.texto).join('\n\n');
+      cu.ids = [...new Set([...(cu.ids || []), ...extras.flatMap(c => c.ids)])];
+      const lin = extras.flatMap(c => c.lineas || []);
+      if(lin.length) cu.lineas = lin;
+    }
+  }catch(e){ console.error(e); }
   out.forEach(c => { c.k = (c.sub ? c.sub + ' · ' : '') + c.label; });
   return out;
 }
