@@ -16530,25 +16530,79 @@ function grupoCopiable(id){
   return 'Cuerpo';
 }
 
-/* Partes copiables del documento actual, según lo que realmente contiene. */
+/* Partes copiables del documento actual, según lo que realmente contiene.
+   Se copia SOLO el contenido, sin el rótulo que ya trae la plantilla
+   («MAT.:», «DE:», «A:», «Exp.Nº:», «ORD. Nº:», «ANT.:», «DISTRIBUCIÓN:»…), y siempre
+   lo que está escrito ahora en el documento, con tus ediciones a mano. */
+const ROTULOS_COPIA = [
+  ['materia', null,             /^\s*(?:MAT(?:ERIA)?|REF(?:ERENCIA)?)\b\.?\s*:\s*/i],
+  ['fecha',   null,             /^\s*Fecha\s*:\s*/i],
+  ['exp',     'Exp. N°',        /^\s*Exp(?:ediente)?\b\.?\s*(?:N\s*[º°o]\.?)?\s*:?\s*/i],
+  ['ord',     'ORD. N°',        /^\s*ORD(?:INARIO)?\b\.?\s*(?:N\s*[º°o]\.?)?\s*:?\s*/i],
+  ['ant',     'ANT.',           /^\s*ANT(?:ECEDENTES?)?\b\.?\s*:\s*/i],
+  ['res',     'Res. Exenta N°', /^\s*RES(?:OLUCI[OÓ]N)?\.?\s*EXENTA\s*(?:N\s*[º°o]\.?)?\s*:?\s*/i]
+];
+function sinRotulo(texto, re){ return String(texto || '').replace(re, '').trim(); }
 function partesCopiables(partes, lista){
   const out = [];
-  const add = (label, texto, ids)=>{ texto = String(texto || '').trim(); if(texto) out.push({label, texto, ids: ids || []}); };
-  const buscar = id => { const b = lista.find(x => x.id === id); return b ? b.texto : ''; };
+  const add = (label, texto, ids, lineas)=>{ texto = String(texto || '').trim(); if(texto) out.push({label, texto, ids: ids || [], lineas: lineas || null}); };
+  const bloque = id => lista.find(x => x.id === id);
+  const buscar = id => { const b = bloque(id); return b ? b.texto : ''; };
   const idsDe = ids => lista.filter(b => ids.indexOf(b.id) !== -1).map(b => b.id);
-  add('Nombre / Materia', buscar('materia') || buscar('titulo') || partes.materia, idsDe(['materia', 'titulo']));
-  add('Fecha', partes.fecha, idsDe(['fecha']));
-  add('Emisor (DE)', buscar('de') || partes.de, idsDe(['de']));
-  const idsRec = lista.filter(b => /^a-\d+$/.test(b.id)).map(b => b.id);
-  add('Receptor (A)', lista.filter(b => /^a-\d+$/.test(b.id)).map(b => b.texto).join('\n\n') || partes.a, idsRec);
+
+  /* Grupo de cada bloque. Un párrafo agregado a mano (o un párrafo que partiste en
+     dos) va con la sección del párrafo anterior: así se copia junto a su parte. */
+  const grupoDe = {}; let previo = null;
+  lista.forEach(b => {
+    let g = (b.extra || /^libre-/.test(b.id)) ? (previo || 'Cuerpo') : grupoCopiable(b.id);
+    grupoDe[b.id] = g;
+    if(g) previo = g;
+    else if(/^(materia|titulo|subtitulo|fecha)$/.test(b.id)) previo = null;
+  });
+
+  /* Encabezado: cada línea por separado y sin su rótulo. La materia y la fecha que
+     vienen dentro del encabezado (notificaciones) alimentan sus propios botones. */
+  const enc = [], matEnc = [], fechaEnc = [];
+  lista.forEach(b => {
+    if(grupoDe[b.id] !== 'Encabezado') return;
+    String(b.texto).split('\n').forEach(linea => {
+      if(!linea.trim()) return;
+      const r = ROTULOS_COPIA.find(x => x[2].test(linea));
+      const marca = {id: b.id, linea};
+      if(r && r[0] === 'materia'){ matEnc.push({t: sinRotulo(linea, r[2]), marca}); return; }
+      if(r && r[0] === 'fecha'){ fechaEnc.push({t: sinRotulo(linea, r[2]), marca}); return; }
+      const label = r ? r[1] : 'Lugar y fecha';
+      const previo = enc.find(x => x.label === label);
+      if(previo){ previo.texto += '\n' + (r ? sinRotulo(linea, r[2]) : linea.trim()); previo.lineas.push(marca); }
+      else enc.push({label, texto: r ? sinRotulo(linea, r[2]) : linea.trim(), lineas: [marca]});
+    });
+  });
+
+  const reMat = ROTULOS_COPIA[0][2];
+  if(bloque('materia') || bloque('titulo')) add('Nombre / Materia', sinRotulo(buscar('materia') || buscar('titulo'), reMat), idsDe(['materia', 'titulo']));
+  else if(matEnc.length) add('Nombre / Materia', matEnc.map(x => x.t).join('\n'), matEnc.map(x => x.marca.id), matEnc.map(x => x.marca));
+  else add('Nombre / Materia', sinRotulo(partes.materia, reMat));
+  if(bloque('fecha')) add('Fecha', sinRotulo(buscar('fecha'), /^\s*Fecha\s*:\s*/i), ['fecha']);
+  else if(fechaEnc.length) add('Fecha', fechaEnc[0].t, [fechaEnc[0].marca.id], [fechaEnc[0].marca]);
+  else add('Fecha', partes.fecha);
+  add('Emisor (DE)', sinRotulo(buscar('de') || partes.de, /^\s*DE\s*:\s*/i), idsDe(['de']));
+  const recs = lista.filter(b => /^a-\d+$/.test(b.id));
+  add('Receptor (A)', recs.length ? recs.map(b => sinRotulo(b.texto, /^\s*A\s*:\s*/i)).join('\n\n') : sinRotulo(partes.a, /^\s*A\s*:\s*/i), recs.map(b => b.id));
+
   const grupos = {}, orden = [], gIds = {};
   lista.forEach(b=>{
+    const g = grupoDe[b.id]; if(!g) return;
+    if(g === 'Encabezado'){ if(orden.indexOf(g) < 0) orden.push(g); return; }
     if(/^(vistos|cons|resuelvo|obs)-titulo$/.test(b.id)) return;   // los títulos no se copian con su parte
-    const g = grupoCopiable(b.id); if(!g) return;
     if(!grupos[g]){ grupos[g] = []; gIds[g] = []; orden.push(g); }
-    grupos[g].push(b.texto); gIds[g].push(b.id);
+    let t = b.texto;
+    if(b.id === 'distribucion') t = t.replace(/^\s*DISTRIBUCI[OÓ]N\s*:?[ \t]*\n?/i, '');
+    grupos[g].push(t); gIds[g].push(b.id);
   });
-  orden.forEach(g => add(g, grupos[g].join('\n\n'), gIds[g]));
+  orden.forEach(g => {
+    if(g === 'Encabezado') enc.forEach(x => add(x.label, x.texto, [...new Set(x.lineas.map(m => m.id))], x.lineas));
+    else add(g, grupos[g].join('\n\n'), gIds[g]);
+  });
   return out;
 }
 
@@ -16569,21 +16623,33 @@ function limpiarResaltado(){
   const m = q('previewMirror'); if(m) m.innerHTML = '';
   document.querySelectorAll('#copiarPartes .btn.activo').forEach(b => b.classList.remove('activo'));
 }
-function resaltarBloques(ids){
+function resaltarBloques(ids, lineas){
   const ta = q('preview'), mir = q('previewMirror');
   if(!ta || !mir) return 0;
   const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const v = ta.value, base = state.lastRender[activeMainTab()] || [];
+  const norm = t => String(t).replace(/\s+/g, ' ').trim().toLowerCase();
+  /* Párrafos del texto tal como está escrito, para ubicar los bloques aunque difieran
+     en espacios o mayúsculas de lo que se generó. */
+  const parrafos = []; { const re = /[^\n]+(?:\n(?!\s*\n)[^\n]*)*/g; let m; while((m = re.exec(v))) parrafos.push({ini: m.index, fin: m.index + m[0].length, n: norm(m[0])}); }
   const rangos = []; let cursor = 0;
   base.forEach(b=>{
     if(!b.texto) return;
-    const ini = v.indexOf(b.texto, cursor);
-    if(ini < 0) return;
-    cursor = ini + b.texto.length;
-    if(ids.indexOf(b.id) !== -1) rangos.push([ini, cursor]);
+    let ini = v.indexOf(b.texto, cursor), fin = ini + b.texto.length;
+    if(ini < 0){
+      const nb = norm(b.texto), p = parrafos.find(x => x.ini >= cursor && (x.n === nb || (nb.length > 25 && x.n.indexOf(nb.slice(0, 25)) === 0)));
+      if(!p) return;
+      ini = p.ini; fin = p.fin;
+    }
+    cursor = fin;
+    if(ids.indexOf(b.id) === -1) return;
+    const propias = (lineas || []).filter(x => x.id === b.id);
+    if(!propias.length){ rangos.push([ini, fin]); return; }
+    propias.forEach(x => { const k = v.indexOf(x.linea, ini); if(k >= 0 && k < fin) rangos.push([k, k + x.linea.length]); });
   });
+  rangos.sort((a, z) => a[0] - z[0]);
   let html = '', ult = 0;
-  rangos.forEach(([a, z])=>{ html += esc(v.slice(ult, a)) + '<mark>' + esc(v.slice(a, z)) + '</mark>'; ult = z; });
+  rangos.forEach(([a, z])=>{ if(a < ult) return; html += esc(v.slice(ult, a)) + '<mark>' + esc(v.slice(a, z)) + '</mark>'; ult = z; });
   mir.innerHTML = html + esc(v.slice(ult)) + '\n';
   const mk = mir.querySelector('mark');
   if(mk){
@@ -16595,11 +16661,14 @@ function resaltarBloques(ids){
 }
 
 function copiarParte(i){
-  const c = (window._partesCopia || [])[i];
+  /* Se rearma con lo que está escrito AHORA (incluidas las ediciones a mano recién hechas). */
+  const etiqueta = ((window._partesCopia || [])[i] || {}).label;
+  try{ const tab = activeMainTab(), partes = state.lastPartes; if(partes && tab !== 'oficios') window._partesCopia = partesCopiables(partes, bloquesFinales(tab, partes.bloques)); }catch(e){}
+  const c = (window._partesCopia || []).find(x => x.label === etiqueta) || (window._partesCopia || [])[i];
   if(!c) return;
   limpiarResaltado();
-  const n = resaltarBloques(c.ids || []);
-  const btn = document.querySelectorAll('#copiarPartes .btn')[i];
+  const n = resaltarBloques(c.ids || [], c.lineas);
+  const btn = [...document.querySelectorAll('#copiarPartes .btn')].find(x => x.textContent.replace(/^⧉\s*/, '') === c.label);
   if(btn && n) btn.classList.add('activo');
   const ok = ()=> flashStatus(c.label + ' copiado ✓' + (n ? ' — resaltado en el documento' : ' (esta parte no aparece escrita en el texto)'));
   navigator.clipboard.writeText(c.texto).then(ok).catch(()=>{
