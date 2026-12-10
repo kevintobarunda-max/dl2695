@@ -741,6 +741,9 @@
   }
   .preview-mirror mark{background:#ffe27a;color:transparent;border-radius:3px;box-shadow:0 0 0 2px #ffe27a;}
   .copiar-partes .btn.activo{background:var(--azul-800);color:#fff;border-color:var(--azul-800);}
+  .copiar-partes .cp-grupo{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;padding:3px 5px 3px 8px;border:1px solid #d8d1bd;border-radius:8px;background:#fffdf7;}
+  .copiar-partes .cp-grupo.otros{border-style:dashed;background:transparent;}
+  .copiar-partes .lbl-sub{font-size:10.5px;font-weight:700;color:#5b6b80;margin-right:2px;white-space:nowrap;}
   textarea#preview:focus{outline:none;box-shadow:none;}
 
   .empty-msg{
@@ -16543,7 +16546,7 @@ const ROTULOS_COPIA = [
   ['res',     'Res. Exenta N°', /^\s*RES(?:OLUCI[OÓ]N)?\.?\s*EXENTA\s*(?:N\s*[º°o]\.?)?\s*:?\s*/i]
 ];
 function sinRotulo(texto, re){ return String(texto || '').replace(re, '').trim(); }
-function partesCopiables(partes, lista){
+function partesCopiablesBase(partes, lista){
   const out = [];
   const add = (label, texto, ids, lineas)=>{ texto = String(texto || '').trim(); if(texto) out.push({label, texto, ids: ids || [], lineas: lineas || null}); };
   const bloque = id => lista.find(x => x.id === id);
@@ -16606,6 +16609,97 @@ function partesCopiables(partes, lista){
   return out;
 }
 
+/* «Copiar por parte» ordenado como los formularios del sistema (Edición):
+     Resolución:   Materia · Región (Lugar) · De (Emisor): Nombre / Cargo · Visto ·
+                   Considerando · Cuerpo (el Resuelvo y su cierre) · Distribución (una línea por campo)
+     Notificación: Antecedente · Materia · Fecha · De (Emisor) · A (Receptor): Nombre / Dirección ·
+                   Cuerpo · Distribución (una línea por campo)
+   Lo que el sistema no pide (N° de expediente, firma…) queda al final en «Otros». */
+function partesCopiables(partes, lista){
+  const gen = partesCopiablesBase(partes, lista);
+  const tab = activeMainTab();
+  let out = gen;
+  try{
+    if(/^resolucion/.test(tab)) out = partesSistema(gen, lista, 'resolucion');
+    else if(/^notificacion/.test(tab)) out = partesSistema(gen, lista, 'notificacion');
+  }catch(e){ console.error(e); out = gen; }
+  out.forEach(c => { c.k = (c.sub ? c.sub + ' · ' : '') + c.label; });
+  return out;
+}
+function partesSistema(gen, lista, tipo){
+  const out = [], usados = new Set();
+  const de = l => gen.find(x => x.label === l);
+  const poner = (sub, label, texto, ids, lineas) => { texto = String(texto || '').trim(); if(texto) out.push({sub, label, texto, ids: ids || [], lineas: lineas || null}); };
+  const tomar = (l, sub, label) => { const c = de(l); if(!c) return; usados.add(l); poner(sub, label || l, c.texto, c.ids, c.lineas); };
+  const bloque = id => lista.find(b => b.id === id);
+
+  /* Emisor: «NOMBRE\nCARGO» (o solo el cargo, como en las notificaciones). */
+  const bDe = bloque('de'), bFirma = bloque('firma');
+  const lDe = String(bDe ? bDe.texto : (de('Emisor (DE)') || {}).texto || '').replace(/^\s*DE\s*:\s*/i, '').split('\n').map(x => x.trim()).filter(Boolean);
+  let emNombre = '', emCargo = '';
+  if(lDe.length > 1){ emNombre = lDe[0]; emCargo = lDe.slice(1).join(' '); } else emCargo = lDe[0] || '';
+  if(!emNombre && tipo === 'resolucion' && bFirma){
+    const lf = String(bFirma.texto).split('\n').map(x => x.trim()).filter(Boolean);
+    if(lf.length > 1 && !/SECRETARI|MINISTERI/i.test(lf[0])) emNombre = lf[0];
+  }
+  const marcaDe = t => bDe && t ? [{id: 'de', linea: t}] : null;
+  const emisor = () => {
+    usados.add('Emisor (DE)');
+    if(emNombre) poner('De (Emisor)', 'Nombre', emNombre, bDe ? ['de'] : [], marcaDe(emNombre));
+    poner('De (Emisor)', 'Cargo', emCargo, bDe ? ['de'] : [], bDe ? (lDe.length > 1 ? lDe.slice(1) : lDe).map(x => ({id: 'de', linea: x})) : null);
+  };
+  /* Distribución: el sistema pide una línea por casilla («Agregar Destinatario»). */
+  const distribucion = () => {
+    const b = bloque('distribucion'); if(!b) return;
+    usados.add('Distribución');
+    String(b.texto).split('\n').forEach(l => {
+      const t = l.trim();
+      if(!t || /^DISTRIBUCI[OÓ]N\s*:?$/i.test(t)) return;
+      poner('Distribución', t, t, ['distribucion'], [{id: 'distribucion', linea: l}]);
+    });
+  };
+
+  if(tipo === 'resolucion'){
+    tomar('Nombre / Materia', null, 'Materia');
+    const lf = de('Lugar y fecha');
+    if(lf){ usados.add('Lugar y fecha'); poner(null, 'Región (Lugar)', lf.texto.split(',')[0], lf.ids, lf.lineas); }
+    emisor();
+    tomar('Vistos', null, 'Visto');
+    tomar('Considerando');
+    /* Cuerpo = el Resuelvo (sin el rótulo «RESUELVO:») con su cierre, en el orden del documento. */
+    const ids = new Set();
+    ['Resuelvo', 'Cuerpo', 'Cierre'].forEach(l => { const c = de(l); if(c){ usados.add(l); c.ids.forEach(id => ids.add(id)); } });
+    const cuerpo = lista.filter(b => ids.has(b.id));
+    if(cuerpo.length) poner(null, 'Cuerpo', cuerpo.map(b => b.texto).join('\n\n'), cuerpo.map(b => b.id));
+    distribucion();
+  } else {
+    tomar('ANT.', null, 'Antecedente');
+    tomar('Nombre / Materia', null, 'Materia');
+    tomar('Fecha');
+    emisor();
+    /* Receptor: «A: DOÑA NOMBRE, DIRECCIÓN, COMUNA X» → Nombre y Dirección por separado. */
+    const recs = lista.filter(b => /^a-\d+$/.test(b.id));
+    if(recs.length) usados.add('Receptor (A)');
+    recs.forEach((b, i) => {
+      const sub = 'A (Receptor)' + (recs.length > 1 ? ' ' + (i + 1) : '');
+      const t = String(b.texto).replace(/^\s*A\s*:\s*/i, '').replace(/\s*\n\s*/g, ' ').trim();
+      const partes = t.split(/,\s*/);
+      const nombre = partes.shift() || '';
+      const comuna = partes.length && /^COMUNA\b/i.test(partes[partes.length - 1]) ? partes.pop() : '';
+      const dir = partes.join(', ');
+      const m = x => [{id: b.id, linea: x}];
+      poner(sub, 'Nombre', nombre, [b.id], m(nombre));
+      poner(sub, 'Dirección', dir, [b.id], m(dir));
+      if(comuna) poner(sub, 'Comuna', comuna.replace(/^COMUNA\s*(?:DE\s+)?/i, ''), [b.id], m(comuna));
+    });
+    tomar('Cuerpo');
+    distribucion();
+  }
+  /* Lo que el sistema no pide, por si se necesita. */
+  gen.forEach(c => { if(!usados.has(c.label)) out.push(Object.assign({}, c, {sub: 'Otros'})); });
+  return out;
+}
+
 function renderFieldsGrid(partes, bloques){
   const cont = q('copiarPartes');
   if(!cont || !partes) return;
@@ -16614,8 +16708,18 @@ function renderFieldsGrid(partes, bloques){
   window._partesCopia = partesCopiables(partes, lista);
   const mir0 = q('previewMirror'); if(mir0) mir0.innerHTML = '';
   if(typeof actualizarInsigniaErrores === 'function') actualizarInsigniaErrores();
-  cont.innerHTML = '<span class="lbl-cp">Copiar por parte:</span>' + window._partesCopia.map((c, i)=>
-    `<button type="button" class="btn btn-outline btn-sm" onclick="copiarParte(${i})" title="${escapeHtml(c.texto.slice(0, 140))}">⧉ ${escapeHtml(c.label)}</button>`).join('');
+  /* Los campos de una misma pestaña del sistema (De, A, Distribución) van agrupados. */
+  let html = '<span class="lbl-cp">Copiar por parte:</span>', abierto = null;
+  window._partesCopia.forEach((c, i)=>{
+    if((c.sub || null) !== abierto){
+      if(abierto) html += '</span>';
+      abierto = c.sub || null;
+      if(abierto) html += `<span class="cp-grupo${abierto === 'Otros' ? ' otros' : ''}"><span class="lbl-sub">${escapeHtml(abierto)}</span>`;
+    }
+    html += `<button type="button" class="btn btn-outline btn-sm" data-k="${escapeHtml(c.k || c.label)}" onclick="copiarParte(${i})" title="${escapeHtml(c.texto.slice(0, 140))}">⧉ ${escapeHtml(c.label.length > 34 ? c.label.slice(0, 32) + '…' : c.label)}</button>`;
+  });
+  if(abierto) html += '</span>';
+  cont.innerHTML = html;
 }
 
 /* Resalta en la vista previa los párrafos que se copian, para ver exactamente qué sale. */
@@ -16662,15 +16766,15 @@ function resaltarBloques(ids, lineas){
 
 function copiarParte(i){
   /* Se rearma con lo que está escrito AHORA (incluidas las ediciones a mano recién hechas). */
-  const etiqueta = ((window._partesCopia || [])[i] || {}).label;
+  const etiqueta = ((window._partesCopia || [])[i] || {}).k;
   try{ const tab = activeMainTab(), partes = state.lastPartes; if(partes && tab !== 'oficios') window._partesCopia = partesCopiables(partes, bloquesFinales(tab, partes.bloques)); }catch(e){}
-  const c = (window._partesCopia || []).find(x => x.label === etiqueta) || (window._partesCopia || [])[i];
+  const c = (window._partesCopia || []).find(x => x.k === etiqueta) || (window._partesCopia || [])[i];
   if(!c) return;
   limpiarResaltado();
   const n = resaltarBloques(c.ids || [], c.lineas);
-  const btn = [...document.querySelectorAll('#copiarPartes .btn')].find(x => x.textContent.replace(/^⧉\s*/, '') === c.label);
+  const btn = [...document.querySelectorAll('#copiarPartes .btn')].find(x => x.dataset.k === (c.k || c.label));
   if(btn && n) btn.classList.add('activo');
-  const ok = ()=> flashStatus(c.label + ' copiado ✓' + (n ? ' — resaltado en el documento' : ' (esta parte no aparece escrita en el texto)'));
+  const ok = ()=> flashStatus((c.k || c.label) + ' copiado ✓' + (n ? ' — resaltado en el documento' : ' (esta parte no aparece escrita en el texto)'));
   navigator.clipboard.writeText(c.texto).then(ok).catch(()=>{
     const ta = document.createElement('textarea'); ta.value = c.texto; document.body.appendChild(ta);
     ta.select(); document.execCommand('copy'); document.body.removeChild(ta); ok();
