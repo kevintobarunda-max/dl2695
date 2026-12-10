@@ -1777,6 +1777,7 @@ window.addEventListener('load', () => {
                   </select>
                   <input type="hidden" id="bPlanoTipoManual">
                 </div>
+                <p class="hint" id="bPlanoSinMensura" style="display:none;margin:4px 0 0;color:#a15c00">⚠ B negativa sin mensura: el Informe Jurídico B dirá que el inmueble <b>no cuenta con plano</b> (no se necesita N° de plano).</p>
               </div>
               <div data-lateral="matriz" class="field">
                 <label>Rol Matriz <span class="hint" id="bRolMatrizOrigen">· igual al Rol de Avalúo</span></label>
@@ -14613,7 +14614,7 @@ function revcSugerencia(k){
     switch(k){
       case 'rolMatriz': return val('bRolMatriz') ? 'Rol Matriz en B: ' + val('bRolMatriz') : '';
       case 'resB': return val('resBN') ? 'Res. B N° E-' + val('resBN') : '';
-      case 'plano': return val('bPlano') ? 'Plano N° ' + planoNumero() : '';
+      case 'plano': return sinMensuraB() ? 'No cuenta con plano (sin mensura)' : val('bPlano') ? 'Plano N° ' + planoNumero() : '';
       case 'minuta': return val('bDeslindes') ? 'Minuta cargada en el generador' : '';
       case 'form1': return sols().map(p => p.nombre).filter(Boolean).join(' · ');
       case 'tecnico': return [val('superficie') ? superficieRedactada() : '', val('ubicacion')].filter(Boolean).join(' · ');
@@ -14638,7 +14639,7 @@ function revcSugerencia(k){
       case 'denominacion': return [val('ubicacion') ? 'Inmueble: ' + val('ubicacion') : '', sinInscripcion() ? 'Carece de inscripción conservatoria' : (val('fojas') ? 'Inscripción: ' + inscripcionFormula() : 'Falta la inscripción')].filter(Boolean).join(' · ');
       case 'deslindes': {
         const p = val('bDeslindes') ? parsearDeslindes(val('bDeslindes')) : null;
-        const plano = val('bPlano') ? 'Plano N° ' + planoNumero() : 'Falta el N° de plano';
+        const plano = sinMensuraB() ? 'No cuenta con plano (sin mensura)' : val('bPlano') ? 'Plano N° ' + planoNumero() : 'Falta el N° de plano';
         if(!p) return 'Falta la minuta de deslindes · ' + plano;
         return 'Minuta: ' + p.hallados + ' rumbo' + (p.hallados === 1 ? '' : 's') + (p.sitios.length > 1 ? ' en ' + p.sitios.length + ' lotes' : '') + ' · ' + plano;
       }
@@ -15169,7 +15170,9 @@ function partesInformeB(){
   bloques.push(bl('destinatario', `SECRETARIO REGIONAL MINISTERIAL DE BIENES NACIONALES${sufijoS} REGIÓN DEL MAULE.`));
   bloques.push(bl('lugarFecha', `Región del Maule, ${fechaLarga(d.fecha)}.`));
 
-  bloques.push(bl('p1', `1.- Según se ha comprobado con las diligencias e informe técnico acompañado, la solicitud del antecedente se refiere a un inmueble ${d.tipoBien}, ubicado en el lugar denominado ${d.ubicacion}, Comuna de ${d.comuna}, Provincia de ${d.provincia}, Región del Maule, mencionada en el informe jurídico precedente, con una superficie aproximada de ${d.superficieTexto}., cuyos deslindes constan del ${planoTexto()} Nº ${planoNumeroFinal()}`));
+  bloques.push(bl('p1', `1.- Según se ha comprobado con las diligencias e informe técnico acompañado, la solicitud del antecedente se refiere a un inmueble ${d.tipoBien}, ubicado en el lugar denominado ${d.ubicacion}, Comuna de ${d.comuna}, Provincia de ${d.provincia}, Región del Maule, mencionada en el informe jurídico precedente, con una superficie aproximada de ${d.superficieTexto}` + (sinMensuraB()
+    ? `, el cual no cuenta con plano, toda vez que no fue posible realizar la mensura del inmueble.`
+    : `., cuyos deslindes constan del ${planoTexto()} Nº ${planoNumeroFinal()}`)));
   bloques.push(bl('p2', `2.- Los títulos y antecedentes acompañados se refieren en forma ${alcance}, al mismo inmueble, el cual se encuentra amparado por ${hayVariosRoles() ? 'los Roles ' + rolesConAvaluos(true) : 'Rol Nº ' + d.rolAvaluo + avaluos}`));
 
   if(positivo){
@@ -20106,6 +20109,11 @@ function textoOcupaB(){
   return `Que, ${solicitanteMin()} no ${v('logra','logran')} acreditar el hecho de tener la posesión material indicada en la postulación, ni que esta reúna los requisitos de plazo, continuidad y exclusividad, contemplados y exigidos por el Artículo 2° del Decreto Ley antes citado, ni los requisitos ordenados por el artículo 4° del D.L. N° 2.695/79, en concordancia con lo dispuesto en el Artículo 925° del Código Civil, toda vez que, constituido el personal técnico en el predio para efectuar la diligencia de inspección, se requirió la atención ${delSolicitante()}, ${v('quien','quienes')} durante el recorrido por el inmueble ${v('informó','informaron')} la imposibilidad material de ejecutar la medición por encontrarse la totalidad del terreno bajo la ocupación de un tercero ajeno al procedimiento${ident} circunstancia que evidencia la ausencia de una posesión material continua, exclusiva e ininterrumpida por parte ${delSolicitante()}.`;
 }
 
+/* B negativa sin mensura (sin moradores, sin cierre, tercero que ocupa o derechos transferidos):
+   no hay plano, así que el Informe Jurídico B dice «no cuenta con plano» en vez del N° de plano. */
+function sinMensuraB(){
+  return !esBPositivo() && ['bMotivoMoradores', 'bMotivoSinCerco', 'bMotivoOcupa', 'bMotivoTransfiere'].some(id => { const c = q(id); return !!(c && c.checked); });
+}
 /* Informe de rechazo técnico: el solicitante transfirió sus derechos y el tercero es hoy el propietario. */
 function usaTransfiereB(){ const c = q('bMotivoTransfiere'); return !esBPositivo() && !!(c && c.checked); }
 function textoTransfiereB(){
@@ -20122,6 +20130,9 @@ function actualizarDifSuperficieB(){
   q('bCamposSinCerco').style.display = (!esBPositivo() && q('bMotivoSinCerco').checked) ? '' : 'none';
   q('bCamposOcupa').style.display = (!esBPositivo() && q('bMotivoOcupa').checked) ? '' : 'none';
   q('bCamposTransfiere').style.display = (!esBPositivo() && q('bMotivoTransfiere').checked) ? '' : 'none';
+  const sm = sinMensuraB(), avisoPl = q('bPlanoSinMensura'), inpPl = q('bPlano');
+  if(avisoPl) avisoPl.style.display = sm ? '' : 'none';
+  if(inpPl) inpPl.placeholder = sm ? 'No cuenta con plano (sin mensura)' : '07106 - 21.738';
   const el = q('bDifSuperficie'), d = superficieDiscrepancia();
   el.style.display = (on && d.ok) ? '' : 'none';
   if(on && d.ok){
