@@ -2288,9 +2288,7 @@ window.addEventListener('load', () => {
 <fieldset class="c-card" id="cInscripcionSelector"><legend><span class="c-num">4</span>Inscripción conservatoria</legend>
   <select id="cTieneInscripcion" onchange="generar()"><option value="con">Con inscripción anterior · se ordena su cancelación</option><option value="sin">Sin inscripción conservatoria · primera inscripción</option></select>
   <div id="cInscripcionAnteriorCampos">
-    <div class="field" style="margin-top:8px"><label for="cNumInsc">Inscripciones a cancelar</label>
-      <select id="cNumInsc" data-temporal onchange="cambiarNumInscC(this.value)"><option value="1">1 inscripción</option><option value="2">2 inscripciones</option><option value="3">3 inscripciones</option><option value="4">4 inscripciones</option><option value="5">5 inscripciones</option></select>
-      <input type="hidden" id="cInscExtraDatos"></div>
+    <input type="hidden" id="cInscExtraDatos">
     <div class="c-insc-tit" id="cInscTit1" style="display:none">Inscripción 1</div>
     <div class="c-fila c-fila4">
       <div class="field"><label for="cFojas">Fojas</label><input type="text" id="cFojas" autocomplete="off"></div>
@@ -2299,6 +2297,7 @@ window.addEventListener('load', () => {
       <div class="field"><label for="cCbrAnteriorMenu">Conservador</label><select id="cCbrAnteriorMenu" data-temporal onchange="elegirTerrenoC(this)"></select><input type="text" aria-label="Otro valor" style="display:none" id="cCbrAnterior" oninput="generar()" autocomplete="off"></div>
     </div>
     <div id="cInscExtraC"></div>
+    <button type="button" class="btn btn-outline btn-sm" onclick="agregarCInscExtra()" style="margin:8px 0 4px">＋ Agregar otra inscripción</button>
     <p class="c-nota">En blanco se usan las inscripciones del panel izquierdo (con varias: «… y …, ambas del Registro…»).</p>
     <div id="cAvisosCbr"></div>
     <div class="field" id="cCuerpoCiertoCampo"><label for="cCuerpoCierto">Cuerpo cierto del inmueble a cancelar <span class="c-ayuda">· obligatorio para Curicó, Talca y San Javier (pauta C)</span></label><input type="text" id="cCuerpoCierto" oninput="generar()" autocomplete="off" placeholder="el Lote N° 6 de la Parcela Santa Regina, de 1.927,04 m²"></div>
@@ -13996,18 +13995,16 @@ function cambioJurisdiccionC(d){
    las demás se guardan en un campo oculto como lista (se conservan con el expediente). */
 function cInscExtra(){ try{ const a = JSON.parse(val('cInscExtraDatos') || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
 function guardarCInscExtra(a){ const h = q('cInscExtraDatos'); if(h) h.value = JSON.stringify(a); }
-function cambiarNumInscC(n){
-  n = Math.max(1, Math.min(5, parseInt(n, 10) || 1));
-  const a = cInscExtra().slice(0, n - 1);
-  while(a.length < n - 1) a.push({fojas: '', num: '', anio: '', cbr: ''});
-  guardarCInscExtra(a); renderCInscExtra(true); generar(); try{ guardarTodo(); }catch(e){}
+function agregarCInscExtra(){
+  const a = cInscExtra(); a.push({fojas: '', num: '', anio: '', cbr: ''}); guardarCInscExtra(a); renderCInscExtra(true);
+  const ins = document.querySelectorAll('#cInscExtraC .c-insc-extra:last-child input[type="text"]'); if(ins[0]) ins[0].focus();
+  generar();
 }
 function editarCInscExtra(i, k, v){ const a = cInscExtra(); if(!a[i]) return; a[i][k] = v; guardarCInscExtra(a); generar(); }
 function quitarCInscExtra(i){ const a = cInscExtra(); a.splice(i, 1); guardarCInscExtra(a); renderCInscExtra(true); generar(); }
 function renderCInscExtra(forzar){
   const cont = q('cInscExtraC'); if(!cont) return;
   const a = cInscExtra();
-  const sel = q('cNumInsc'); if(sel) sel.value = String(a.length + 1);
   const t1 = q('cInscTit1'); if(t1) t1.style.display = a.length ? '' : 'none';
   if(!forzar && cont.children.length === a.length) return;   // no se redibuja mientras escribes
   const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
