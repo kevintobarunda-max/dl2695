@@ -2513,6 +2513,14 @@ window.addEventListener('load', () => {
             <label>Tercero identificado que ocupa el inmueble (opcional)</label>
             <input type="text" id="bOcupaTercero" placeholder="don Pedro Pérez Soto" oninput="generar()">
           </div>
+          <div class="check-row" id="row-bMotivoTransfiere" style="margin-top:6px;">
+            <input type="checkbox" id="bMotivoTransfiere" onchange="exclusivoMotivoB('bMotivoTransfiere')">
+            <div><div class="lbl">Motivo de rechazo: el solicitante transfirió sus derechos a un tercero, actual propietario (no tiene la posesión; no se pudo mensurar)</div></div>
+          </div>
+          <div class="grid2" id="bCamposTransfiere" style="display:none">
+            <div class="field"><label>A quién transfirió (actual propietario)</label><input type="text" id="bTransfTercero" placeholder="don Luis Yoni Rojas Valdés, RUT N° 12.168.165-K" oninput="generar()"></div>
+            <div class="field"><label>Fecha de la visita a terreno (opcional)</label><input type="date" id="bTransfFecha" oninput="generar()" onchange="generar()"></div>
+          </div>
         </div>
       </fieldset>
     </div>
@@ -15179,6 +15187,7 @@ function partesInformeB(){
     else if(usaMoradoresB()) bloques[bloques.length - 1] = bl('p3', '3.- ' + textoSinMoradoresB());
     else if(usaSinCercoB()) bloques[bloques.length - 1] = bl('p3', '3.- ' + textoSinCercoB());
     else if(usaOcupaB()) bloques[bloques.length - 1] = bl('p3', '3.- ' + textoOcupaB());
+    else if(usaTransfiereB()) bloques[bloques.length - 1] = bl('p3', '3.- ' + textoTransfiereB());
     bloques.push(bl('p4', `4.- Por tanto, en virtud de lo señalado precedentemente, se estima que la presente solicitud no debe continuar con su tramitación.`));
   }
 
@@ -15251,6 +15260,7 @@ function partesResolucionB(){
     else if(usaMoradoresB()) bloques[bloques.length - 1] = bl('cons-3', '3.- ' + textoSinMoradoresB());
     else if(usaSinCercoB()) bloques[bloques.length - 1] = bl('cons-3', '3.- ' + textoSinCercoB());
     else if(usaOcupaB()) bloques[bloques.length - 1] = bl('cons-3', '3.- ' + textoOcupaB());
+    else if(usaTransfiereB()) bloques[bloques.length - 1] = bl('cons-3', '3.- ' + textoTransfiereB());
     bloques.push(bl('cons-4', `4.- Por tanto, en virtud de lo señalado precedentemente, se estima que la presente solicitud no debe continuar con su tramitación.`));
 
     bloques.push(bl('resuelvo-titulo', 'RESUELVO:'));
@@ -20068,7 +20078,7 @@ function usaMoradoresB(){ const c = q('bMotivoMoradores'); return !esBPositivo()
 function textoSinMoradoresB(){
   return `Que, ${solicitanteMin()} no ${v('logra','logran')} acreditar el hecho de tener la posesión material indicada en la postulación, ni que esta reúna los requisitos de plazo, continuidad y exclusividad, contemplados y exigidos por el Artículo 2° del Decreto Ley antes citado, ni los requisitos ordenados por el artículo 4° del D.L. N° 2.695/79, en concordancia con lo dispuesto en el Artículo 925° del Código Civil, toda vez que no fue posible efectuar la mensura en la etapa técnica, ya que al realizar la visita a terreno, no se encontraron moradores en la propiedad, dando con un sitio eriazo, no se pudo ubicar ${alALa()} por la vía telefónica. Por lo anteriormente expuesto no fue posible verificar la posesión material y exclusiva ${delSolicitante()} en el inmueble a regularizar.`;
 }
-const MOTIVOS_RECHAZO_B = ['bMotivoSup', 'bMotivoMoradores', 'bMotivoSinCerco', 'bMotivoOcupa'];
+const MOTIVOS_RECHAZO_B = ['bMotivoSup', 'bMotivoMoradores', 'bMotivoSinCerco', 'bMotivoOcupa', 'bMotivoTransfiere'];
 /* Los motivos de rechazo ocupan el mismo considerando 3, así que se elige uno a la vez. */
 function exclusivoMotivoB(id){
   const ch = q(id);
@@ -20096,6 +20106,14 @@ function textoOcupaB(){
   return `Que, ${solicitanteMin()} no ${v('logra','logran')} acreditar el hecho de tener la posesión material indicada en la postulación, ni que esta reúna los requisitos de plazo, continuidad y exclusividad, contemplados y exigidos por el Artículo 2° del Decreto Ley antes citado, ni los requisitos ordenados por el artículo 4° del D.L. N° 2.695/79, en concordancia con lo dispuesto en el Artículo 925° del Código Civil, toda vez que, constituido el personal técnico en el predio para efectuar la diligencia de inspección, se requirió la atención ${delSolicitante()}, ${v('quien','quienes')} durante el recorrido por el inmueble ${v('informó','informaron')} la imposibilidad material de ejecutar la medición por encontrarse la totalidad del terreno bajo la ocupación de un tercero ajeno al procedimiento${ident} circunstancia que evidencia la ausencia de una posesión material continua, exclusiva e ininterrumpida por parte ${delSolicitante()}.`;
 }
 
+/* Informe de rechazo técnico: el solicitante transfirió sus derechos y el tercero es hoy el propietario. */
+function usaTransfiereB(){ const c = q('bMotivoTransfiere'); return !esBPositivo() && !!(c && c.checked); }
+function textoTransfiereB(){
+  const tercero = (val('bTransfTercero') || '').trim();
+  const fecha = val('bTransfFecha') ? ` efectuada el ${fechaProsa(val('bTransfFecha'))}` : '';
+  return `Que, ${solicitanteMin()} no ${v('logra','logran')} acreditar el hecho de tener la posesión material indicada en la postulación, ni que esta reúna los requisitos de plazo, continuidad y exclusividad, contemplados y exigidos por el Artículo 2° del Decreto Ley antes citado, ni los requisitos ordenados por el artículo 4° del D.L. N° 2.695/79, en concordancia con lo dispuesto en el Artículo 925° del Código Civil, toda vez que, en la visita técnica a terreno${fecha} con el fin de ejecutar la mensura del predio, se constató que ${solicitanteMin()} no ${v('tiene','tienen')} la posesión material del inmueble que ${v('solicita','solicitan')} regularizar, por haber transferido los derechos que le correspondían ${tercero ? 'a ' + tercero : 'a un tercero'}, quien es el actual propietario del sitio, circunstancia que impidió ejecutar los trabajos de mensura y evidencia la ausencia de una posesión material continua, exclusiva e ininterrumpida por parte ${delSolicitante()}.`;
+}
+
 function actualizarDifSuperficieB(){
   const bloque = q('bBloqueSuperficie'); if(!bloque) return;
   bloque.style.display = esBPositivo() ? 'none' : '';
@@ -20103,6 +20121,7 @@ function actualizarDifSuperficieB(){
   q('bCamposSup').style.display = on ? '' : 'none';
   q('bCamposSinCerco').style.display = (!esBPositivo() && q('bMotivoSinCerco').checked) ? '' : 'none';
   q('bCamposOcupa').style.display = (!esBPositivo() && q('bMotivoOcupa').checked) ? '' : 'none';
+  q('bCamposTransfiere').style.display = (!esBPositivo() && q('bMotivoTransfiere').checked) ? '' : 'none';
   const el = q('bDifSuperficie'), d = superficieDiscrepancia();
   el.style.display = (on && d.ok) ? '' : 'none';
   if(on && d.ok){
@@ -22592,7 +22611,7 @@ function esArchivoOcrDeslindes(f){ return f && (/^image\//.test(f.type) || /pdf$
    viene del documento más confiable para él y, si los documentos no coinciden
    (superficie, plano, rol…), se avisa.
    ============================================================ */
-const TIPOS_DOC = {minuta: 'Minuta de deslindes', informe: 'Informe técnico'};
+const TIPOS_DOC = {minuta: 'Minuta de deslindes', informe: 'Informe técnico', rechazo: 'Informe de rechazo (sin mensura)'};
 const _lector = {docs: [], ocupado: false, sec: 0};
 /* Documento preferido para cada dato (el primero que lo traiga manda). */
 const PRIORIDAD_DATO = {
@@ -22610,7 +22629,9 @@ function clasificarDoc(texto){
   const u = normTxt(texto);
   const pts = {
     minuta: /minuta de deslindes|siguientes deslindes|unidad superficie|id catastral|el \(los\) predio/.test(u) * 3 + (u.match(/\b(noreste|sureste|suroeste|noroeste|norte|sur|oriente|poniente)\s*:/g) || []).length * 0.5,
-    informe: /oficinas de impuestos internos|ha adquirido dicha posesion|siguientes hechos|posesion material|avaluo proporcional|personalmente/.test(u) * 4
+    informe: /oficinas de impuestos internos|ha adquirido dicha posesion|siguientes hechos|posesion material|avaluo proporcional|personalmente/.test(u) * 4,
+    /* Informe de rechazo de la etapa técnica: «NO fue posible realizar la mensura… para su rechazo». */
+    rechazo: (/no fue posible realizar la mensura|no se pueden? ejecutar los trabajos de mensura/.test(u) * 6) + (/para su rechazo|devuelvo el expediente/.test(u) * 3)
   };
   const mejor = Object.entries(pts).sort((a, b) => b[1] - a[1])[0];
   return mejor[1] > 0 ? mejor[0] : 'informe';
@@ -22692,8 +22713,47 @@ function extraerDatosDoc(doc){
     const limpio = doc.usoOcr ? limpiarOcrDeslindes(doc.texto) : doc.texto;
     try{ if(parsearDeslindes(limpio).hallados) d.deslindes = limpio.split('\n').map(l => l.replace(/[ \t]+$/, '')).join('\n').replace(/\n{3,}/g, '\n\n').trim(); }catch(e){}
   }
+  if(doc.tipo === 'rechazo') Object.assign(d, datosInformeRechazo(doc.texto, d));
   /* En el informe técnico no se toman deslindes ni hechos de la minuta, y viceversa. */
   if(doc.tipo === 'minuta' || doc.tipo === 'plano'){ delete d.hechos; delete d.hechosTexto; delete d.anios; delete d.suma; delete d.titulo; }
+  return d;
+}
+/* Informe de rechazo (sin mensura): no trae deslindes, rol ni hechos; sí el motivo del rechazo,
+   el tercero (si el solicitante transfirió o un tercero ocupa) y la fecha de la visita.
+   («Norte: 6.135.180 m. / Este: 226.690 m.» son coordenadas, no deslindes.) */
+const MOTIVOS_OCR_RECHAZO = {
+  transfiere: {id: 'bMotivoTransfiere', t: 'El solicitante transfirió sus derechos a un tercero (actual propietario)'},
+  ocupa: {id: 'bMotivoOcupa', t: 'Un tercero ocupa el inmueble (impide la mensura)'},
+  moradores: {id: 'bMotivoMoradores', t: 'Sin moradores en terreno (sitio eriazo); no se ubicó al solicitante'},
+  sinCerco: {id: 'bMotivoSinCerco', t: 'Terreno sin cierre perimetral'},
+  sup: {id: 'bMotivoSup', t: 'Inconsistencia de superficie'},
+  '': {id: '', t: 'Texto estándar (sin motivo especial)'}
+};
+function datosInformeRechazo(texto, base){
+  const una = String(texto || '').replace(/\s+/g, ' '), u = normTxt(una);
+  const d = {deslindes: null, hechos: null, hechosTexto: null, anios: null, suma: null, titulo: null, rol: null, rolMatriz: null, plano: null, avaluoTotal: null, avaluoProporcional: null, supRol: null};
+  const exp = una.match(/\bexp(?:ediente)?\s*\.?\s*n?\s*[°º*"”“'’]?\s*:?\s*(\d{5,7})\b/i);
+  if(exp) d.expediente = exp[1];
+  /* «a)- LUIS ROBERTO DÍAZ GARCÉS ha ingresado la solicitud…» o la línea bajo «REF.:» */
+  const sol = una.match(/([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{5,80}?)\s+ha(?:n)?\s+ingresado\s+(?:la|una)\s+solicitud/)
+    || una.match(/REF\s*\.?\s*:?\s*([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{5,80}?)\s+Regularizaci/);
+  if(sol) d.solicitante = sol[1].trim();
+  const sec = una.match(/ubicad[oa]\s+en\s+(?:el\s+)?(?:sector|lugar)\s+(.{3,90}?)\s*,\s*(?:provincia|comuna|regi[oó]n)/i);
+  if(sec) d.ubicacion = sec[1].trim();
+  const tb = una.match(/inmueble\s+(RURAL|URBANO)\b/i);
+  if(tb) d.tipoBien = /^u/i.test(tb[1]) ? 'Urbano' : 'Rural';
+  d.motivoRechazo = /transfiri[oó]\s+(?:los\s+|sus\s+)?derechos|vendi[oó]|actual\s+propietari/i.test(una) ? 'transfiere'
+    : /ocupad[oa]\s+por\s+(?:un\s+)?tercer|ocupaci[oó]n\s+de\s+(?:un\s+)?tercer|tercero\s+ocupa/i.test(una) ? 'ocupa'
+    : /eriazo|sin\s+moradores|no\s+se\s+encontr(?:[oó]|aron)\s+moradores/i.test(una) ? 'moradores'
+    : /sin\s+cierre|no\s+(?:cuenta|tiene|existe)n?\s+(?:con\s+)?cierre|cierres?\s+perimetral/i.test(una) ? 'sinCerco'
+    : /superficie[^.]{0,60}(?:no\s+coincide|difiere|inconsisten)/i.test(una) ? 'sup' : '';
+  /* «…a don LUIS YONI ROJAS VALDÉS Rut 12.168.165-K» */
+  const ter = una.match(/\b(don|do[ñn]a)\s+((?:[A-ZÁÉÍÓÚÑÜ]{2,}\s+){1,5}[A-ZÁÉÍÓÚÑÜ]{2,})\b\s*,?\s*(?:(?:R\s*\.?\s*U\s*\.?\s*T|Rut|C\s*\.?\s*I)\s*\.?\s*(?:N[°º]\s*)?:?\s*(\d{1,2}\.?\d{3}\.?\d{3}\s*-\s*[\dkK]))?/);
+  if(ter && (!d.solicitante || normTxt(ter[2]) !== normTxt(d.solicitante)))
+    d.tercero = (/^do[ñn]a/i.test(ter[1]) ? 'doña ' : 'don ') + tituloPropio(ter[2].trim()) + (ter[3] ? ', RUT N° ' + ter[3].replace(/\s+/g, '').toUpperCase() : '');
+  const vis = una.match(/visita\s+(?:a\s+|de\s+)?terreno[^\d]{0,40}?(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4})/i);
+  if(vis) d.fechaVisita = vis[3] + '-' + vis[2].padStart(2, '0') + '-' + vis[1].padStart(2, '0');
+  d.rechazo = true;
   return d;
 }
 /* Clave para comparar valores entre documentos. */
@@ -22717,9 +22777,9 @@ function datosCombinados(){
   const listos = _lector.docs.filter(d => d.estado === 'listo' && d.datos);
   const out = {_fuente: {}, _otros: {}};
   const claves = ['expediente', 'comuna', 'ubicacion', 'plano', 'rol', 'rolMatriz', 'superficie', 'supRol', 'avaluoTotal', 'avaluoProporcional',
-    'hechosTexto', 'hechos', 'anios', 'suma', 'titulo', 'solicitante', 'genero', 'fecha', 'deslindes'];
+    'hechosTexto', 'hechos', 'anios', 'suma', 'titulo', 'solicitante', 'genero', 'fecha', 'deslindes', 'tipoBien', 'rechazo', 'motivoRechazo', 'tercero', 'fechaVisita'];
   claves.forEach(k => {
-    const orden = PRIORIDAD_DATO[k] || ['informe', 'minuta', 'plano'];
+    const orden = PRIORIDAD_DATO[k] || ['informe', 'minuta', 'rechazo', 'plano'];
     const con = listos.filter(d => d.datos[k] != null && !(Array.isArray(d.datos[k]) && !d.datos[k].length))
       .sort((a, b) => (orden.indexOf(a.tipo) + 10 * (orden.indexOf(a.tipo) < 0)) - (orden.indexOf(b.tipo) + 10 * (orden.indexOf(b.tipo) < 0)));
     if(!con.length) return;
@@ -22983,6 +23043,13 @@ function filasOcrGeneralBase(d){
   if(d.solicitante) f.push({k: 'solicitante', t: 'Solicitante', v: d.solicitante, actual: (sols()[0] || {}).nombre || ''});
   if(d.fecha) f.push({k: 'fecha', t: 'Fecha del informe técnico', v: d.fecha.mes + ' de ' + d.fecha.anio, actual: fechaInformeTecnicoB()});
   if(d.deslindes) f.push({k: 'deslindes', t: 'Deslindes → minuta', v: d.deslindes, actual: val('bDeslindes'), largo: true});
+  if(d.tipoBien) f.push({k: 'tipoBien', t: 'Tipo de bien', v: d.tipoBien, actual: ''});
+  if(d.rechazo){
+    const mot = MOTIVOS_OCR_RECHAZO[d.motivoRechazo || ''] || MOTIVOS_OCR_RECHAZO[''];
+    f.push({k: 'rechazo', t: 'Resultado de la etapa técnica → No procede continuar', v: d.motivoRechazo || '', motivo: mot.t, actual: esBPositivo() ? '' : 'No procede continuar'});
+    if(d.tercero) f.push({k: 'tercero', t: d.motivoRechazo === 'ocupa' ? 'Tercero que ocupa el inmueble' : 'A quién transfirió (actual propietario)', v: d.tercero, actual: val(d.motivoRechazo === 'ocupa' ? 'bOcupaTercero' : 'bTransfTercero')});
+    if(d.fechaVisita) f.push({k: 'fechaVisita', t: 'Fecha de la visita a terreno', v: d.fechaVisita.split('-').reverse().join('/'), actual: val('bTransfFecha') ? val('bTransfFecha').split('-').reverse().join('/') : ''});
+  }
   return f;
 }
 function mostrarResultadoOcrGeneral(d){
@@ -22993,6 +23060,8 @@ function mostrarResultadoOcrGeneral(d){
     + filas.map(x => `<tr><td><input type="checkbox" data-k="${x.k}" ${x.actual && String(x.actual).trim() ? '' : 'checked'}></td><td><b>${escaparHtml(x.t)}</b>${x.actual && String(x.actual).trim() ? `<div class="hint">ahora: ${escaparHtml(String(x.actual).slice(0, 60))}</div>` : ''}</td>`
       + `<td>${x.fuente ? `<div class="hint lector-fuente">de: ${escaparHtml(x.fuente)}</div>` : ''}${x.otros && x.otros.length ? `<div class="lector-difiere">⚠ No coincide · ${x.otros.map(escaparHtml).join(' · ')}</div>` : ''}${x.largo ? `<textarea data-v="${x.k}" rows="4">${escaparHtml(x.v)}</textarea>`
         : x.k === 'titulo' ? `<select data-v="titulo">${Object.entries(TITULO_APARENTE_BC).map(([k, t]) => `<option value="${k}"${k === x.modo ? ' selected' : ''}>${escaparHtml(t)}</option>`).join('')}</select>${x.modo ? '' : `<div class="hint">leído: ${escaparHtml(x.v)}</div>`}`
+        : x.k === 'rechazo' ? `<select data-v="rechazo">${Object.entries(MOTIVOS_OCR_RECHAZO).map(([k, m]) => `<option value="${k}"${k === x.v ? ' selected' : ''}>${escaparHtml(m.t)}</option>`).join('')}</select><div class="hint">marca «No procede continuar» y el motivo del rechazo</div>`
+        : x.k === 'tipoBien' ? `<select data-v="tipoBien"><option${x.v === 'Rural' ? ' selected' : ''}>Rural</option><option${x.v === 'Urbano' ? ' selected' : ''}>Urbano</option></select>`
         : x.k === 'suma' ? `<select data-v="suma"><option value="si"${x.v === 'Sí' ? ' selected' : ''}>Sí</option><option value="no"${x.v === 'Sí' ? '' : ' selected'}>No (por sí)</option></select>`
         : (x.k === 'superficie' || x.k === 'supRol') ? `<div class="ocr-gen-sup"><input type="text" data-v="${x.k}" value="${escapeAttr(x.v)}"><select data-u="${x.k}"><option value="m2"${x.unidad === 'ha' ? '' : ' selected'}>m²</option><option value="ha"${x.unidad === 'ha' ? ' selected' : ''}>ha</option></select></div><div class="hint">${x.k === 'supRol' ? 'la del rol (para el avalúo proporcional) · ' : x.deTabla ? 'superficie total de la minuta (no la de cada lote) · ' : 'la que se regulariza · '}leído en <b>${x.unidad === 'ha' ? 'hectáreas (ha)' : 'metros cuadrados (m²)'}</b></div>`
         : `<input type="text" data-v="${x.k}" value="${escapeAttr(x.v)}">`}</td></tr>`).join('')
@@ -23005,6 +23074,14 @@ function aplicarOcrGeneral(){
   const hechos = [];
   caja.querySelectorAll('input[type=checkbox][data-k]:checked').forEach(c => {
     const k = c.dataset.k, el = caja.querySelector(`[data-v="${k}"]`), v = String(el ? el.value : '').trim();
+    if(k === 'rechazo'){
+      setSentidoB('negativo');
+      const mot = (MOTIVOS_OCR_RECHAZO[v] || {}).id;
+      MOTIVOS_RECHAZO_B.forEach(id => { const ch = q(id); if(ch && ch.checked && id !== mot){ ch.checked = false; toggleClass('row-' + id, 'checked', false); } });
+      if(mot){ const ch = q(mot); if(ch){ ch.checked = true; exclusivoMotivoB(mot); } }
+      try{ actualizarDifSuperficieB(); }catch(e){}
+      hechos.push(k); return;
+    }
     if(!v) return;
     if(k === 'plano'){
       const m = v.match(/^(.*?)\s*(?:·\s*)?(S\.?\s*[RU]\.?)?\s*$/i);
@@ -23050,6 +23127,12 @@ function aplicarOcrGeneral(){
         ponerCampo('bFitMes', m[1].toLowerCase().replace('setiembre', 'septiembre')); ponerCampo('bFitAnio', m[2]); }
     }
     else if(k === 'deslindes') ponerCampo('bDeslindes', v);
+    else if(k === 'tipoBien') ponerCampo('tipoBien', v);
+    else if(k === 'tercero'){
+      const selM = caja.querySelector('[data-v="rechazo"]');
+      ponerCampo(selM && selM.value === 'ocupa' ? 'bOcupaTercero' : 'bTransfTercero', v);
+    }
+    else if(k === 'fechaVisita'){ const m = v.match(/(\d{1,2})\D(\d{1,2})\D(\d{4})/); if(m) ponerCampo('bTransfFecha', m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0')); }
     hechos.push(k);
   });
   generar(); guardarTodo();
