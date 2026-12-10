@@ -15795,7 +15795,12 @@ function inicialesDistribucion(){
   };
   const siglaAbog = SIGLAS_ABOGADOS[(val('abogado') || '').trim().toLowerCase()] || ini(val('abogado'));
   const siglaPost = modoAbogadoSolo() ? '' : (SIGLAS_POSTULANTES[(val('postulante') || '').trim().toLowerCase()] || ini(val('postulante')));
-  const trio = [ini(seremiFirmante()), siglaAbog, siglaPost].filter(Boolean);
+  /* Abogado/a de la Unidad sin postulante: FBP/MBM/XXX, igual que con postulantes,
+     donde XXX es la sigla del abogado/a que hace el documento (MBM, el abogado
+     tutor de la Unidad, va al medio; si lo hace él mismo, queda FBP/MBM). */
+  const tutor = SIGLAS_ABOGADOS['mario brevis morales'];
+  const trio = (modoAbogadoSolo() ? [ini(seremiFirmante()), tutor, siglaAbog] : [ini(seremiFirmante()), siglaAbog, siglaPost])
+    .filter((x, i, l) => x && l.indexOf(x) === i);
   return trio.length ? trio.join('/') : '____/____/____';
 }
 
