@@ -16944,6 +16944,7 @@ function grupoCopiable(id){
   if(/^obs-/.test(id)) return 'Observaciones';
   if(id === 'cierre') return 'Cierre';
   if(id === 'saluda') return 'Saludo';
+  if(id === 'destinatario') return 'Destinatario';   // «SECRETARIO REGIONAL…»: no va en el Cuerpo
   if(id === 'firma') return 'Firma';
   if(id === 'distribucion') return 'Distribución';
   return 'Cuerpo';
