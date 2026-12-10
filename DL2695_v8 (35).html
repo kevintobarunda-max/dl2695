@@ -389,6 +389,22 @@
   .bit-checklist input[type="checkbox"]{margin:0;cursor:pointer;}
   .bit-checklist label.hecha{color:var(--gris-600);}
   .revc-abrir{margin:0 0 12px;}
+  .oficiar-box{border:1px solid #d9dfe8;border-left:5px solid #8a97a8;border-radius:10px;background:#fbfcfe;padding:10px 12px;margin:0 0 12px;font-size:12.5px;}
+  .oficiar-box:empty{display:none;}
+  .oficiar-box.si{border-left-color:#1e7d3c;background:#f3faf5;}
+  .oficiar-box.no{border-left-color:#8a97a8;}
+  .oficiar-box.revisar{border-left-color:#c8a21b;background:#fffbef;}
+  .ofi-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px;}
+  .ofi-top b{font-size:13px;color:var(--azul-900);}
+  .ofi-ver{font-weight:800;font-size:11.5px;border-radius:999px;padding:2px 10px;}
+  .ofi-ver.si{background:#1e7d3c;color:#fff;} .ofi-ver.no{background:#e6e9ee;color:#4b5868;} .ofi-ver.revisar{background:#f5d76e;color:#5c4700;}
+  .ofi-top .btn{margin-left:auto;}
+  .ofi-motivo{margin:0 0 6px;color:var(--tinta);}
+  .ofi-fact{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 4px;}
+  .ofi-fact span{border:1px solid #dfe3ea;background:#fff;border-radius:999px;padding:1px 9px;font-size:11.5px;white-space:nowrap;}
+  .ofi-fact span.ok{border-color:#a9d3b7;color:#1e6b39;} .ofi-fact span.mal{border-color:#e9b3ab;color:#8f2a1f;} .ofi-fact span.duda{border-color:#e6cf7f;color:#6b5600;}
+  .ofi-extra{margin:4px 0 0;padding-left:16px;color:var(--tinta-suave);}
+  .ofi-extra li{margin:2px 0;}
   .ocr-general{margin-bottom:12px;}
   .lector-botones{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;}
   .lector-doc{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:4px 6px;align-items:center;border:1px solid #e3e6ec;border-radius:8px;padding:5px 7px;margin-top:6px;background:#fff;font-size:12px;cursor:default;}
@@ -1857,6 +1873,7 @@ window.addEventListener('load', () => {
 
     <!-- ---- INFORME JURÍDICO specific fields ---- -->
     <div class="panel-body" id="tab-informe">
+      <div class="oficiar-box" data-oficiar></div>
       <fieldset>
         <legend>¿Es Fiscal?</legend>
         <div class="gender-toggle">
@@ -2443,6 +2460,7 @@ window.addEventListener('load', () => {
     <!-- ---- INFORME JURÍDICO B (segundo informe) ---- -->
     <div class="panel-body" id="tab-informeB" style="display:none">
       <button type="button" class="btn btn-primary btn-sm revc-abrir" onclick="abrirRevisionB()">✅ Checklist etapa B <span class="revc-prog" id="revbProg"></span></button>
+      <div class="oficiar-box" data-oficiar></div>
       <fieldset>
         <legend>Resultado de la etapa técnica</legend>
         <label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;font-weight:600;font-size:12.5px"><input type="checkbox" id="ibRolVecino" style="width:auto;margin-top:2px" onchange="generar()"> <span>Rol vecino: el predio no tiene inscripción vigente ni rol propio · pedir una <b>nueva inscripción</b> sin cancelar la del vecino <span class="hint" style="font-weight:400">(usa la inscripción del panel izquierdo)</span></span></label>
@@ -2502,6 +2520,7 @@ window.addEventListener('load', () => {
     <!-- ---- RESOLUCIÓN B ---- -->
     <div class="panel-body" id="tab-resolucionB" style="display:none">
       <button type="button" class="btn btn-primary btn-sm revc-abrir" onclick="abrirRevisionB()">✅ Checklist etapa B <span class="revc-prog" id="revbProg2"></span></button>
+      <div class="oficiar-box" data-oficiar></div>
 
       <fieldset>
         <legend>Resolución exenta B</legend>
@@ -13753,6 +13772,63 @@ function capitalizarInicial(t){ t = String(t || '').trim(); return t ? t.charAt(
    En Linares, Sagrada Familia, Longaví y Maule el oficio va en Word; en las demás
    comunas, por Doc Digital (cuando no existió principio de coordinación). */
 const DOM_EN_WORD = ['linares', 'sagrada familia', 'longavi', 'maule'];
+/* ---------- ¿Corresponde oficiar? (etapas A y B) ----------
+   Se calcula con los datos ingresados, según el Memorándum N°1-2024: se oficia a la
+   DOM sólo si el inmueble es menor a 5.000 m², rural y la posesión viene de cesiones,
+   compra de cuotas o derechos, documento privado, promesa o simple posesión; no si es
+   herencia o herencia remota. Además avisa campamentos, comités / loteos y los
+   oficios que ya están anotados en la Bitácora. */
+const MODOS_OFICIO_DOM = {comite: 'compraventa de derechos a comité / loteo', compraventaCuota: 'compra de cuota o derechos', cesion: 'cesión de derechos',
+  simple: 'simple posesión', privado: 'documento privado', compraventa: 'compraventa', promesa: 'promesa de compraventa'};
+function evaluarOficios(){
+  const m2 = superficieEnM2() || 0, tipo = val('tipoBien'), modo = val('modoAdq');
+  const sel = q('modoAdq'), modoTxt = sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.trim() : '';
+  const herencia = /^herencia/.test(modo), similar = !!MODOS_OFICIO_DOM[modo];
+  const f = [];
+  f.push(!m2 ? {e: 'duda', t: 'Superficie: falta'}
+    : {e: m2 < 5000 ? 'ok' : 'mal', t: 'Superficie ' + numeroALocal(m2, 2) + ' m² · ' + (m2 < 5000 ? 'menor a 5.000 m²' : '5.000 m² o más')});
+  f.push(tipo === 'Urbano' ? {e: 'mal', t: 'Urbano'} : {e: 'ok', t: 'Rural'});
+  f.push(!modo ? {e: 'duda', t: 'Forma de adquisición: falta'}
+    : {e: herencia ? 'mal' : similar ? 'ok' : 'duda', t: (modoTxt || modo) + (herencia && !/herencia/i.test(modoTxt) ? ' · herencia' : '')});
+  let ver, motivo;
+  if(m2 && m2 >= 5000){ ver = 'no'; motivo = 'No se oficia a la DOM: la superficie es de 5.000 m² o más.'; }
+  else if(tipo === 'Urbano'){ ver = 'no'; motivo = 'No se oficia a la DOM: el inmueble es urbano.'; }
+  else if(herencia){ ver = 'no'; motivo = 'No se oficia a la DOM: la posesión viene de herencia (Memorándum N°1-2024).'; }
+  else if(!m2){ ver = 'revisar'; motivo = 'Falta la superficie para saber si corresponde oficiar a la DOM.'; }
+  else if(!modo){ ver = 'revisar'; motivo = 'Falta la forma de adquisición para saber si corresponde oficiar a la DOM.'; }
+  else if(similar){ ver = 'si'; motivo = 'Corresponde oficiar a la DOM' + (val('comuna') ? ' de ' + val('comuna') : '') + ': menor a 5.000 m², rural y ' + MODOS_OFICIO_DOM[modo] + '.'; }
+  else { ver = 'revisar'; motivo = 'Revisa si «' + (modoTxt || modo) + '» es similar a una cesión o compra de derechos: si lo es, se oficia a la DOM.'; }
+  const extra = [];
+  if(ver === 'si' && val('comuna')) extra.push(DOM_EN_WORD.includes(normTxt(val('comuna'))) ? 'La DOM de ' + val('comuna') + ' recibe el oficio en Word.' : 'Se envía por Doc Digital.');
+  if(modo === 'comite' || val('modoComite')) extra.push('Comité / loteo' + (val('modoComite') ? ' «' + val('modoComite') + '»' : '') + ': en la respuesta de la DOM revisa si es un loteo regular (aprobado) o irregular.');
+  try{
+    const camp = [];
+    ['ubicacion', 'modoComite', 'modoLugarMayorExt'].forEach(id => { if(q(id) && val(id)) CAMP.coincidencias(val(id), val('comuna')).forEach(d => { if(!camp.some(x => x.folio === d.folio)) camp.push(d); }); });
+    if(camp.length) extra.push('⚠ El nombre del inmueble coincide con ' + (camp.length === 1 ? 'el campamento «' + camp[0].nombre + '»' : camp.length + ' campamentos') + ' del Catastro MINVU: revisa con SERVIU.');
+  }catch(e){}
+  const exp = String(val('expN') || '').trim();
+  const hechos = exp ? state.bitacora.filter(t => t.exp === exp && /^oficio/i.test(t.nombre || '')) : [];
+  if(hechos.length) extra.push('Ya anotado en la Bitácora: ' + hechos.map(t => t.nombre + (t.fecha ? ' (' + t.fecha.split('-').reverse().join('-') + ')' : '')).join(' · ') + '.');
+  const yaDom = hechos.some(t => /^oficio dom/i.test(t.nombre));
+  return {ver, motivo, factores: f, extra, yaDom};
+}
+function renderOficiar(){
+  const cajas = document.querySelectorAll('[data-oficiar]'); if(!cajas.length) return;
+  let r; try{ r = evaluarOficios(); }catch(e){ console.error(e); return; }
+  const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const etiqueta = {si: r.yaDom ? 'Sí · ya oficiado' : 'Sí, oficiar', no: 'No corresponde', revisar: 'Revisar'}[r.ver];
+  const html = `<div class="ofi-top"><b>📨 ¿Corresponde oficiar?</b><span class="ofi-ver ${r.ver}">${etiqueta}</span>`
+    + (r.ver === 'si' && !r.yaDom ? `<button type="button" class="btn btn-outline btn-sm" onclick="irAOficioDom()">✉ Ir al oficio DOM</button>` : '') + `</div>`
+    + `<div class="ofi-motivo">${esc(r.motivo)}</div>`
+    + `<div class="ofi-fact">${r.factores.map(x => `<span class="${x.e}">${x.e === 'ok' ? '✓' : x.e === 'mal' ? '✕' : '?'} ${esc(x.t)}</span>`).join('')}</div>`
+    + (r.extra.length ? `<ul class="ofi-extra">${r.extra.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
+  cajas.forEach(c => { c.className = 'oficiar-box ' + r.ver; if(c.innerHTML !== html) c.innerHTML = html; });
+}
+function irAOficioDom(){
+  const b = document.querySelector('#mainTabs button[data-tab="oficios"]'); if(b) b.click();
+  setTimeout(() => { const t = q('ofTipo'); if(t && t.value !== 'dom' && [...t.options].some(o => o.value === 'dom')){ t.value = 'dom'; t.dispatchEvent(new Event('change', {bubbles: true})); } }, 120);
+}
+
 function criterioOficioDom(){
   const m2 = superficieEnM2() || 0, rural = val('tipoBien') !== 'Urbano', modo = val('modoAdq');
   const herencia = /^herencia/.test(modo);
@@ -14545,7 +14621,9 @@ function revcSugerencia(k){
       case 'coordinacion': {
         const exp = String(val('expN') || '').trim();
         const of = exp ? state.bitacora.filter(t => t.exp === exp && /^oficio/i.test(t.nombre || '')).map(t => t.nombre + (t.fecha ? ' (' + t.fecha.split('-').reverse().join('-') + ')' : '')) : [];
-        return of.length ? 'En la bitácora: ' + of.join(' · ') : 'Sin oficios anotados en la bitácora de este expediente';
+        const dom = evaluarOficios();
+        return (dom.ver === 'si' ? 'Corresponde oficiar a la DOM' : dom.ver === 'no' ? 'DOM: no corresponde' : 'DOM: revisar') + ' · '
+          + (of.length ? 'en la bitácora: ' + of.join(' · ') : 'sin oficios anotados en la bitácora');
       }
       case 'loteoDom': return [criterioOficioDom().texto, val('modoComite') ? 'Comité / Loteo: ' + val('modoComite') : ''].filter(Boolean).join(' · ');
       case 'rolAvaluo': return [val('rolAvaluo') ? 'Rol ' + rolesNumeros() : 'Falta el rol de avalúo', val('avaluoTotal') ? 'total ' + money(val('avaluoTotal')) : '', (val('avaluoProporcional') || window.__ultimoProporcional) ? 'proporcional ' + money(val('avaluoProporcional') || window.__ultimoProporcional) : ''].filter(Boolean).join(' · ');
@@ -16389,6 +16467,7 @@ function generarAhora(){
   { const o = q('revComunaRol') && q('revComunaRol').options[0]; if(o) o.textContent = 'Igual a la comuna del inmueble' + (val('comuna') ? ' (' + val('comuna') + ')' : ''); }
   if(activeMainTab() === 'resolucionC' || ['informeB', 'resolucionB'].includes(activeMainTab())) renderRevisionC();
   try{ actualizarProgresoRevision(); }catch(e){}
+  try{ renderOficiar(); }catch(e){}
   autoCbrPrincipal();
   ubicarMinutaCompartida(activeMainTab());
   document.body.dataset.documento = activeMainTab();
