@@ -2209,7 +2209,7 @@ window.addEventListener('load', () => {
     <button type="button" data-c="negativa" onclick="elegirSentidoC('negativa')">✕ Negativa <small>deniega la solicitud</small></button>
   </div>
   <select id="cSentido" onchange="generar()" hidden><option value="positiva">Positiva</option><option value="negativa">Negativa</option></select>
-  <button type="button" class="btn btn-primary btn-sm revc-abrir" onclick="abrirRevisionC()">✅ Checklist <span class="revc-prog" id="revcProg"></span></button>
+  <button type="button" class="btn btn-primary btn-sm revc-abrir" onclick="abrirRevisionC('C')">✅ Checklist <span class="revc-prog" id="revcProg"></span></button>
 </div>
 <p class="c-nota">La resolución y su notificación comparten este resultado. Solicitantes, dirección y comuna se toman del panel izquierdo.</p>
 <input type="hidden" id="vCgrN" value="36"><input type="hidden" id="vCgrAnio" value="2024"><input type="hidden" id="vDelegacion" value="1917, 107 y 108"><input type="hidden" id="vDelegacionAnio" value="1996"><input type="hidden" id="vNomN" value="30"><input type="hidden" id="vNomFecha" value="2026-03-26"><input type="hidden" id="vSubrogancia" value="Decreto Exento RA N° 324/88/2024 de fecha 14 de marzo de 2024 de la Subsecretaría de Bienes Nacionales, que establece orden de subrogancia para el cargo Seremi Maule.">
@@ -2442,6 +2442,7 @@ window.addEventListener('load', () => {
 
     <!-- ---- INFORME JURÍDICO B (segundo informe) ---- -->
     <div class="panel-body" id="tab-informeB" style="display:none">
+      <button type="button" class="btn btn-primary btn-sm revc-abrir" onclick="abrirRevisionB()">✅ Checklist etapa B <span class="revc-prog" id="revbProg"></span></button>
       <fieldset>
         <legend>Resultado de la etapa técnica</legend>
         <label style="display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;font-weight:600;font-size:12.5px"><input type="checkbox" id="ibRolVecino" style="width:auto;margin-top:2px" onchange="generar()"> <span>Rol vecino: el predio no tiene inscripción vigente ni rol propio · pedir una <b>nueva inscripción</b> sin cancelar la del vecino <span class="hint" style="font-weight:400">(usa la inscripción del panel izquierdo)</span></span></label>
@@ -2500,6 +2501,7 @@ window.addEventListener('load', () => {
 
     <!-- ---- RESOLUCIÓN B ---- -->
     <div class="panel-body" id="tab-resolucionB" style="display:none">
+      <button type="button" class="btn btn-primary btn-sm revc-abrir" onclick="abrirRevisionB()">✅ Checklist etapa B <span class="revc-prog" id="revbProg2"></span></button>
 
       <fieldset>
         <legend>Resolución exenta B</legend>
@@ -12350,6 +12352,7 @@ mainTabs.forEach(btn=>{
     { const w = q('presuntosWrap'), slot = q('slotPresuntosNotif'), casa = q('row-obs-notif') && q('row-obs-notif').querySelector('div[style*="flex:1"]');
       if(w && slot && casa){ (tab === 'notificacionPresunto' ? slot : casa).appendChild(w); try{ renderPresuntos(); }catch(e){} } }
     if(tab === 'resolucionC') setTimeout(revisionCAlEntrar, 250);
+    if(tab === 'informeB' || tab === 'resolucionB') setTimeout(revisionBAlEntrar, 250);
     try{ mostrarRecordatorios(tab); }catch(e){}
     moverOrigenPosesion(tab);
     try{ rotularTituloAparente(tab); }catch(e){}
@@ -14499,11 +14502,26 @@ const REVISION_C = [
   {k:'jurisdiccion', auto:true, t:'Cambio de jurisdicción', s:'Conservadores nuevos de Longaví, San Clemente y Maule'},
   {k:'hecha',     t:'Resolución C hecha', final:true}
 ];
-function revisionCDe(exp){
-  if(!state.revisionC || typeof state.revisionC !== 'object') state.revisionC = {};
+/* Checklist de la etapa B (Informe Jurídico B y Resolución B): lo que se revisa
+   antes de aceptar la solicitud y ordenar las publicaciones. Misma ventana y mismo
+   funcionamiento que el de C; cada expediente guarda su propia revisión. */
+const REVISION_B = [
+  {k:'coordinacion', auto:true, sec:'I. Coordinación', t:'Oficios de coordinación realizados', s:'oficios a los servicios (DOM, SERVIU, MINVU, Conservador…) despachados y con su respuesta o plazo vencido'},
+  {k:'loteoDom', auto:true, t:'Loteo regular según respuesta DOM', s:'revisa la respuesta de la DOM: indica si el inmueble forma parte de un loteo regular (aprobado) o irregular'},
+  {k:'rolAvaluo', auto:true, sec:'II. Inmueble', t:'Rol de avalúo', s:'rol correcto, que ampare el inmueble · avalúo fiscal total y proporcional'},
+  {k:'denominacion', auto:true, t:'Denominación del inmueble en el plano calza con la inscripción conservatoria', s:'mismo nombre del predio / lugar en el plano y en la inscripción (fojas, N°, año y Conservador)'},
+  {k:'deslindes', auto:true, t:'Deslindes coinciden en la minuta y en el plano', s:'rumbos, colindantes y medidas iguales en la minuta de deslindes y en el plano'},
+  {k:'vivo', auto:true, sec:'III. Solicitante', t:'Solicitante(s) vivo(s)', s:'si falleció: término anticipado por fallecimiento (Otros → Término por fallecimiento)'},
+  {k:'hecha', t:'Resolución B hecha', final:true}
+];
+let _revModo = 'C';
+function revLista(modo){ return (modo || _revModo) === 'B' ? REVISION_B : REVISION_C; }
+function revisionCDe(exp, modo){
+  const clave = (modo || _revModo) === 'B' ? 'revisionB' : 'revisionC';
+  if(!state[clave] || typeof state[clave] !== 'object') state[clave] = {};
   const k = String(exp || '').trim() || '(sin expediente)';
-  if(!state.revisionC[k]) state.revisionC[k] = {items: {}, obs: ''};
-  return state.revisionC[k];
+  if(!state[clave][k]) state[clave][k] = {items: {}, obs: ''};
+  return state[clave][k];
 }
 /* Lo que el generador ya sabe de cada punto: se muestra como ayuda en la nota. */
 function revcSugerencia(k){
@@ -14523,6 +14541,23 @@ function revcSugerencia(k){
       case 'jurisdiccion': return cambioJurisdiccionC({}) ? 'Se agrega el resuelvo de cambio de jurisdicción' : avisoJurisdiccionC() ? 'Revisar: Conservador nuevo' : '';
       case 'nombreInm': return val('ubicacion') || '';
     }
+    if(_revModo === 'B') switch(k){
+      case 'coordinacion': {
+        const exp = String(val('expN') || '').trim();
+        const of = exp ? state.bitacora.filter(t => t.exp === exp && /^oficio/i.test(t.nombre || '')).map(t => t.nombre + (t.fecha ? ' (' + t.fecha.split('-').reverse().join('-') + ')' : '')) : [];
+        return of.length ? 'En la bitácora: ' + of.join(' · ') : 'Sin oficios anotados en la bitácora de este expediente';
+      }
+      case 'loteoDom': return [criterioOficioDom().texto, val('modoComite') ? 'Comité / Loteo: ' + val('modoComite') : ''].filter(Boolean).join(' · ');
+      case 'rolAvaluo': return [val('rolAvaluo') ? 'Rol ' + rolesNumeros() : 'Falta el rol de avalúo', val('avaluoTotal') ? 'total ' + money(val('avaluoTotal')) : '', (val('avaluoProporcional') || window.__ultimoProporcional) ? 'proporcional ' + money(val('avaluoProporcional') || window.__ultimoProporcional) : ''].filter(Boolean).join(' · ');
+      case 'denominacion': return [val('ubicacion') ? 'Inmueble: ' + val('ubicacion') : '', sinInscripcion() ? 'Carece de inscripción conservatoria' : (val('fojas') ? 'Inscripción: ' + inscripcionFormula() : 'Falta la inscripción')].filter(Boolean).join(' · ');
+      case 'deslindes': {
+        const p = val('bDeslindes') ? parsearDeslindes(val('bDeslindes')) : null;
+        const plano = val('bPlano') ? 'Plano N° ' + planoNumero() : 'Falta el N° de plano';
+        if(!p) return 'Falta la minuta de deslindes · ' + plano;
+        return 'Minuta: ' + p.hallados + ' rumbo' + (p.hallados === 1 ? '' : 's') + (p.sitios.length > 1 ? ' en ' + p.sitios.length + ' lotes' : '') + ' · ' + plano;
+      }
+      case 'vivo': return sols().map(p => p.nombre).filter(Boolean).join(' · ');
+    }
   }catch(e){}
   return '';
 }
@@ -14537,11 +14572,14 @@ function revcFalla(k){
   it.e = it.e === 'falla' ? '' : 'falla';
   renderRevisionC(true); guardarTodo();
 }
-function abrirRevisionC(){
+function abrirRevisionC(modo){
   const m = q('modalRevisionC'); if(!m) return;
+  _revModo = modo === 'B' ? 'B' : 'C';
+  const t = q('revcTitulo'); if(t) t.textContent = '✅ Checklist · ' + (_revModo === 'B' ? 'Etapa B (Informe Jurídico B y Resolución B)' : 'Resolución C');
   m.style.display = 'flex';
   renderRevisionC(true);
 }
+function abrirRevisionB(){ abrirRevisionC('B'); }
 function cerrarRevisionC(){ const m = q('modalRevisionC'); if(m) m.style.display = 'none'; }
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && q('modalRevisionC') && q('modalRevisionC').style.display === 'flex') cerrarRevisionC(); });
 /* Se abre sola la primera vez que se entra a la Resolución C de cada expediente
@@ -14552,30 +14590,54 @@ function revisionCAlEntrar(){
   const exp = String(val('expN') || '').trim() || '(sin expediente)';
   if(_revcMostrada.has(exp)) return;
   _revcMostrada.add(exp);
-  const r = revisionCDe(val('expN'));
-  if((r.items.hecha || {}).e !== 'hecho') abrirRevisionC();
+  const r = revisionCDe(val('expN'), 'C');
+  if((r.items.hecha || {}).e !== 'hecho') abrirRevisionC('C');
+}
+/* Etapa B: se abre sola la primera vez que se entra al Informe Jurídico B o a la
+   Resolución B de cada expediente en esta sesión, mientras no esté «Resolución B hecha». */
+function revisionBAlEntrar(){
+  if(!['informeB', 'resolucionB'].includes(activeMainTab())) return;
+  const exp = 'B|' + (String(val('expN') || '').trim() || '(sin expediente)');
+  if(_revcMostrada.has(exp)) return;
+  _revcMostrada.add(exp);
+  const r = revisionCDe(val('expN'), 'B');
+  if((r.items.hecha || {}).e !== 'hecho') abrirRevisionC('B');
+  else actualizarProgresoRevision();
+}
+/* Avance que se muestra en el botón «✅ Checklist» de cada etapa. */
+function actualizarProgresoRevision(){
+  [['C', 'revcProg'], ['B', 'revbProg'], ['B', 'revbProg2']].forEach(([modo, id]) => {
+    const el = q(id); if(!el) return;
+    const lista = revLista(modo), r = revisionCDe(val('expN'), modo);
+    const h = lista.filter(x => (r.items[x.k] || {}).e === 'hecho').length, f = lista.filter(x => (r.items[x.k] || {}).e === 'falla').length;
+    el.textContent = '· ' + h + '/' + lista.length + ' hechos' + (f ? ' · ' + f + ' con falla' : '');
+  });
 }
 function revcNota(k, v){ const r = revisionCDe(val('expN')); (r.items[k] || (r.items[k] = {e: '', n: ''})).n = v; guardarTodo(); }
 function revcObs(v){ revisionCDe(val('expN')).obs = v; guardarTodo(); }
 function renderRevisionC(forzar){
   const r = revisionCDe(val('expN'));
-  const hechos = REVISION_C.filter(x => (r.items[x.k] || {}).e === 'hecho').length;
-  const fallas = REVISION_C.filter(x => (r.items[x.k] || {}).e === 'falla').length;
-  const prog = `${hechos}/${REVISION_C.length} hechos${fallas ? ' · ' + fallas + ' con falla' : ''}`;
-  if(q('revcProg')) q('revcProg').textContent = '· ' + prog;
+  const LISTA = revLista();
+  const hechos = LISTA.filter(x => (r.items[x.k] || {}).e === 'hecho').length;
+  const fallas = LISTA.filter(x => (r.items[x.k] || {}).e === 'falla').length;
+  const prog = `${hechos}/${LISTA.length} hechos${fallas ? ' · ' + fallas + ' con falla' : ''}`;
+  actualizarProgresoRevision();
   if(q('revcProgModal')) q('revcProgModal').textContent = prog;
   const cont = q('revcCuerpo'); if(!cont) return;
   const m = q('modalRevisionC');
   if(!forzar && (!m || m.style.display !== 'flex')) return;           // la ventana está cerrada
   const expActual = String(val('expN') || '').trim();
   /* no se interrumpe al escribir una nota, salvo que haya cambiado el expediente */
-  if(!forzar && cont.dataset.exp === expActual && cont.contains(document.activeElement)) return;
+  /* Con la ventana abierta y el mismo expediente no se redibuja: un clic en una casilla
+     justo después de salir de otro campo se perdía porque la tabla se rehacía. */
+  if(!forzar && cont.dataset.exp === expActual && cont.dataset.modo === _revModo) return;
+  cont.dataset.modo = _revModo;
   cont.dataset.exp = expActual;
   const esc = t => String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
   const p = sols()[0] || {};
-  cont.innerHTML = `<div class="revc-cab"><b>Exp. N° ${esc(val('expN') || '—')}</b> · ${esc(upper(p.nombre || '—'))} · RUT ${esc(p.rut || '—')} · ${esc(val('comuna') || '—')} · Resolución Tipo C</div>
+  cont.innerHTML = `<div class="revc-cab"><b>Exp. N° ${esc(val('expN') || '—')}</b> · ${esc(upper(p.nombre || '—'))} · RUT ${esc(p.rut || '—')} · ${esc(val('comuna') || '—')} · ${_revModo === 'B' ? 'Etapa B' : 'Resolución Tipo C'}</div>
     <table class="revc-tabla"><thead><tr><th>✓</th><th>Punto</th><th title="Algo le falla">⚠</th><th>Notas</th></tr></thead><tbody>`
-    + REVISION_C.map(x => {
+    + LISTA.map(x => {
         const it = r.items[x.k] || {e: '', n: ''};
         const sug = revcSugerencia(x.k);
         return (x.sec ? `<tr class="revc-sec"><td colspan="4">${esc(x.sec)}</td></tr>` : '') + `<tr class="${it.e || ''}${x.final ? ' final' : ''}">
@@ -16325,7 +16387,8 @@ function generarAhora(){
   sincronizarSiglaPlano();
   aplicarSinInscripcionUI();
   { const o = q('revComunaRol') && q('revComunaRol').options[0]; if(o) o.textContent = 'Igual a la comuna del inmueble' + (val('comuna') ? ' (' + val('comuna') + ')' : ''); }
-  if(activeMainTab() === 'resolucionC') renderRevisionC();
+  if(activeMainTab() === 'resolucionC' || ['informeB', 'resolucionB'].includes(activeMainTab())) renderRevisionC();
+  try{ actualizarProgresoRevision(); }catch(e){}
   autoCbrPrincipal();
   ubicarMinutaCompartida(activeMainTab());
   document.body.dataset.documento = activeMainTab();
@@ -26079,6 +26142,7 @@ function guardarAhora(){
         inscExtra: state.inscExtra || [],
         rolesExtra: state.rolesExtra || [],
         revisionC: state.revisionC || {},
+        revisionB: state.revisionB || {},
         propManual: state.propManual,
         supUnidadAnterior: state.supUnidadAnterior,
         presuntos: state.presuntos,
@@ -26454,6 +26518,7 @@ function restaurarTodo(){
     state.inscExtra = Array.isArray(est.inscExtra) ? est.inscExtra : [];
     state.rolesExtra = Array.isArray(est.rolesExtra) ? est.rolesExtra : [];
     if(est.revisionC && typeof est.revisionC === 'object') state.revisionC = est.revisionC;
+    if(est.revisionB && typeof est.revisionB === 'object') state.revisionB = est.revisionB;
     state.propManual = (typeof est.propManual === 'boolean') ? est.propManual : undefined;
     if(est.supUnidadAnterior) state.supUnidadAnterior = est.supUnidadAnterior;
     if(Array.isArray(est.presuntos)) state.presuntos = est.presuntos;
