@@ -1281,7 +1281,7 @@ function bgFilasAsignaciones(fr){
       const val = sel => { const e = fila.querySelector(sel); return e ? (e.type === 'checkbox' ? e.checked : e.value) : ''; };
       out.push({tabla: tabla.id, nombreTabla, fila,
         exp: c[2].textContent.trim(), estado: c[3].textContent.trim(), comuna: c[4].textContent.trim(), nombre: c[5].textContent.trim(),
-        unidad: c[6].textContent.trim(), etapa: val('.etapa-select'), plazo: val('td:nth-child(9) input'), eval: val('.autoselect'), lista: !!val('.autocheck')});
+        unidad: c[6].textContent.trim(), etapa: val('.etapa-select'), plazo: val('td:nth-child(9) input'), eval: val('.autoselect'), lista: !!val('.autocheck'), tercero: !!val('.tercerocheck')});
     });
   });
   return out;
@@ -1362,7 +1362,7 @@ function bgPintar(qn, total){
         if(f.eval) tags.push(`<span class="tag ${f.eval === 'Positiva' ? 'pos' : 'neg'}">${bgEsc(f.eval)}</span>`);
       });
       if(r.bit) tags.push(`<span class="tag">Bitácora · ${r.bit.tareas.length} tarea${r.bit.tareas.length === 1 ? '' : 's'}</span>`);
-      if(r.cerrada) tags.push('<span class="tag ok">✍ enviada a firma</span>');
+      if(r.cerrada) tags.push(r.asig.some(f => f.tercero) && !(typeof enviadaAFirma === 'function' && enviadaAFirma(r.exp)) ? '<span class="tag ok">👥 cerrada por un tercero</span>' : '<span class="tag ok">✍ enviada a firma</span>');
       const ult = r.bit && r.bit.tareas.length ? r.bit.tareas[r.bit.tareas.length - 1] : null;
       return `<div class="busq-item${i === BG.sel ? ' sel' : ''}" data-i="${i}" role="option">
         <div class="busq-l1"><b>Exp. ${bgResaltar(r.exp || '—', qn)}</b>${r.nombre ? ' · ' + bgResaltar(r.nombre, qn) : ''}</div>
@@ -4300,6 +4300,11 @@ window.addEventListener('load', () => {
   tr.fila-positiva td, tr.fila-negativa td{font-weight:500;}
   tr.fila-lista td{border-left:1px solid #dee2e6 !important;}
   tr.fila-lista td:first-child{box-shadow:inset 4px 0 0 #17a2b8;}
+  /* «Cerrada por un tercero»: finalizada (¿Lista?) sin tarea en la Bitácora */
+  .tercero-lbl{display:flex;align-items:center;justify-content:center;gap:3px;margin-top:4px;font-size:10.5px;color:#6c757d;white-space:nowrap;cursor:pointer;}
+  .tercero-lbl input{margin:0;}
+  tr.fila-tercero td:first-child{box-shadow:inset 4px 0 0 #6f42c1;}
+  tr.fila-tercero .tercero-lbl{color:#6f42c1;font-weight:700;}
   select, input[type=&quot;text&quot;]{padding:4px 6px;font-size:12px;border-radius:4px;}
   input[type=&quot;checkbox&quot;]{transform:scale(1.1);}
   .col-obs{width:260px;}
@@ -9878,10 +9883,51 @@ window.addEventListener('load', () => {
         evt.currentTarget.classList.add(&#x27;active&#x27;);
     }
 
+    /* «Cerrada por un tercero»: un segundo check bajo «¿Lista?». La deja finalizada
+       (marca ¿Lista?) pero NO anota «Documento derivado a firma» en la Bitácora
+       (y si estaba anotada, la quita). */
+    function ponerCheckTercero(fila){
+        const c = fila &amp;&amp; fila.cells &amp;&amp; fila.cells[0];
+        if(!c || c.querySelector(&quot;.tercerocheck&quot;)) return;
+        const lbl = document.createElement(&quot;label&quot;);
+        lbl.className = &quot;tercero-lbl&quot;;
+        lbl.title = &quot;Cerrada por un tercero: queda finalizada (¿Lista?) sin anotar la tarea en la Bitácora&quot;;
+        lbl.innerHTML = &#x27;&lt;input type=&quot;checkbox&quot; class=&quot;tercerocheck&quot; onchange=&quot;marcarTercero(this)&quot;&gt; tercero&#x27;;
+        c.appendChild(lbl);
+    }
+    function ponerChecksTercero(){
+        document.querySelectorAll(&quot;table[data-table-id] tbody tr&quot;).forEach(ponerCheckTercero);
+        document.querySelectorAll(&quot;table[data-table-id] th.col-check&quot;).forEach(th =&gt; {
+            if(th.dataset.tercero) return;
+            th.dataset.tercero = &quot;1&quot;;
+            th.innerHTML = &#x27;¿Lista?&lt;div style=&quot;font-size:10px;font-weight:400;opacity:.85&quot;&gt;o por tercero&lt;/div&gt;&#x27;;
+        });
+    }
+    function marcarTercero(chk){
+        const tr = chk.closest(&quot;tr&quot;), lista = tr.querySelector(&quot;.autocheck&quot;);
+        if(lista) lista.checked = chk.checked;
+        actualizarEstado(chk);
+        if(parent.tareaDerivadoAFirma){
+            const msg = parent.tareaDerivadoAFirma({codigo: tr.cells[2].textContent.trim(), marcado: false});
+            const aviso = tr.closest(&quot;.tab-content&quot;) &amp;&amp; tr.closest(&quot;.tab-content&quot;).querySelector(&quot;.storage-status&quot;);
+            const texto = chk.checked ? &quot;✓ Exp. &quot; + tr.cells[2].textContent.trim() + &quot; cerrado por un tercero (sin tarea en la Bitácora).&quot; + (msg ? &quot; Se quitó «Documento derivado a firma».&quot; : &quot;&quot;) : &quot;&quot;;
+            if(aviso &amp;&amp; texto){
+                if(!aviso.dataset.base) aviso.dataset.base = aviso.textContent;
+                aviso.textContent = texto;
+                clearTimeout(aviso._t);
+                aviso._t = setTimeout(() =&gt; { aviso.textContent = aviso.dataset.base; }, 4000);
+            }
+        }
+    }
+
     function actualizarEstado(element) {
         const tr = element.closest(&quot;tr&quot;);
         const checkbox = tr.querySelector(&quot;.autocheck&quot;);
         const select = tr.querySelector(&quot;.autoselect&quot;);
+        const tercero = tr.querySelector(&quot;.tercerocheck&quot;);
+        /* Desmarcar «¿Lista?» también quita «cerrada por un tercero». */
+        if (tercero &amp;&amp; element === checkbox &amp;&amp; !checkbox.checked) tercero.checked = false;
+        tr.classList.toggle(&quot;fila-tercero&quot;, !!(tercero &amp;&amp; tercero.checked));
 
         if (checkbox &amp;&amp; checkbox.checked) {
             tr.classList.add(&quot;fila-lista&quot;);
@@ -10136,6 +10182,8 @@ function agregarFilaAsignada(tabla, item){
   fila.cells[1].textContent = cuerpo.rows.length + 1;
   [item.codigo,item.estado,item.comuna,item.nombre,item.unidad].forEach((v,i)=&gt;fila.cells[i+2].textContent=v || &#x27;&#x27;);
   fila.querySelector(&#x27;.autocheck&#x27;).checked = false;
+  ponerCheckTercero(fila);
+  { const t = fila.querySelector(&#x27;.tercerocheck&#x27;); if(t) t.checked = false; fila.classList.remove(&#x27;fila-tercero&#x27;); }
   fila.querySelectorAll(&#x27;select,input[type=text]&#x27;).forEach(el=&gt;el.value=&#x27;&#x27;);
   if(item.adjunto){
     const enlace=document.createElement(&#x27;button&#x27;);
@@ -10242,6 +10290,7 @@ function prepararImportacion(tabla){
                     dueno: fila.dataset.dueno || DUENO_INICIAL,
                     origen:fila.dataset.origen, nueva:!!fila.dataset.nueva, estado:fila.cells[3].textContent, comuna:fila.cells[4].textContent, nombre:fila.cells[5].textContent, unidad:fila.cells[6].textContent, adjunto:fila.dataset.adjunto, archivo:fila.dataset.archivo,
                     checked: checkbox ? checkbox.checked : false,
+                    tercero: !!(fila.querySelector(&quot;.tercerocheck&quot;) &amp;&amp; fila.querySelector(&quot;.tercerocheck&quot;).checked),
                     evaluacion: select ? select.value : &quot;&quot;,
                     observacion: input ? input.value : &quot;&quot;,
                     etapa: etapaSel ? etapaSel.value : &quot;&quot;,
@@ -10254,6 +10303,7 @@ function prepararImportacion(tabla){
     }
 
     function cargarDatos() {
+        ponerChecksTercero();
         const tablas = document.querySelectorAll(&quot;table&quot;);
         tablas.forEach(tabla =&gt; {
             const tableId = tabla.getAttribute(&quot;data-table-id&quot;);
@@ -10277,6 +10327,8 @@ function prepararImportacion(tabla){
                         const plazoInput = fila.querySelector(&quot;td:nth-child(9) input&quot;);
 
                         if (checkbox &amp;&amp; item.checked !== undefined) checkbox.checked = item.checked;
+                        const terceroChk = fila.querySelector(&quot;.tercerocheck&quot;);
+                        if (terceroChk) terceroChk.checked = !!item.tercero &amp;&amp; !!item.checked;
                         if (select &amp;&amp; item.evaluacion !== undefined) select.value = item.evaluacion;
                         if (input &amp;&amp; item.observacion !== undefined) input.value = item.observacion;
                         if (etapaSel &amp;&amp; item.etapa !== undefined) etapaSel.value = item.etapa;
@@ -10297,6 +10349,8 @@ function prepararImportacion(tabla){
     function actualizarFilaVisualmente(fila) {
         const checkbox = fila.querySelector(&quot;.autocheck&quot;);
         const select = fila.querySelector(&quot;.autoselect&quot;);
+        const tercero = fila.querySelector(&quot;.tercerocheck&quot;);
+        fila.classList.toggle(&quot;fila-tercero&quot;, !!(tercero &amp;&amp; tercero.checked));
 
         if (checkbox &amp;&amp; checkbox.checked) {
             fila.classList.add(&quot;fila-lista&quot;);
@@ -25459,7 +25513,10 @@ async function sincronizarListaAsignaciones(exp, marcado){
   const fr = await bgFrameAsignaciones(), w = fr && fr.contentWindow; if(!w) return 0;
   let n = 0;
   bgFilasAsignaciones(fr).filter(f => f.exp === exp).forEach(f => {
-    const chk = f.fila.querySelector('.autocheck'); if(!chk || chk.checked === marcado) return;
+    const chk = f.fila.querySelector('.autocheck'), ter = f.fila.querySelector('.tercerocheck');
+    /* «Enviada a firma» de verdad: ya no es «cerrada por un tercero». */
+    if(ter && ter.checked){ ter.checked = false; f.fila.classList.remove('fila-tercero'); n++; }
+    if(!chk || chk.checked === marcado) return;
     chk.checked = marcado; f.fila.classList.toggle('fila-lista', marcado); n++;
   });
   if(n){ try{ w.calcularEstadisticas(); }catch(e){} try{ w.guardarDatos(); }catch(e){} }
@@ -25485,7 +25542,10 @@ function actualizarBotonCerrada(){
   const exp = String(val('expN') || '').trim(), si = cerradaDe(exp);
   b.classList.toggle('marcada', si);
   b.textContent = si ? '✔ Cerrada' : '🔒 Cerrada';
+  const ter = !!(exp && !enviadaAFirma(exp) && (asignacionGuardadaDe(exp) || {}).tercero);
+  if(ter) b.textContent = '✔ Cerrada (tercero)';
   b.title = !exp ? 'Ingresa el N° de expediente para marcarlo como enviado a firma'
+    : ter ? 'Exp. ' + exp + ' cerrado por un tercero en Asignaciones (sin tarea en la Bitácora). Pulsa para desmarcar.'
     : si ? 'Exp. ' + exp + ' enviado a firma (Bitácora y Asignaciones). Pulsa para desmarcar.'
     : 'Marca el Exp. ' + exp + ' como enviado a firma: «Documento derivado a firma» en la Bitácora y «¿Lista?» en Asignaciones';
 }
