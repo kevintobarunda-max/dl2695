@@ -1209,7 +1209,7 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
 </nav>
     <div class="save-bar">
       <button type="button" class="perfil-chip" id="perfilChip" onclick="abrirPerfil()" title="Cambiar de perfil (postulante o abogado/a)">👤 Elegir perfil</button>
-      <span id="avisoGuardado" title="Todo lo que escribes se guarda en este navegador.">Sin cambios guardados aún</span>
+      <span id="avisoGuardado" title="Todo lo que escribes se guarda en este navegador.">Sin cambios aún</span>
       <span class="deshacer-grupo" role="group" aria-label="Deshacer y rehacer">
         <button type="button" id="btnDeshacer" onclick="deshacer()" disabled title="Deshacer el último cambio (Ctrl+Z)">↶ Deshacer</button><button type="button" id="btnRehacer" onclick="rehacer()" disabled title="Rehacer lo deshecho (Ctrl+Y)" aria-label="Rehacer">↷</button>
       </span>
@@ -27438,5 +27438,1027 @@ try{
 })();
 
 </script>
+<!-- ================= REGULARITO · asistente animado =================
+     Explica el generador, entrega recordatorios por etapa, responde preguntas
+     frecuentes (en base a la Circular N°3/2022, el D.L. 2.695/79, su Reglamento
+     D.S. 541/96, la Ley 19.880 y el Dictamen CGR E472.530/2024) y da consejos.
+     Todo funciona dentro del archivo: no se envía nada a ningún servidor. -->
+<style>
+  #regularito{position:fixed;right:16px;bottom:10px;z-index:60;width:86px;height:96px;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;font-family:var(--sans, system-ui, sans-serif);}
+  body[data-tema="rosa"] #regularito{right:112px;}
+  #regularito svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 5px 8px rgba(18,58,107,.28));}
+  #regularito:focus-visible{outline:3px solid #f2b33d;outline-offset:3px;border-radius:14px;}
+  #regularito .rg-cuerpo{animation:rgFlotar 3.4s ease-in-out infinite;transform-origin:60px 120px;}
+  #regularito:hover .rg-cuerpo{animation-duration:1.6s;}
+  #regularito .rg-ojos{transform-origin:60px 71px;animation:rgParpadeo 5.2s infinite;}
+  #regularito .rg-brazo-d{transform-origin:95px 82px;}
+  #regularito.rg-saluda .rg-brazo-d,#regularito:hover .rg-brazo-d{animation:rgSaludo .9s ease-in-out 2;}
+  #regularito .rg-boca-abierta{display:none;}
+  #regularito.rg-hablando .rg-boca{display:none;}
+  #regularito.rg-hablando .rg-boca-abierta{display:block;transform-origin:60px 87px;animation:rgHablar .32s ease-in-out infinite alternate;}
+  #regularito .rg-humo circle{animation:rgHumo 3.6s ease-out infinite;opacity:0;}
+  #regularito .rg-humo circle:nth-child(2){animation-delay:1.2s;}
+  #regularito .rg-humo circle:nth-child(3){animation-delay:2.4s;}
+  #regularito .rg-aviso{display:none;}
+  #regularito.rg-con-aviso .rg-aviso{display:block;animation:rgPulso 1.4s ease-in-out infinite;transform-origin:101px 22px;}
+  @keyframes rgFlotar{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  @keyframes rgParpadeo{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+  @keyframes rgSaludo{0%,100%{transform:rotate(0)}30%{transform:rotate(-32deg)}65%{transform:rotate(-8deg)}}
+  @keyframes rgHablar{from{transform:scaleY(.45)}to{transform:scaleY(1.05)}}
+  @keyframes rgHumo{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:.75}100%{opacity:0;transform:translate(6px,-20px) scale(1.5)}}
+  @keyframes rgPulso{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+
+  /* Globo de diálogo */
+  #rgGlobo{position:fixed;right:20px;bottom:112px;z-index:61;max-width:300px;width:max-content;
+    background:#fff;color:#1d3150;border:1.5px solid #c9d6ea;border-radius:14px;padding:10px 12px 9px;
+    box-shadow:0 10px 28px rgba(18,58,107,.22);font-size:12.5px;line-height:1.45;font-family:var(--sans, system-ui, sans-serif);
+    opacity:0;transform:translateY(8px) scale(.97);pointer-events:none;transition:opacity .22s, transform .22s;}
+  body[data-tema="rosa"] #rgGlobo{right:116px;}
+  #rgGlobo.visible{opacity:1;transform:none;pointer-events:auto;}
+  #rgGlobo::after{content:"";position:absolute;right:30px;bottom:-8px;width:14px;height:14px;background:#fff;
+    border-right:1.5px solid #c9d6ea;border-bottom:1.5px solid #c9d6ea;transform:rotate(45deg);}
+  #rgGlobo .rg-g-tit{font-weight:700;color:#123a6b;margin-bottom:3px;display:flex;align-items:center;gap:6px;padding-right:16px;}
+  #rgGlobo .rg-g-x{position:absolute;top:4px;right:6px;border:0;background:none;font-size:15px;line-height:1;color:#7a8aa3;cursor:pointer;padding:2px 4px;}
+  #rgGlobo .rg-g-acc{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+  #rgGlobo .rg-g-acc button{border:1px solid #b8c8e2;background:#eef3fb;color:#123a6b;border-radius:999px;padding:3px 10px;font-size:11.5px;cursor:pointer;font-weight:600;}
+  #rgGlobo .rg-g-acc button:hover{background:#dde7f6;}
+  #rgGlobo .rg-fuente{display:block;margin-top:4px;font-size:10.5px;color:#6a7a92;}
+
+  /* Panel */
+  #rgPanel{position:fixed;right:16px;bottom:112px;z-index:70;width:min(420px, calc(100vw - 24px));
+    height:min(640px, calc(100vh - 235px));min-height:320px;display:flex;flex-direction:column;background:#f7f9fc;color:#1d3150;
+    border:1px solid #c3d0e4;border-radius:16px;box-shadow:0 18px 50px rgba(10,35,70,.32);overflow:hidden;
+    font-family:var(--sans, system-ui, sans-serif);font-size:13px;line-height:1.5;
+    opacity:0;transform:translateY(12px) scale(.98);pointer-events:none;transition:opacity .2s, transform .2s;}
+  body[data-tema="rosa"] #rgPanel{right:112px;}
+  #rgPanel.abierto{opacity:1;transform:none;pointer-events:auto;}
+  #rgPanel .rg-cab{display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(135deg,#123a6b,#1f4f8f);color:#fff;}
+  body[data-tema="rosa"] #rgPanel .rg-cab{background:linear-gradient(135deg,#b04a74,#d0709a);}
+  #rgPanel .rg-cab .rg-mini{width:38px;height:42px;flex:none;}
+  #rgPanel .rg-cab h2{margin:0;font-size:15px;font-weight:800;letter-spacing:.2px;color:#fff;}
+  #rgPanel .rg-cab p{margin:0;font-size:11px;opacity:.85;}
+  #rgPanel .rg-cab .rg-cab-acc{margin-left:auto;display:flex;gap:4px;}
+  #rgPanel .rg-cab button{border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;border-radius:8px;
+    padding:3px 8px;font-size:12px;cursor:pointer;line-height:1.3;}
+  #rgPanel .rg-cab button:hover{background:rgba(255,255,255,.25);}
+  #rgPanel .rg-pest{display:flex;gap:3px;padding:7px 6px;background:#fff;border-bottom:1px solid #dbe3ef;overflow-x:auto;scrollbar-width:thin;}
+  #rgPanel .rg-pest button{flex:1 1 auto;border:1px solid #cfd9e8;background:#f3f6fb;color:#2a4466;border-radius:999px;padding:4px 7px;
+    font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  #rgPanel .rg-pest button[aria-selected="true"]{background:#123a6b;color:#fff;border-color:#123a6b;}
+  body[data-tema="rosa"] #rgPanel .rg-pest button[aria-selected="true"]{background:#b04a74;border-color:#b04a74;}
+  #rgPanel .rg-cuerpo-panel{flex:1;overflow-y:auto;padding:12px;scroll-behavior:smooth;}
+  #rgPanel .rg-pie{display:flex;gap:6px;padding:8px;background:#fff;border-top:1px solid #dbe3ef;}
+  #rgPanel .rg-pie input{flex:1;min-width:0;border:1.5px solid #c3d0e4;border-radius:999px;padding:7px 12px;font-size:13px;outline:none;background:#fff;color:#1d3150;}
+  #rgPanel .rg-pie input:focus{border-color:#1f4f8f;box-shadow:0 0 0 3px rgba(31,79,143,.15);}
+  #rgPanel .rg-pie button{border:0;background:#d62f3a;color:#fff;border-radius:999px;padding:0 14px;font-weight:700;cursor:pointer;font-size:13px;}
+  #rgPanel .rg-pie button:hover{background:#b9222c;}
+
+  /* Mensajes */
+  .rg-msg{display:flex;gap:8px;margin:0 0 10px;align-items:flex-start;}
+  .rg-msg .rg-av{width:26px;height:29px;flex:none;margin-top:2px;}
+  .rg-msg .rg-burbuja{background:#fff;border:1px solid #d8e1ee;border-radius:4px 14px 14px 14px;padding:8px 11px;max-width:100%;
+    box-shadow:0 1px 2px rgba(0,0,0,.04);}
+  .rg-msg.yo{justify-content:flex-end;}
+  .rg-msg.yo .rg-burbuja{background:#123a6b;color:#fff;border-color:#123a6b;border-radius:14px 4px 14px 14px;max-width:85%;}
+  body[data-tema="rosa"] .rg-msg.yo .rg-burbuja{background:#b04a74;border-color:#b04a74;}
+  .rg-burbuja h4{margin:0 0 4px;font-size:13px;color:#123a6b;}
+  .rg-burbuja p{margin:0 0 6px;}
+  .rg-burbuja p:last-child{margin-bottom:0;}
+  .rg-burbuja ul,.rg-burbuja ol{margin:4px 0 6px;padding-left:18px;}
+  .rg-burbuja li{margin:2px 0;}
+  .rg-burbuja .rg-fuente{display:block;margin-top:6px;padding-top:5px;border-top:1px dashed #d8e1ee;font-size:11px;color:#5d6f8a;}
+  #rgPanel .rg-app{display:inline-block;font-size:10.5px;font-weight:700;color:#1f6b3a;background:#e5f4ea;border-radius:5px;padding:0 5px;margin-right:3px;}
+  .rg-chips{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px;}
+  .rg-chips button{border:1px solid #c6d4e9;background:#eef3fb;color:#123a6b;border-radius:999px;padding:3px 9px;font-size:11.5px;cursor:pointer;text-align:left;}
+  .rg-chips button:hover{background:#dde7f6;}
+  .rg-sec-tit{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#6a7a92;margin:12px 0 6px;}
+  .rg-sec-tit:first-child{margin-top:0;}
+  .rg-rec{list-style:none;margin:0;padding:0;}
+  .rg-rec li{position:relative;background:#fff;border:1px solid #dbe3ef;border-left:4px solid #1f4f8f;border-radius:8px;padding:7px 10px 7px 30px;margin:0 0 6px;}
+  .rg-rec li::before{content:"✓";position:absolute;left:10px;top:7px;color:#d62f3a;font-weight:900;}
+  .rg-rec li.rg-alerta{border-left-color:#e0a21b;background:#fffaf0;}
+  .rg-rec li.rg-alerta::before{content:"!";color:#c98400;}
+  .rg-rec .rg-fuente{display:block;font-size:10.5px;color:#6a7a92;margin-top:2px;}
+  .rg-tarjeta{background:#fff;border:1px solid #dbe3ef;border-radius:10px;margin:0 0 8px;overflow:hidden;}
+  .rg-tarjeta summary{cursor:pointer;padding:9px 12px;font-weight:700;color:#123a6b;list-style:none;display:flex;gap:8px;align-items:flex-start;}
+  .rg-tarjeta summary::-webkit-details-marker{display:none;}
+  .rg-tarjeta summary .rg-ico{flex:none;}
+  .rg-tarjeta summary small{display:block;font-weight:500;color:#5d6f8a;font-size:11.5px;}
+  .rg-tarjeta[open] summary{background:#f1f5fb;border-bottom:1px solid #e2e9f3;}
+  .rg-tarjeta .rg-t-cuerpo{padding:9px 12px 10px;}
+  .rg-tarjeta .rg-t-cuerpo ul{margin:3px 0 6px;padding-left:18px;}
+  .rg-tarjeta .rg-t-cuerpo .rg-fuente{display:block;font-size:11px;color:#5d6f8a;margin-top:4px;}
+  .rg-btn-ir{border:1px solid #1f4f8f;background:#fff;color:#1f4f8f;border-radius:7px;padding:3px 10px;font-size:11.5px;font-weight:700;cursor:pointer;margin-top:6px;}
+  .rg-btn-ir:hover{background:#eef3fb;}
+  .rg-situaciones{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .rg-situaciones button{border:1px solid #d3ddeb;background:#fff;border-radius:10px;padding:8px 9px;text-align:left;cursor:pointer;font-size:12px;color:#1d3150;line-height:1.3;}
+  .rg-situaciones button b{display:block;font-size:15px;margin-bottom:2px;}
+  .rg-situaciones button:hover{border-color:#1f4f8f;background:#f3f7fd;}
+  .rg-nota{font-size:11px;color:#6a7a92;background:#fff;border:1px dashed #cdd8e8;border-radius:8px;padding:6px 9px;margin-top:10px;}
+  .rg-config{display:flex;align-items:center;gap:8px;font-size:12px;background:#fff;border:1px solid #dbe3ef;border-radius:8px;padding:7px 10px;margin:0 0 8px;cursor:pointer;}
+  @media (max-width:640px){ #regularito{width:64px;height:72px;right:8px;} #rgPanel{right:6px;bottom:88px;height:calc(100vh - 110px);} #rgGlobo{right:10px;bottom:86px;max-width:calc(100vw - 30px);} .rg-situaciones{grid-template-columns:1fr;} #rgPanel .rg-pest button{font-size:10.5px;padding:4px 5px;} }
+  @media (prefers-reduced-motion:reduce){ #regularito *,#rgGlobo,#rgPanel{animation:none !important;transition:none !important;} }
+  @media print{ #regularito,#rgGlobo,#rgPanel{display:none !important;} }
+  body.editor-completo #regularito,body.editor-completo #rgGlobo{display:none !important;}
+</style>
+
+<div id="regularito" role="button" tabindex="0" aria-label="Regularito, tu asistente: abrir ayuda, recordatorios y preguntas frecuentes" aria-haspopup="dialog" aria-controls="rgPanel">
+  <svg viewBox="0 0 120 130" aria-hidden="true">
+    <ellipse cx="60" cy="125" rx="30" ry="4.5" fill="#0d2442" opacity=".18"/>
+    <g class="rg-cuerpo">
+      <!-- humo de la chimenea -->
+      <g class="rg-humo" fill="#dfe6f1"><circle cx="85" cy="16" r="3.2"/><circle cx="86" cy="15" r="2.6"/><circle cx="84" cy="17" r="2.2"/></g>
+      <!-- chimenea -->
+      <rect x="78" y="20" width="12" height="22" rx="2" fill="#1f4f8f" stroke="#163a6a" stroke-width="2"/>
+      <!-- pies -->
+      <rect x="35" y="108" width="18" height="11" rx="5.5" fill="#163a6a"/>
+      <rect x="67" y="108" width="18" height="11" rx="5.5" fill="#163a6a"/>
+      <!-- brazo izquierdo con carpeta -->
+      <path d="M27 80 C 17 84, 14 92, 17 99" fill="none" stroke="#163a6a" stroke-width="5" stroke-linecap="round"/>
+      <g transform="rotate(-12 14 100)">
+        <rect x="4" y="92" width="20" height="16" rx="2.5" fill="#f2b33d" stroke="#b97f12" stroke-width="1.6"/>
+        <rect x="6" y="94" width="16" height="12" rx="1.5" fill="#fff" stroke="#e3d6b5" stroke-width=".8"/>
+        <path d="M8.5 97.5h11M8.5 100.5h11M8.5 103.5h7" stroke="#9fb0c8" stroke-width="1.1" stroke-linecap="round"/>
+      </g>
+      <!-- cuerpo / fachada -->
+      <rect x="26" y="50" width="68" height="63" rx="13" fill="#fdfaf3" stroke="#163a6a" stroke-width="2.6"/>
+      <!-- techo -->
+      <path d="M15 58 Q 12 55 15.5 52 L 55 18.5 Q 60 14.5 65 18.5 L 104.5 52 Q 108 55 105 58 Z" fill="#2a5b9c" stroke="#163a6a" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M28 50 L 60 23 L 92 50" fill="none" stroke="#5b86c2" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+      <!-- check rojo del logo -->
+      <path d="M48 40 L 56 48 L 73 30" fill="none" stroke="#d62f3a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- ojos -->
+      <g class="rg-ojos">
+        <ellipse cx="47" cy="71" rx="7" ry="8" fill="#fff" stroke="#163a6a" stroke-width="2"/>
+        <ellipse cx="73" cy="71" rx="7" ry="8" fill="#fff" stroke="#163a6a" stroke-width="2"/>
+        <circle cx="48.5" cy="72.5" r="3.6" fill="#163a6a"/><circle cx="74.5" cy="72.5" r="3.6" fill="#163a6a"/>
+        <circle cx="49.8" cy="71" r="1.3" fill="#fff"/><circle cx="75.8" cy="71" r="1.3" fill="#fff"/>
+      </g>
+      <!-- mejillas -->
+      <ellipse cx="38" cy="84" rx="5" ry="3" fill="#f6a9b4" opacity=".75"/><ellipse cx="82" cy="84" rx="5" ry="3" fill="#f6a9b4" opacity=".75"/>
+      <!-- boca -->
+      <path class="rg-boca" d="M52 84 Q 60 92 68 84" fill="none" stroke="#163a6a" stroke-width="2.4" stroke-linecap="round"/>
+      <ellipse class="rg-boca-abierta" cx="60" cy="87" rx="6" ry="4.6" fill="#8e2330" stroke="#163a6a" stroke-width="2"/>
+      <!-- puerta -->
+      <path d="M53 113 L53 101 Q 53 95 60 95 Q 67 95 67 101 L67 113" fill="#2a5b9c" stroke="#163a6a" stroke-width="2"/>
+      <circle cx="64" cy="105" r="1.3" fill="#f2b33d"/>
+      <!-- brazo derecho (saluda) -->
+      <g class="rg-brazo-d">
+        <path d="M93 82 C 103 78, 107 70, 106 62" fill="none" stroke="#163a6a" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="106" cy="60" r="5" fill="#fdfaf3" stroke="#163a6a" stroke-width="2.2"/>
+      </g>
+      <!-- aviso -->
+      <g class="rg-aviso"><circle cx="101" cy="22" r="8" fill="#d62f3a" stroke="#fff" stroke-width="2"/><text x="101" y="26.5" text-anchor="middle" font-size="12" font-weight="900" fill="#fff" font-family="Arial, sans-serif">!</text></g>
+    </g>
+  </svg>
+</div>
+
+<div id="rgGlobo" role="status" aria-live="polite"></div>
+
+<section id="rgPanel" role="dialog" aria-modal="false" aria-labelledby="rgTitulo" aria-hidden="true">
+  <div class="rg-cab">
+    <svg class="rg-mini" viewBox="10 10 100 110" aria-hidden="true"><use href="#rgMiniSimbolo"/></svg>
+    <div><h2 id="rgTitulo">Regularito</h2><p>Tu asistente del D.L. 2.695/79</p></div>
+    <div class="rg-cab-acc">
+      <button type="button" id="rgBtnConsejos" onclick="rgAlternarConsejos()" title="Activar o silenciar los consejos automáticos">🔔</button>
+      <button type="button" onclick="rgCerrar()" title="Cerrar (Esc)" aria-label="Cerrar">✕</button>
+    </div>
+  </div>
+  <div class="rg-pest" role="tablist" aria-label="Secciones de Regularito">
+    <button type="button" role="tab" data-v="etapa" aria-selected="true">📍 Etapa</button>
+    <button type="button" role="tab" data-v="chat" aria-selected="false">💬 Preguntar</button>
+    <button type="button" role="tab" data-v="oficiar" aria-selected="false">📨 Oficiar</button>
+    <button type="button" role="tab" data-v="situaciones" aria-selected="false">🧭 Situaciones</button>
+    <button type="button" role="tab" data-v="uso" aria-selected="false">🛠 Uso</button>
+  </div>
+  <div class="rg-cuerpo-panel" id="rgCuerpo"></div>
+  <form class="rg-pie" onsubmit="event.preventDefault(); rgPreguntar();">
+    <input type="text" id="rgEntrada" data-temporal autocomplete="off" spellcheck="true" placeholder="Pregúntale a Regularito… (ej.: ¿cuándo oficio a la DOM?)" aria-label="Escribe tu pregunta para Regularito">
+    <button type="submit" aria-label="Enviar pregunta">Enviar</button>
+  </form>
+</section>
+
+<!-- Símbolo reutilizable (cabecera del panel y avatar de los mensajes) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="rgMiniSimbolo" viewBox="10 10 100 110">
+    <rect x="26" y="50" width="68" height="63" rx="13" fill="#fdfaf3" stroke="#163a6a" stroke-width="3"/>
+    <path d="M15 58 Q 12 55 15.5 52 L 55 18.5 Q 60 14.5 65 18.5 L 104.5 52 Q 108 55 105 58 Z" fill="#2a5b9c" stroke="#163a6a" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M48 40 L 56 48 L 73 30" fill="none" stroke="#d62f3a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="48" cy="72" r="5" fill="#163a6a"/><circle cx="72" cy="72" r="5" fill="#163a6a"/>
+    <path d="M51 85 Q 60 93 69 85" fill="none" stroke="#163a6a" stroke-width="3" stroke-linecap="round"/>
+    <path d="M53 113 L53 101 Q 53 95 60 95 Q 67 95 67 101 L67 113" fill="#2a5b9c" stroke="#163a6a" stroke-width="2"/>
+  </symbol>
+</svg>
+
+<script>
+(function(){
+/* ------------------------------------------------------------------
+   FUENTES (los 5 documentos del repositorio)
+   ------------------------------------------------------------------ */
+const F = {
+  C3: 'Circular N°3/2022',
+  DL: 'D.L. N°2.695/1979',
+  DS: 'D.S. N°541/1996 (Reglamento)',
+  L:  'Ley N°19.880',
+  CGR:'Dictamen CGR N°E472.530/2024'
+};
+const fu = (...xs) => xs.join(' · ');
+const APP = '<span class="rg-app">GENERADOR</span>';
+
+/* ------------------------------------------------------------------
+   PREGUNTAS FRECUENTES
+   id · cat · q (pregunta) · k (palabras clave y sinónimos) · a (respuesta) · f (fuente) · t (pestañas donde es pertinente)
+   ------------------------------------------------------------------ */
+const FAQ = [
+/* ---------- Requisitos y admisibilidad ---------- */
+{id:'quien', cat:'Requisitos', q:'¿Quién puede pedir regularizar con el D.L. 2.695?',
+ k:'quien puede postular solicitar requisitos beneficiario poseedor material regularizar titulo imperfecto sin titulo',
+ a:`<p>Los <b>poseedores materiales</b> de inmuebles rurales o urbanos que <b>carecen de título inscrito o lo tienen imperfecto</b>, y cuyo avalúo fiscal está bajo el límite legal. El Ministerio les reconoce la calidad de <b>poseedores regulares</b> para que adquieran el dominio por prescripción de corto tiempo.</p><p>La CGR aclaró que también puede acceder quien tiene un título inscrito pero imperfecto (que no lo habilita para adquirir el dominio), si cumple los demás requisitos.</p>`,
+ f:fu(F.DL+' art. 1°', F.CGR, F.C3+' (introducción)'), t:['informe']},
+{id:'avaluo', cat:'Requisitos', q:'¿Cuál es el límite de avalúo fiscal?',
+ k:'avaluo maximo cuanto fiscal limite tope utm unidades tributarias 800 380 rural urbano exceso pequeña propiedad',
+ a:`<p>El avalúo fiscal para el impuesto territorial debe ser <b>inferior a 800 UTM si es rural</b> o <b>a 380 UTM si es urbano</b>. Se considera el avalúo <b>vigente a la fecha en que se presenta la solicitud</b>.</p><p>Si lo excede, el motivo de rechazo en el Informe A es «Exceso de avalúo fiscal». ${APP}</p><p class="rg-fuente" style="border:0;padding:0">Ojo: el PDF del D.L. que está en el repositorio es el texto original de 1979 (1.200/480). Las cifras 800/380 son las del texto vigente que cita la CGR.</p>`,
+ f:fu(F.DL+' art. 1° inc. 2°', F.CGR), t:['informe']},
+{id:'desglose', cat:'Requisitos', q:'¿Puedo descontar las construcciones del avalúo?',
+ k:'descontar construcciones mejoras avaluo desglosado proporcional ordinario 52 excede',
+ a:`<p>Sí. Según el Ordinario N°52 (29-03-1999) de la División Jurídica, para la admisibilidad se puede <b>descontar del avalúo el monto de una construcción hecha a cuenta y costo del propio solicitante</b>.</p><p>Se prueba de preferencia con el <b>avalúo desglosado</b> con indicación de la superficie; en su defecto, con cualquier medio que acredite fehacientemente el valor de esas construcciones.</p><p>En el Informe A usa la observación «Avalúo Fiscal Proporcional tras deducir las mejoras». ${APP}</p>`,
+ f:F.C3+' punto 4.2.1', t:['informe']},
+{id:'posesion', cat:'Requisitos', q:'¿Qué requisitos debe cumplir la posesión?',
+ k:'requisitos posesion cinco 5 años continua exclusiva violencia clandestinidad juicio pendiente',
+ a:`<ul><li>Estar en posesión del inmueble, por sí o por otra persona en su nombre, en forma <b>continua y exclusiva</b>, <b>sin violencia ni clandestinidad</b>, durante <b>cinco años a lo menos</b>.</li><li>Acreditar que <b>no hay juicio pendiente</b> en su contra sobre el dominio o la posesión, iniciado antes de la solicitud (se acredita con declaración jurada).</li></ul><p>Que existan inscripciones de dominio anteriores sobre el inmueble <b>no es obstáculo</b>.</p>`,
+ f:fu(F.DL+' arts. 2° y 6°'), t:['informe','informeB','posesion']},
+{id:'acreditar', cat:'Requisitos', q:'¿Cómo se acredita la posesión material?',
+ k:'acreditar probar posesion material pruebas boletas recibos fotografias contribuciones impuesto territorial hechos positivos 925',
+ a:`<p>En la forma del <b>art. 925 del Código Civil</b>: con hechos positivos de aquellos a que sólo da derecho el dominio (cercos, construcciones, plantaciones, etc.).</p><ul><li>Sirven boletas, recibos, fotografías, pago de contribuciones… La lista es <b>no taxativa</b> y se aprecia prudencialmente.</li><li>El pago del impuesto territorial puede ser <b>plena prueba</b> si es regular, continuo y duradero.</li><li>La posesión se <b>verifica en terreno</b> por el técnico, como ministro de fe.</li></ul>`,
+ f:fu(F.DL+' arts. 4° y 10°', F.C3+' puntos 4.1.2 e) y 3.5'), t:['informe','informeB','posesion']},
+{id:'sumar', cat:'Requisitos', q:'¿Se puede sumar la posesión de los antecesores?',
+ k:'sumar agregar posesion antecesores titulo aparente promesa compraventa mejoras derechos acciones descendiente heredero presunto',
+ a:`<p>Sí: el solicitante puede agregar a la suya la posesión (legal o material) de sus antecesores, siempre que:</p><ul><li>el inmueble <b>no forme parte de uno inscrito de mayor extensión</b>, y</li><li>exista <b>al menos un título aparente</b> que haga presumible la continuidad.</li></ul><p>Son títulos aparentes, entre otros: la <b>promesa de compraventa de plazo vencido</b>, la <b>adquisición de mejoras o de derechos y acciones</b> (instrumento público o privado) y ser <b>descendiente o heredero presunto</b> del poseedor anterior. Invocar una promesa no significa reconocer dominio ajeno.</p>`,
+ f:F.DL+' art. 3°', t:['informe']},
+{id:'tenedor', cat:'Requisitos', q:'¿Un arrendatario o mero tenedor puede regularizar?',
+ k:'arrendatario mero tenedor tenencia 714 comodato reconoce dominio ajeno dolo malicioso',
+ a:`<p><b>No.</b> La norma no ampara a los meros tenedores (art. 714 C.C.: quien tiene la cosa no como dueño, sino en lugar o a nombre del dueño).</p><p>Además, quien obtiene maliciosamente el reconocimiento comete delito (penas del art. 473 C.P.) y <b>se presume el dolo</b> si al presentar la solicitud era arrendatario, mero tenedor o había reconocido dominio ajeno por escrito.</p><p>En el Informe A el motivo de rechazo es «Antecesor detentaba la calidad de mero tenedor». ${APP}</p>`,
+ f:fu(F.C3+' punto 4.2.3', F.DL+' art. 9°'), t:['informe']},
+{id:'excluidos', cat:'Requisitos', q:'¿Qué inmuebles no se pueden regularizar?',
+ k:'excluidos no aplica fiscal fisco municipal municipio serviu servicio publico descentralizado gobierno regional indigena isla de pascua autorizacion',
+ a:`<ul><li><b>Inmuebles fiscales</b> (inscritos a nombre del Fisco): impedimento absoluto.</li><li>Inmuebles de <b>municipios, SERVIU u otros servicios públicos descentralizados</b>: sólo con <b>autorización expresa</b> del representante legal de la institución propietaria. Esa autorización la tramita el propio interesado y se adjunta a la resolución.</li><li>Los demás casos del art. 8° (p. ej., tierras indígenas, Isla de Pascua).</li></ul><p>Motivo de rechazo en el Informe A: «El inmueble detenta la calidad de propiedad fiscal». ${APP}</p>`,
+ f:fu(F.DL+' art. 8°', F.C3+' punto 4.1.1 f)'), t:['informe']},
+{id:'frontera', cat:'Requisitos', q:'¿Qué pasa si el inmueble está en zona fronteriza?',
+ k:'zona fronteriza frontera dificrol direccion nacional fronteras limites autorizacion',
+ a:`<p>Se requiere <b>autorización previa de la Dirección Nacional de Fronteras y Límites del Estado</b>.</p>`, f:F.DL+' art. 7°', t:['informe','oficios']},
+{id:'cabida', cat:'Requisitos', q:'¿Hay una superficie mínima o máxima para regularizar?',
+ k:'superficie minima maxima cabida hectareas 0,5 subdivision division predial 3516 articulo 55 lguc',
+ a:`<p><b>No hay cabida mínima ni máxima</b>: el criterio es el avalúo.</p><ul><li>No se entiende que hay división cuando se regulariza una parte de un inmueble de mayor extensión (art. 31 inc. 2°).</li><li>El D.L. 3.516 exceptúa expresamente al D.L. 2.695 de su mínimo de 0,5 ha.</li><li>Según la CGR, tampoco rige la restricción de subdividir del art. 55 de la LGUC ni la subdivisión predial mínima de los planes intercomunales.</li></ul><p><b>Excepción:</b> nada de esto ampara <b>loteos irregulares</b> que formen nuevos núcleos urbanos.</p>`,
+ f:fu(F.C3+' punto 1.1.1', F.CGR), t:['informe','informeB']},
+{id:'loteo', cat:'Situaciones', q:'¿Se puede regularizar un terreno que es parte de un loteo irregular?',
+ k:'loteo irregular subdivision de hecho nucleo urbano asentamiento irregular 20234 lguc parcelas cesiones',
+ a:`<p><b>No.</b> Los terrenos particulares que forman parte de <b>loteos o subdivisiones irregulares de predios rurales</b> que configuren posibles nuevos núcleos urbanos deben cumplir la normativa urbanística (LGUC y OGUC). No corresponde el D.L. 2.695.</p><ul><li>Si la DOM, SERVIU o SEREMI MINVU informan que es un <b>Asentamiento Irregular</b> no acogido a la Ley 20.234 y <b>sin recepción provisoria</b>: se <b>rechaza de inmediato</b>.</li><li>Con <b>recepción provisoria</b> de la DOM: en el generador, la observación indica avanzar sólo hasta la Resolución B mientras no exista Recepción Definitiva. ${APP}</li></ul><p>Motivos de rechazo en el Informe A: «Loteo irregular» y «Loteo constatado por consulta obligatoria». ${APP}</p>`,
+ f:fu(F.C3+' puntos 1.1.1 y 4.4', F.CGR), t:['informe','oficios','campamentos']},
+{id:'sininsc', cat:'Situaciones', q:'¿Qué hago si el inmueble no tiene inscripción conservatoria?',
+ k:'sin inscripcion conservatoria carece inmatriculado primera inscripcion no inscrito rol sin inscripcion',
+ a:`<p><b>No es motivo de rechazo.</b> Se tramita normalmente y la resolución ordena practicar la <b>primera inscripción</b> (art. 39 D.L. 2.695).</p><p>Si el Conservador se niega a practicarla, el solicitante debe recurrir a la vía judicial (arts. 13 y 18 del Reglamento del Registro Conservatorio).</p><p>En el generador: observación «el rol no registra inscripción conservatoria» y la casilla «Carece de Inscripción Conservatoria». ${APP}</p>`,
+ f:F.C3+' punto 1.3', t:['informe','resolucionC']},
+{id:'cesion', cat:'Situaciones', q:'¿Se puede regularizar si el título es una cesión de derechos?',
+ k:'cesion de derechos acciones y derechos compraventa de derechos titulo imperfecto cedente cesionario',
+ a:`<p><b>Sí.</b> La cesión de derechos (por instrumento público o privado) es un título imperfecto que permite acoger la solicitud (arts. 3° inc. 2°, 10 inc. 1° y 19 del D.L.).</p><p>Quien vendió o prometió vender y recibió dinero <b>no puede oponerse</b> como poseedor inscrito; sólo puede pedir compensación en dinero.</p><p><b>Pero</b> si la cesión está inscrita y el terreno es parte de un <b>loteo irregular rural</b> que forma un nuevo núcleo urbano, <b>no procede</b> (Dictamen 42.084/2017).</p><p>📨 Si hay cesiones o compraventa de acciones y derechos inscritas, el inmueble es <b>rural</b> y la cabida es <b>menor</b> que la del rol o la inscripción: <b>oficia a DOM, SERVIU y SEREMI MINVU antes del primer informe jurídico</b>.</p>`,
+ f:fu(F.C3+' puntos 4.2.4.1 y 4.4', F.DL+' art. 19 N°1'), t:['informe','oficios']},
+{id:'herencia', cat:'Situaciones', q:'¿Se puede regularizar un inmueble de una comunidad hereditaria?',
+ k:'herencia herederos comunidad hereditaria sucesion causante heredero presunto posesion efectiva comuneros cuota',
+ a:`<p><b>Sí</b>, si la posesión proviene de una herencia, remota o reciente (art. 3° inc. 2°: el heredero presunto tiene título aparente).</p><ul><li>Sólo para herencias de <b>difícil u onerosa tramitación</b>.</li><li>Son <b>presuntos dueños todos los herederos</b> con cuota o derechos en el inmueble: hay que notificarlos.</li><li>Los certificados de <b>nacimiento, matrimonio o defunción</b> pasan a ser <b>necesarios</b> (no adicionales).</li><li>El comunero no puede oponerse como poseedor inscrito; puede pedir compensación en dinero.</li></ul><p>Usa la pestaña «Cuota hereditaria» y la observación de herederos del Informe A. ${APP}</p>`,
+ f:fu(F.C3+' puntos 4.2.4.2 y 4.1.3 a)', F.DL+' arts. 3° y 19'), t:['informe','cuotaHereditaria','notificacionPresunto']},
+{id:'clausula', cat:'Situaciones', q:'¿Vale la cláusula del contrato que dice que el solicitante ya tiene 5 años de posesión?',
+ k:'clausula contrato declara cinco años posesion fecha origen declaracion autenticidad',
+ a:`<p>La posesión es un <b>hecho</b> que se acredita con hechos positivos (art. 4° D.L. y 925 C.C.), no con las propias declaraciones del interesado, y se verifica en terreno.</p><ul><li>Si los antecedentes y hechos posesorios son <b>consistentes</b> con la cláusula, se le puede dar plena validez y tomar esa fecha como origen de la posesión.</li><li>Si la solicitud se funda <b>sólo</b> en esa cláusula, se <b>desecha</b> por falta de autenticidad.</li></ul>`,
+ f:F.C3+' punto 4.2.2', t:['informe']},
+{id:'cora', cat:'Situaciones', q:'¿Se pueden regularizar bienes provenientes de la ex CORA (Reforma Agraria)?',
+ k:'cora reforma agraria bienes comunes 19386 sector reformado parcela asignatario',
+ a:`<p><b>Por regla general no</b>: los bienes comunes del sector reformado tienen un procedimiento judicial no contencioso (Ley 19.386) y las normas de liquidación de comunidades.</p><p><b>Por excepción sí</b>, cuando sea prácticamente imposible aplicar esa normativa: innumerables transferencias de derechos, o titulares fallecidos con posesiones efectivas difíciles. En ese caso se aplica el art. 10 inc. 1°, porque regularizar por otras leyes es difícil u oneroso.</p>`,
+ f:F.C3+' punto 4.3', t:['informe']},
+{id:'obligatorios', cat:'Requisitos', q:'¿Qué documentos son obligatorios en la postulación?',
+ k:'documentos obligatorios requisitos de forma formularios certificado informaciones previas litigios rol residencia junta de vecinos',
+ a:`<ol type="a"><li><b>Formularios N°1, 2, 3 y 4</b>, completos desde el ingreso (lo vela el SIAC).</li><li><b>Certificado de Informaciones Previas</b> de la DOM. Si el inmueble no está inscrito y la DOM no puede emitirlo, basta un certificado que declare esa imposibilidad.</li><li><b>Certificado de litigios</b> del Conservador, más declaración jurada.</li><li><b>Rol de avalúo</b>. Si no lo tiene: ir al SII con la dirección de un vecino colindante.</li><li><b>Certificado de residencia</b> (Junta de Vecinos u otro).</li></ol><p>Cuando corresponda:</p><ul><li>autorización de SERVIU, municipio o servicio descentralizado (art. 8°);</li><li>recepción provisoria o definitiva de obras (Ley 20.234);</li><li>poder notarial y cédula del representante.</li></ul><p>Si falta algo: <b>requerir que lo subsane en 5 días</b>, con apercibimiento de tenerlo por desistido (art. 31 Ley 19.880).</p>`,
+ f:fu(F.C3+' punto 4.1.1', F.L+' art. 31'), t:['informe']},
+{id:'necesarios', cat:'Requisitos', q:'¿Qué documentos son necesarios y cuáles adicionales?',
+ k:'documentos necesarios adicionales dominio vigente hipotecas gravamenes cedula certificado numero riesgo no expropiacion ruralidad',
+ a:`<p><b>Necesarios:</b></p><ul><li>Dominio Vigente</li><li>Hipotecas y Gravámenes, Interdicciones y Prohibiciones</li><li>Cédula por ambos lados</li><li>Certificado de Número (inmuebles urbanos)</li><li>Documentos del origen de la posesión y de la posesión por 5 años</li><li>Certificado de Riesgo DOM, si la SEREMI lo pide</li></ul><p><b>Adicionales:</b></p><ul><li>Certificados de nacimiento, matrimonio o defunción (son <b>necesarios</b> si hay herencia o parentesco)</li><li>Reconocimiento de posesión de copropietarios o coherederos</li><li>Formulario Único de Derivación (Subsistema Seguridad y Oportunidades)</li><li>Certificado de No Expropiación o de ruralidad</li><li>Cualquier otro antecedente útil</li></ul>`,
+ f:F.C3+' puntos 4.1.2 y 4.1.3', t:['informe']},
+{id:'declaracion', cat:'Requisitos', q:'¿Ante quién se presta la declaración jurada?',
+ k:'declaracion jurada ministro de fe abogado notario gratuita',
+ a:`<p>Puede prestarse ante los <b>abogados del Ministerio</b> (o los contratados conforme al art. 40), como ministros de fe. Es <b>gratuita</b>. A falta de abogado, la autoriza el subrogante legal del SEREMI o del Jefe de Oficina Provincial.</p><p>Debe cubrir:</p><ul><li>la posesión;</li><li>su origen;</li><li>los poseedores anteriores;</li><li>las inscripciones conocidas;</li><li>la inexistencia de juicio pendiente.</li></ul>`,
+ f:fu(F.DS+' art. 4°', F.DL+' arts. 5° y 6°'), t:['informe']},
+{id:'subsidio', cat:'Requisitos', q:'¿Existe subsidio para el trámite?',
+ k:'subsidio financiamiento costo pago tramo gratuito escasos recursos copago',
+ a:`<p>Sí. El Ministerio puede financiar total o parcialmente el trámite a personas sin recursos suficientes, según el puntaje del instrumento de caracterización social (el reglamento habla de CAS 2) y por <b>tramos</b>.</p><ul><li><b>Grupos prioritarios:</b> adulto mayor, mujer jefa de hogar, persona con discapacidad, pueblos originarios y grupo familiar con menores. También cuenta la antigüedad de la postulación.</li><li><b>No se otorga dos veces</b> a la misma persona.</li><li>Se pide <b>junto con la postulación</b>.</li></ul>`,
+ f:F.DS+' arts. 24 a 30', t:[]},
+
+/* ---------- Procedimiento ---------- */
+{id:'inicio', cat:'Procedimiento', q:'¿Cuándo se entiende iniciado el procedimiento?',
+ k:'inicio procedimiento ingreso postulacion siac sistred folio de oficio',
+ a:`<p>Con la solicitud del interesado en la SEREMI u Oficina Provincial. Excepcionalmente puede iniciarse de oficio, a favor del Fisco (art. 22 D.L. 1.939/77).</p><p>Se entiende iniciado cuando se completa la <b>recepción en el SIAC</b> con la asignación del <b>folio SISTRED</b>.</p>`,
+ f:F.C3+' punto 1', t:['informe']},
+{id:'etapas', cat:'Procedimiento', q:'¿Cuáles son las etapas del procedimiento?',
+ k:'etapas procedimiento resolucion a b c flujo pasos orden tramite',
+ a:`<ol><li><b>Informe Jurídico y Resolución A:</b> se admite o rechaza a trámite (art. 10). Desde aquí pueden oponerse terceros.</li><li><b>Etapa técnica:</b> el técnico verifica en terreno la posesión y los deslindes, con plano si es necesario.</li><li><b>Informe Jurídico B y Resolución B:</b> se acepta o deniega la solicitud. Si se acepta, se ordenan <b>2 publicaciones y carteles</b> (art. 11).</li><li><b>Oposición:</b> plazo de <b>60 días hábiles</b> desde la última publicación.</li><li><b>Resolución C:</b> sin oposición y con certificación, ordena la <b>inscripción</b> en el Conservador (art. 12).</li><li>Con la inscripción el solicitante es poseedor regular. A los <b>2 años</b> se hace dueño por prescripción (art. 15).</li></ol>`,
+ f:fu(F.DL+' arts. 10 a 15', F.C3+' punto 5.1', F.CGR), t:[]},
+{id:'resA', cat:'Procedimiento', q:'¿Qué hace la Resolución A?',
+ k:'resolucion a admite a tramite acoge tramitacion informe juridico primero',
+ a:`<p>Admite (o rechaza) a trámite la solicitud, <b>previo informe jurídico</b>, cuando a juicio del Servicio sea difícil u onerosa la regularización por otras leyes. Luego el personal técnico comprueba en terreno los requisitos del art. 2°.</p><p>Desde la Resolución A los terceros pueden ejercer la <b>oposición</b>.</p>`,
+ f:fu(F.DL+' art. 10', F.C3+' punto 5.1'), t:['informe','resolucion']},
+{id:'tecnico', cat:'Procedimiento', q:'¿Qué debe contener el informe técnico y cuándo se hace plano?',
+ k:'informe tecnico mensura acta terreno topografo ministro de fe plano deslindes minuta',
+ a:`<p>El técnico, en calidad de <b>ministro de fe</b>, verifica en terreno los hechos posesorios del art. 2° N°1, los consigna en el <b>acta</b> y luego ejecuta la etapa técnica. Esos hechos fundamentan el informe jurídico.</p><p>El <b>plano</b> sólo se levanta cuando los deslindes no bastan para individualizar suficientemente el inmueble.</p><p>Puedes leer el Informe Técnico, la Minuta de Deslindes o el Informe de rechazo con el 🔎 Lector de documentos. ${APP}</p>`,
+ f:fu(F.C3+' punto 3.5', F.DL+' art. 10', F.DS+' art. 5°'), t:['informeB','posesion','lectorDocumentos']},
+{id:'publicaciones', cat:'Procedimiento', q:'¿Cómo son las publicaciones y los carteles?',
+ k:'publicaciones avisos diario periodico carteles dias 1 y 15 extracto',
+ a:`<ul><li><b>Dos publicaciones</b> en el diario o periódico que señale el Servicio, los días <b>1 y 15 del mes</b> (o la edición siguiente si ese día no sale).</li><li><b>2 carteles</b> fijados dentro de los 15 días hábiles siguientes a la 2ª publicación, de preferencia en la SEREMI u Oficina Provincial, Correos o el Conservador. Deben permanecer <b>15 días</b> a lo menos e indicar la fecha de la 2ª publicación y el vencimiento del plazo de oposición.</li><li>Los avisos llevan:<ul><li>el extracto de la resolución;</li><li>el peticionario;</li><li>la ubicación y los deslindes;</li><li>la denominación;</li><li>la superficie aproximada;</li><li>la inscripción, si se conoce.</li></ul></li></ul>`,
+ f:fu(F.DL+' art. 11', F.DS+' art. 4°'), t:['resolucionB','notificacionB']},
+{id:'resC', cat:'Procedimiento', q:'¿Cuándo y cómo se dicta la Resolución C?',
+ k:'resolucion c ordena inscripcion conservador certificacion contenido',
+ a:`<p>Cuando <b>no hubo oposición</b> en plazo, <b>previa certificación</b> de ese hecho, de las publicaciones y de los carteles. Ordena inscribir el inmueble en el Registro de Propiedad del Conservador.</p><ul><li><b>Contiene:</b><ul><li>la individualización del o los peticionarios;</li><li>la ubicación y los deslindes;</li><li>la denominación;</li><li>la superficie aproximada.</li></ul></li><li>Está <b>exenta de toma de razón</b> y <b>no requiere escritura pública</b>.</li><li>Cita todas las inscripciones que forman el dominio pleno. Si no hay inscripción previa, ordena la primera inscripción.</li></ul><p>Usa «✅ Checklist · Resolución C» y «＋ Agregar otra inscripción» si son varias. ${APP}</p>`,
+ f:fu(F.DL+' art. 12', F.C3+' puntos 1.3 y 3.7'), t:['resolucionC']},
+{id:'inscripcion', cat:'Procedimiento', q:'¿Qué pasa una vez inscrita la resolución?',
+ k:'inscripcion efectos poseedor regular justo titulo prescripcion dos años dueño conservador contribuciones',
+ a:`<ul><li>La resolución es <b>justo título</b>. Inscrita, el interesado es <b>poseedor regular</b>, aunque existan otras inscripciones no canceladas materialmente.</li><li>Tras <b>dos años completos</b> de posesión inscrita no interrumpida, se hace <b>dueño por prescripción</b>, que no se suspende en caso alguno.</li><li>El Conservador inscribe a requerimiento del Servicio o del interesado. <b>No exige</b> pago de contribuciones ni de deudas de pavimentación.</li></ul>`,
+ f:fu(F.DL+' arts. 14 y 15', F.CGR), t:['resolucionC','notificacionC']},
+{id:'cbrRehusa', cat:'Situaciones', q:'¿Qué pasa si el Conservador se niega a inscribir?',
+ k:'conservador rehusa niega inscribir reparo rechaza inscripcion cbr',
+ a:`<p>Si el reparo <b>no puede subsanarlo el Servicio</b>, el solicitante debe recurrir a la <b>vía judicial</b> (art. 18 del Reglamento del Registro Conservatorio) y <b>termina</b> el procedimiento administrativo.</p>`,
+ f:F.C3+' punto 1.2', t:['resolucionC','notificacionC']},
+{id:'masivo', cat:'Procedimiento', q:'¿Se puede dictar una sola resolución para varios inmuebles?',
+ k:'saneamiento masivo varios inmuebles mismo plano una sola resolucion',
+ a:`<p>Sí. En saneamientos masivos de propiedades de un <b>mismo plano</b> o con un mismo origen de posesión, puede dictarse <b>una sola resolución</b> para todas. El Conservador practica una inscripción por inmueble.</p><p>Para oficiar varios expedientes juntos está el «📋 OFICIO MASIVO» en Oficios. ${APP}</p>`,
+ f:F.DS+' art. 7° inc. 2°', t:['oficios','resolucionC']},
+{id:'motivacion', cat:'Procedimiento', q:'¿Cómo deben redactarse los informes y resoluciones?',
+ k:'motivacion fundamentar fundado redactar concision brevedad imparcialidad considerandos',
+ a:`<ul><li><b>Motivados:</b> referencia clara a los hechos y al derecho, razonamiento desarrollado y una decisión que se reconduce a una regla del D.L. (arts. 11 y 41 Ley 19.880).</li><li><b>Concisos y breves:</b> sin análisis innecesariamente complejos que hagan perder lo relevante.</li></ul>`,
+ f:fu(F.C3+' puntos 3.1 y 3.2', F.L+' arts. 11 y 41'), t:['informe','informeB','resolucion','resolucionB','resolucionC']},
+{id:'deoficio', cat:'Procedimiento', q:'¿Puedo pedir documentos de oficio en vez de exigírselos al solicitante?',
+ k:'de oficio pedir documentos organismo analista requerir directamente 42',
+ a:`<p>Sí. El analista jurídico <b>debe requerir directamente</b> la documentación pertinente al organismo correspondiente (art. 42 letra a) del D.L.).</p>`,
+ f:F.C3+' punto 3.3', t:['informe','oficios']},
+{id:'duracion', cat:'Procedimiento', q:'¿Cuánto puede durar el procedimiento?',
+ k:'duracion plazo maximo seis meses demora',
+ a:`<p>Según la Ley 19.880, el procedimiento <b>no puede exceder de 6 meses</b> desde su iniciación hasta la decisión final, salvo caso fortuito o fuerza mayor.</p>`,
+ f:F.L+' art. 27', t:[]},
+{id:'plazos', cat:'Procedimiento', q:'¿Cómo se cuentan los plazos?',
+ k:'plazos computo dias habiles sabado domingo festivo vence prorroga contar',
+ a:`<ul><li>Son de <b>días hábiles</b>: no cuentan sábados, domingos ni festivos.</li><li>Corren desde el <b>día siguiente</b> a la notificación o publicación.</li><li>Si el último día es inhábil, se prorroga al primer día hábil siguiente.</li></ul>`,
+ f:F.L+' art. 25', t:['notificacion','notificacionB','notificacionC','notificacionRep']},
+{id:'notificar', cat:'Procedimiento', q:'¿Cómo y en qué plazo se notifica una resolución?',
+ k:'notificar notificacion carta certificada plazo correo tercer dia domicilio digital personal diario oficial',
+ a:`<ul><li>Se notifica el <b>texto íntegro</b>, a más tardar <b>5 días</b> después de que el acto quedó totalmente tramitado.</li><li><b>Carta certificada:</b> se entiende practicada a contar del <b>tercer día siguiente a su recepción en la oficina de Correos</b>.</li><li>Por domicilio digital: al tercer día hábil desde el envío. También en la oficina, si el interesado va a recibirla.</li><li>Si el paradero es ignorado: publicar en el <b>Diario Oficial</b>.</li><li><b>Notificación tácita:</b> si el interesado hace una gestión que supone conocer el acto.</li></ul>`,
+ f:F.L+' arts. 45, 46 y 47', t:['notificacion','notificacionB','notificacionC','notificacionRep','notificacionPresunto']},
+
+/* ---------- Presuntos dueños y terceros ---------- */
+{id:'presunto', cat:'Terceros', q:'¿A quién debo notificar como presunto dueño?',
+ k:'presunto dueño notificar quien titular inscrito domicilio sii registro civil servel servicio electoral',
+ a:`<ul><li><b>Primariamente</b>, a quien figura en la <b>inscripción de dominio</b>.</li><li>A <b>todos</b> los presuntos dueños según la documentación del Conservador, no sólo a quienes figuran en los derechos del solicitante.</li><li>Los datos salen del <b>SII, Registro Civil y Servicio Electoral</b> y de cualquier otro antecedente del expediente.</li><li>Hay que consultar el domicilio de todas las personas que puedan verse afectadas, en el dominio o en el uso.</li></ul><p>Pestaña «Notificación presunto dueño» en Otros. ${APP}</p>`,
+ f:F.C3+' punto 3.4', t:['notificacionPresunto','oficios','informe']},
+{id:'oposicion', cat:'Terceros', q:'¿Quién puede oponerse, en qué plazo y por qué causales?',
+ k:'oposicion oponerse tercero plazo sesenta 60 dias causales poseedor inscrito mejor derecho',
+ a:`<p><b>Cuándo:</b> desde la <b>Resolución A</b> y hasta <b>60 días hábiles</b> contados desde la última publicación. Se presenta ante el Servicio.</p><p><b>Causales</b> (art. 19):</p><ol><li>Ser poseedor inscrito con posesión exclusiva. No puede invocarla el comunero, quien vendió o prometió vender y recibió dinero, ni quien invoca una herencia que omitió herederos: estos sólo pueden pedir compensación en dinero.</li><li>Tener igual o mejor derecho, con reconvención.</li><li>Que el solicitante no cumpla el art. 2°.</li><li>Ser una comunidad en liquidación poseedora inscrita.</li></ol>`,
+ f:fu(F.DL+' arts. 19 y 20', F.C3+' punto 5.1'), t:['resolucionB','notificacionB','resolucionC']},
+{id:'opoHacer', cat:'Terceros', q:'¿Qué hago si se presenta una oposición?',
+ k:'presentaron oposicion que hacer juzgado tribunal remitir antecedentes oficina judicial virtual termino',
+ a:`<ol type="a"><li>Dictar una <b>resolución de término</b> del procedimiento que ordene <b>enviar los antecedentes al Juzgado de Letras en lo Civil</b> competente.</li><li>Firmada, adjuntarla al expediente, <b>notificar por carta certificada</b> al peticionario y al oponente y remitir <b>copia digital íntegra</b> del expediente por la <b>Oficina Judicial Virtual</b>.</li><li>Si el tribunal devuelve la competencia: dictar <b>resolución revocatoria</b> (por mérito, conveniencia y oportunidad, citando la orden judicial) y continuar.</li></ol><p>Así se evitan oposiciones concertadas para saltarse los requisitos.</p>`,
+ f:fu(F.C3+' punto 5.1', F.DL+' art. 20'), t:['resolucionRevocacion','resolucionB','resolucionC']},
+{id:'nuevosTitulos', cat:'Terceros', q:'¿Qué hago si aparecen títulos o titulares que no se tuvieron a la vista?',
+ k:'nuevos titulos titulares no notificados aparecen despues conservador falta cancelar notificacion especial',
+ a:`<ol><li>Oficiar al <b>Servicio Electoral</b> y al <b>Registro Civil</b> por el domicilio de esos titulares.</li><li>Con la respuesta, o pasados <b>15 días</b>, hacer una <b>notificación especial</b> que indique:<ul><li>que el Servicio supo de esos derechos vencido el plazo de oposición;</li><li>que pueden demandar: acción reivindicatoria (C.C.) y/o compensatoria (art. 28 D.L.);</li><li>que si hubo malicia pueden denunciar ante el Ministerio Público (art. 9°).</li></ul></li><li>Luego dictar la <b>nueva resolución</b> que ordena inscribir, citando todas las inscripciones del dominio pleno.</li></ol><p>El Servicio es competente para pedir cancelaciones o rectificaciones <b>hasta dos años</b> después de practicada la inscripción.</p>`,
+ f:F.C3+' punto 3.7 a)', t:['resolucionRectificatoria','resolucionC','notificacionPresunto','oficios']},
+{id:'transferido', cat:'Situaciones', q:'¿Qué pasa si el inmueble se transfirió o transmitió durante el procedimiento?',
+ k:'transferido vendio transfiere tercero transmitido herencia durante procedimiento perdida vigencia titulo cierre archivo',
+ a:`<ul><li><b>Título transferido</b> después del inicio (por ejemplo, vendido a un tercero que tiene la posesión inscrita): <b>resolución de cierre y archivo</b>, porque falla la posesión del art. 2° N°1.</li><li><b>Título transmitido</b> (herencia): oficiar al <b>SII y al Servicio Electoral</b> por el domicilio de los herederos con inscripción especial de herencia y notificarles sus acciones civiles. Si la transmisión es de la <b>totalidad</b> del inmueble, se procede como en los nuevos títulos.</li><li>Si hay <b>transferencia y transmisión</b>, prima la transferencia: <b>resolución de término</b> por imposibilidad material y por incumplir el art. 2° N°1.</li></ul><p>En la B negativa existe el motivo «transfiere». ${APP}</p>`,
+ f:F.C3+' punto 3.7 b)', t:['informeB','resolucionB','resolucionC']},
+{id:'acciones', cat:'Terceros', q:'¿Qué acciones tienen los terceros después de inscrito el inmueble?',
+ k:'acciones terceros reivindicatoria compensacion dinero 28 ministerio publico denuncia demandar',
+ a:`<ul><li><b>Acción reivindicatoria</b> (Código Civil), para cancelar la inscripción a nombre del solicitante.</li><li><b>Acción compensatoria</b> del art. 28 del D.L.: compensación en dinero en la proporción que corresponda.</li><li>Si la calidad de poseedor regular se obtuvo maliciosamente: <b>denuncia ante el Ministerio Público</b> (art. 9°).</li></ul>`,
+ f:fu(F.C3+' punto 3.7 a)', F.DL+' arts. 9°, 26 y 28'), t:['notificacionPresunto','resolucionC']},
+
+/* ---------- Fallecimiento ---------- */
+{id:'fallecido', cat:'Situaciones', q:'¿Qué hago si el solicitante falleció?',
+ k:'fallecido fallecio murio muerte defuncion solicitante termino por muerte causante',
+ a:`<p><b>Regla general:</b> el procedimiento termina con la <b>Resolución Negativa</b> correspondiente (término por muerte, en SISTRED).</p><p>Los <b>herederos</b> pueden iniciar un <b>nuevo procedimiento</b>, con título aparente en la resolución de posesión efectiva del Registro Civil. Pueden agregar la posesión del causante si el predio no es parte de uno inscrito de mayor extensión (art. 3°).</p><p>Pestaña «Resolución» de Término por muerte, en Otros. ${APP}</p>`,
+ f:F.C3+' punto 3.6', t:['resolucionFallecimiento','notificacionFallecimiento']},
+{id:'falleHeredero', cat:'Situaciones', q:'¿Se puede continuar el trámite a favor de los herederos?',
+ k:'continuar herederos revocar termino por muerte resolucion b positiva posesion efectiva red familiar',
+ a:`<p>Sí, si se dictó y <b>notificó Resolución B positiva</b> mientras el causante estaba vivo y <b>a petición de parte</b>. Se <b>revoca la resolución de término por muerte</b> y se continúa a favor de los herederos.</p><ul><li>Los herederos, <b>de consuno</b>, presentan la resolución de <b>posesión efectiva</b> con el nombre de todos.</li><li>Si no fue posible obtenerla, el Ministerio pide al <b>Registro Civil la Red Familiar</b> del causante.</li></ul>`,
+ f:F.C3+' punto 3.6', t:['resolucionRevocacion','resolucionFallecimiento']},
+{id:'defuncion', cat:'Situaciones', q:'¿Cuándo debo revisar si el solicitante está vivo?',
+ k:'certificado defuncion verificar vivo antiguo registro civil pagina resolucion c',
+ a:`<p>Cuando la solicitud tiene una <b>fecha de ingreso muy anterior</b> a su análisis, o cuando se está elaborando la <b>Resolución C</b>. El abogado debe sacar un <b>certificado de defunción</b> en la página del Registro Civil para confirmar o descartar el fallecimiento.</p>`,
+ f:F.C3+' punto 3.6', t:['resolucionC','informe','informeB']},
+
+/* ---------- Recursos y revisión ---------- */
+{id:'reposicion', cat:'Recursos', q:'¿Qué plazo hay para la reposición y cuánto hay para resolverla?',
+ k:'reposicion recurso plazo cinco 5 dias resolver treinta impugnar',
+ a:`<ul><li>Se interpone dentro de <b>5 días</b> ante el mismo órgano que dictó el acto. Puede ir con <b>jerárquico en subsidio</b>.</li><li>La autoridad tiene <b>máximo 30 días</b> para resolver.</li><li>Si la acoge, puede modificar, reemplazar o dejar sin efecto el acto impugnado.</li></ul><p>Pestañas en «Reposición»: Resolución, Notificación y Recurso Jerárquico. ${APP}</p>`,
+ f:F.L+' art. 59', t:['resolucionRep','notificacionRep','jerarquico']},
+{id:'jerarquico', cat:'Recursos', q:'¿Cómo funciona el recurso ante el Subsecretario (jerárquico)?',
+ k:'jerarquico subsecretario recurso rechazo denegada plazo treinta 30 dias habiles apelar',
+ a:`<ul><li>Si el Servicio <b>rechaza la solicitud</b>, el interesado puede recurrir al <b>Subsecretario</b>, quien resuelve <b>sin ulterior recurso</b> (art. 13 D.L.).</li><li>El Reglamento da <b>30 días hábiles</b> desde la notificación, personal o por carta certificada. El Subsecretario puede confirmar, modificar o revocar.</li><li>Por la Ley 19.880: si no se dedujo reposición, el jerárquico va dentro de <b>5 días</b>, y el superior debe oír antes al órgano recurrido.</li></ul>`,
+ f:fu(F.DL+' art. 13', F.DS+' art. 7°', F.L+' art. 59'), t:['jerarquico','resolucionRep']},
+{id:'rectificar', cat:'Recursos', q:'¿Cómo corrijo un error en una resolución ya dictada?',
+ k:'rectificar rectificatoria error copia nombre rut deslindes calculo aclarar corregir',
+ a:`<p>La autoridad que dictó la decisión puede, <b>en cualquier momento</b>, de oficio o a petición del interesado, <b>aclarar</b> puntos dudosos y <b>rectificar errores</b> de copia, de referencia, de cálculo y, en general, los materiales o de hecho manifiestos.</p><p>El Servicio puede pedir rectificaciones de la resolución hasta <b>dos años</b> después de la inscripción.</p><p>Pestaña «Rectificatoria» en Otros. ${APP}</p>`,
+ f:fu(F.L+' art. 62', F.C3+' punto 3.7'), t:['resolucionRectificatoria','notificacionRectificatoria']},
+{id:'revocar', cat:'Recursos', q:'¿Cuándo corresponde una resolución revocatoria?',
+ k:'revocar revocacion revocatoria dejar sin efecto termino por muerte tribunal competencia',
+ a:`<p>El órgano que dictó un acto puede revocarlo, salvo que:</p><ul><li>sea declarativo o creador de derechos adquiridos legítimamente;</li><li>la ley fije otra forma de extinción; o</li><li>su naturaleza lo impida.</li></ul><p>Casos típicos en regularización:</p><ul><li>revocar el <b>término por muerte</b> para seguir con los herederos;</li><li>cuando el <b>tribunal devuelve la competencia</b> tras una oposición.</li></ul><p>Pestaña «Revocatoria» en Otros. ${APP}</p>`,
+ f:fu(F.L+' art. 61', F.C3+' puntos 3.6 y 5.1 c)'), t:['resolucionRevocacion','notificacionRevocacion']},
+{id:'invalidar', cat:'Recursos', q:'¿Cómo se invalida un acto contrario a derecho?',
+ k:'invalidar invalidacion nulidad acto ilegal audiencia descargos 53',
+ a:`<ul><li>De oficio o a petición de parte, <b>previa audiencia</b> del interesado.</li><li>Se inicia con un acto que da <b>5 días</b> para descargos (se levanta acta). Puede abrirse un término probatorio de <b>10 a 30 días</b>.</li><li>Termina con la resolución que resuelve la invalidación, notificada y susceptible de recursos.</li></ul><p><b>Plazo:</b> el texto de la Ley 19.880 del repositorio (modificado por la Ley 21.850, D.O. 17-10-2026) dice <b>un año</b> desde la notificación. La Circular N°3/2022 aún menciona dos años.</p>`,
+ f:fu(F.L+' arts. 53 y 35', F.C3+' punto 5.2'), t:[]},
+{id:'revision', cat:'Recursos', q:'¿Qué es el recurso extraordinario de revisión?',
+ k:'revision extraordinario acto firme error de hecho documentos esenciales',
+ a:`<p>Procede contra actos <b>firmes</b> ante el superior jerárquico (o quien lo dictó) cuando:</p><ul><li>se dictó sin el debido emplazamiento;</li><li>hubo un manifiesto error de hecho determinante, o aparecieron documentos esenciales ignorados;</li><li>una sentencia declaró que hubo prevaricación, cohecho u otra maquinación fraudulenta;</li><li>influyeron documentos o testimonios declarados falsos.</li></ul>`,
+ f:F.L+' art. 60', t:[]},
+
+/* ---------- Cuándo oficiar ---------- */
+{id:'ofDom', cat:'Oficios', q:'¿Cuándo debo oficiar a la DOM, SERVIU y SEREMI MINVU?',
+ k:'oficiar oficio dom serviu minvu seremi vivienda urbanismo direccion de obras cuando consulta obligatoria asentamiento',
+ a:`<p><b>Una vez presentada la solicitud y antes del primer informe jurídico</b>, cuando concurren:</p><ul><li>el origen de la irregularidad son <b>cesiones de derechos</b> o <b>compraventa de acciones, mejoras y derechos inscritas</b>;</li><li>el inmueble es <b>rural</b>;</li><li>la <b>cabida</b> que se pide es <b>inferior</b> a la del rol de avalúo o la inscripción.</li></ul><p>También, en general, cuando hay <b>diversas cesiones parciales</b> sobre un mismo predio que puedan formar nuevos núcleos urbanos (principio de coordinación).</p><p>En la pestaña Oficios elige DOM, SERVIU o MINVU; usa la comuna del inmueble. ${APP}</p>`,
+ f:fu(F.C3+' puntos 2 y 4.4', F.CGR), t:['oficios','informe']},
+{id:'ofDomQue', cat:'Oficios', q:'¿Qué debe llevar el oficio a la DOM, SERVIU y MINVU?',
+ k:'contenido oficio dom serviu minvu acompañar documentos preguntar consultar loteo 20234 recepcion',
+ a:`<p><b>Acompañar</b> (si se tienen):</p><ol type="i"><li>inscripción del inmueble, con o sin vigencia;</li><li>Certificado de Informaciones Previas;</li><li>Certificado de Número;</li><li>Certificado de Avalúo Fiscal;</li><li>otros que lo identifiquen (decretos alcaldicios, etc.).</li></ol><p><b>Preguntar:</b></p><ul><li>si es parte de un <b>Asentamiento Irregular</b> o subdivisión de hecho sin obras mínimas de urbanización (arts. 55 y 134 LGUC; 2.2.1 OGUC);</li><li>si se <b>acogió a la Ley 20.234</b>;</li><li>si tiene <b>recepción provisoria o definitiva</b> de la DOM.</li></ul><p>Enviar por el medio más expedito y dejar constancia en el expediente.</p>`,
+ f:F.C3+' punto 4.4', t:['oficios']},
+{id:'ofEspera', cat:'Oficios', q:'¿Cuánto espero la respuesta de DOM, SERVIU o MINVU y qué hago después?',
+ k:'esperar respuesta plazo treinta 30 dias habiles reiterar diez 10 abstenerse no responde respuesta incompleta',
+ a:`<p>Desde el día hábil siguiente al envío, el Servicio se <b>abstiene de conocer el fondo</b> hasta la respuesta o hasta <b>30 días hábiles</b>. Mientras, se pueden hacer actos de mera tramitación.</p><ol type="a"><li><b>Responden íntegro:</b> se inicia el primer análisis jurídico. Si es Asentamiento Irregular no acogido a la Ley 20.234 y sin recepción provisoria: <b>rechazo inmediato</b>.</li><li><b>Responden incompleto o impreciso:</b> se <b>oficia de nuevo</b> con <b>10 días hábiles</b>. Si no contestan, se analiza igual, pero la primera resolución debe <b>prevenir</b> que la tramitación depende de los antecedentes que lleguen.</li><li><b>No responden:</b> se puede iniciar el análisis, <b>reiterando antes</b> el oficio. Si es probable que sea Asentamiento Irregular, se espera 10 días hábiles desde el oficio reiterado.</li></ol>`,
+ f:F.C3+' punto 4.4', t:['oficios','informe']},
+{id:'ofSii', cat:'Oficios', q:'¿Cuándo oficio al SII, Registro Civil y Servicio Electoral?',
+ k:'oficiar sii impuestos internos registro civil servicio electoral servel domicilio presuntos dueños herederos',
+ a:`<ul><li>Para obtener el <b>domicilio de los presuntos dueños</b> y de todas las personas que puedan verse afectadas.</li><li>Cuando aparecen <b>titulares no notificados</b>: Servicio Electoral y Registro Civil (15 días y luego notificación especial).</li><li>Cuando el título se <b>transmitió</b> por herencia: SII y Servicio Electoral, por el domicilio de los herederos.</li></ul>`,
+ f:F.C3+' puntos 3.4 y 3.7', t:['oficios','notificacionPresunto']},
+{id:'ofCbr', cat:'Oficios', q:'¿Cuándo oficio al Conservador de Bienes Raíces?',
+ k:'oficiar conservador cbr inscripcion solicitar documentacion copias dominio',
+ a:`<ul><li>Para obtener la documentación que muestre a <b>todos los presuntos dueños</b> inscritos, no sólo los derechos del solicitante.</li><li>Para pedir <b>de oficio</b> documentación de títulos.</li><li>Con la <b>Resolución C</b>, para requerir la inscripción (el Conservador inscribe a requerimiento del Servicio o del interesado).</li></ul><p>En Oficios está «Conservador de Bienes Raíces». ${APP}</p>`,
+ f:fu(F.C3+' puntos 3.4 y 3.7', F.DL+' art. 14'), t:['oficios','resolucionC']},
+{id:'ofRegCivil', cat:'Oficios', q:'¿Cuándo pido al Registro Civil la red familiar o el certificado de defunción?',
+ k:'registro civil red familiar certificado defuncion posesion efectiva herederos causante',
+ a:`<ul><li><b>Red Familiar</b> del causante: cuando los herederos no han podido obtener la posesión efectiva y se busca continuar a su favor.</li><li><b>Certificado de defunción</b> (página del Registro Civil): en solicitudes muy antiguas o al elaborar la Resolución C.</li></ul>`,
+ f:F.C3+' punto 3.6', t:['oficios','resolucionFallecimiento','resolucionC']},
+{id:'ofJuzgado', cat:'Oficios', q:'¿Cuándo envío antecedentes al Juzgado?',
+ k:'juzgado tribunal juez letras civil oficina judicial virtual ojv remitir oposicion',
+ a:`<p>Cuando se presenta una <b>oposición</b>: se dicta resolución de término y se remite <b>copia digital íntegra</b> del expediente al Juzgado de Letras en lo Civil competente por la <b>Oficina Judicial Virtual</b>. Se notifica por carta certificada a peticionario y oponente.</p>`,
+ f:fu(F.C3+' punto 5.1', F.DL+' art. 20'), t:['oficios']},
+
+/* ---------- Versión de las normas ---------- */
+{id:'version', cat:'Procedimiento', q:'¿Qué versión de la ley usa Regularito?',
+ k:'version vigente original 1979 texto actualizado cifras bcn',
+ a:`<p>Regularito responde con los <b>5 documentos del repositorio</b>.</p><p>El PDF del <b>D.L. 2.695</b> es el <b>texto original de 1979</b>: 1.200/480 UT, prescripción de un año y 30 días de oposición. Por eso, para esas cifras, Regularito usa las del <b>texto vigente</b> que citan la <b>Circular N°3/2022</b> y el <b>Dictamen CGR E472.530/2024</b>: <b>800/380 UT</b>, <b>dos años</b> y <b>60 días hábiles</b>.</p><p>Ante cualquier duda, revisa el texto vigente en bcn.cl.</p>`,
+ f:'Los 5 documentos del repositorio', t:[]},
+
+/* ---------- Uso del generador ---------- */
+{id:'uOrg', cat:'Uso', q:'¿Cómo está organizado el generador?',
+ k:'como funciona generador organizado pestañas menu etapas usar empezar',
+ a:`<ul><li><b>Etapa A:</b> Informe Jurídico, Resolución y Notificación.</li><li><b>Etapa B:</b> Informe Jurídico B, Resolución B, Notificación B y Verificación de Posesión Material.</li><li><b>Etapa C:</b> Resolución C y Notificación C.</li><li><b>Reposición:</b> Resolución, Notificación y Recurso Jerárquico.</li><li><b>Otros:</b> presunto dueño, cuota hereditaria, campamentos SERVIU, Lector de documentos, término por muerte, rectificatoria, revocatoria y desarchivo.</li><li><b>Oficios, Bitácora, Asignaciones y Reloj Control.</b></li></ul><p>A la izquierda llenas los datos; a la derecha ves el documento tal como se exporta.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uCopiar', cat:'Uso', q:'¿Cómo copio una parte del documento?',
+ k:'copiar parte cuerpo encabezado destinatario saludo pegar word portapapeles',
+ a:`<p>Sobre la vista previa hay botones para <b>copiar por partes</b> (Encabezado, Destinatario, Cuerpo, Saludo…). Al copiar, la parte se <b>resalta</b> en el documento.</p><p>En los documentos que no son resoluciones, «Cuerpo» incluye la fecha y el «Saluda atentamente».</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uEditar', cat:'Uso', q:'¿Cómo edito el texto de un documento a mano?',
+ k:'editar texto modificar parrafo cambiar redaccion manual restaurar',
+ a:`<p>Usa <b>«✏️ Editar texto»</b>. Los párrafos que cambies quedan guardados con el expediente y puedes restaurarlos. Después descarga en <b>Word (.docx)</b> o PDF.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uOcr', cat:'Uso', q:'¿Cómo uso el Lector de documentos (OCR)?',
+ k:'lector ocr leer pdf foto escaneado informe tecnico minuta deslindes rechazo extraer datos',
+ a:`<p>En el Informe Jurídico B y la Resolución B (o en Otros → Lector de documentos), usa <b>«🔎 Lector de documentos»</b>. Sube el PDF o la foto del Informe Técnico de Mensura, la Minuta de Deslindes o el Informe de rechazo.</p><p>El lector reconoce el tipo de documento y muestra una tabla con los datos encontrados. <b>Revísala</b> y aplica: llena el expediente, el sentido (positivo o negativo) y el motivo.</p>`,
+ f:'Funcionamiento del generador', t:['informeB','resolucionB','lectorDocumentos']},
+{id:'uGuardar', cat:'Uso', q:'¿Se guarda mi trabajo? ¿Cómo lo respaldo?',
+ k:'guardar respaldo backup archivo json onedrive abrir perder datos autoguardado',
+ a:`<ul><li>Todo lo que escribes se <b>guarda solo</b> en este navegador.</li><li><b>💾 Guardar</b> crea un archivo de respaldo (puede estar en OneDrive) y después lo actualiza solo.</li><li><b>📂 Abrir</b> carga un respaldo y deja la herramienta tal como estaba.</li></ul><p>Nada se envía a un servidor.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uDeshacer', cat:'Uso', q:'¿Cómo deshago un cambio?',
+ k:'deshacer ctrl z rehacer ctrl y volver atras error borre',
+ a:`<p>Con <b>↶ Deshacer</b> en la barra superior o <b>Ctrl+Z</b>. Para rehacer: <b>↷</b> o <b>Ctrl+Y</b>.</p><p>Deshace textos, checks, «Nuevo expediente», lo cargado por el lector, etc. Guarda hasta 60 pasos mientras no recargues la página.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uNuevo', cat:'Uso', q:'¿Cómo empiezo un expediente nuevo?',
+ k:'nuevo expediente empezar limpiar vaciar borrar datos',
+ a:`<p><b>➕ Nuevo expediente</b> vacía los datos del expediente actual: solicitantes, ubicación, inscripción, observaciones y párrafos editados. <b>Mantiene</b> las firmas, la bitácora y el padrón. Si te equivocas, usa Ctrl+Z.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uBuscar', cat:'Uso', q:'¿Cómo busco un expediente o una persona?',
+ k:'buscar buscador expediente persona ctrl k encontrar',
+ a:`<p>Usa el buscador de arriba a la derecha o <b>Ctrl+K</b>. Busca en <b>Asignaciones</b> y en la <b>Bitácora</b> por número de expediente o nombre.</p>`,
+ f:'Funcionamiento del generador', t:['asignaciones','bitacora']},
+{id:'uAsig', cat:'Uso', q:'¿Cómo uso Asignaciones?',
+ k:'asignaciones lista tercero plazo evaluacion excel exportar cerrada entregas',
+ a:`<ul><li>Marca <b>¿Lista?</b> cuando el expediente queda terminado: se anota en la Bitácora como derivado a firma.</li><li><b>¿Cerrada por tercero?</b> lo deja finalizado <b>sin</b> tarea en la Bitácora.</li><li>Anota el <b>plazo</b> y la <b>evaluación</b> (+/−). Las tarjetas «Entregas por plazo» muestran el avance.</li><li>Puedes exportar a Excel.</li></ul>`,
+ f:'Funcionamiento del generador', t:['asignaciones']},
+{id:'uBitacora', cat:'Uso', q:'¿Para qué sirve la Bitácora?',
+ k:'bitacora tareas registro trabajo diario productos',
+ a:`<p>Registra las tareas que haces en cada expediente: documentos elaborados, derivados a firma, oficios, etc. Puedes agregarlas desde el documento («Confirmar tareas seleccionadas») o desde Oficios, y luego buscarlas con Ctrl+K.</p>`,
+ f:'Funcionamiento del generador', t:['bitacora']},
+{id:'uReloj', cat:'Uso', q:'¿Cómo funciona el Reloj Control?',
+ k:'reloj control horas entrada salida marcar semana meta',
+ a:`<p>Marca <b>entrada</b> y <b>salida</b> en la barra superior. Verás las horas de hoy y de la semana respecto de tu meta semanal. El detalle está en la pestaña Reloj Control.</p>`,
+ f:'Funcionamiento del generador', t:['reloj']},
+{id:'uFirma', cat:'Uso', q:'¿Cómo cambio la firma y las siglas de distribución?',
+ k:'firma siglas distribucion perfil abogado postulante fbp mbm',
+ a:`<p>Con el botón de <b>perfil</b> (👤 en la barra superior) eliges si eres postulante o abogado/a. De eso dependen la firma y las siglas de distribución, por ejemplo FBP/MBM/sigla del abogado que redacta.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uChecklist', cat:'Uso', q:'¿Qué son los Checklist?',
+ k:'checklist revision revisar control calidad etapa b resolucion c',
+ a:`<p>«✅ Checklist etapa B» y «✅ Checklist · Resolución C» repasan los puntos que no pueden faltar antes de derivar a firma. Úsalos siempre antes de descargar.</p>`,
+ f:'Funcionamiento del generador', t:['informeB','resolucionB','resolucionC']},
+{id:'uPrivacidad', cat:'Uso', q:'¿Regularito envía mis datos a internet?',
+ k:'privacidad datos internet servidor seguro inteligencia artificial',
+ a:`<p><b>No.</b> Regularito vive dentro del archivo del generador. Responde con su base de preguntas frecuentes, armada con los 5 documentos del repositorio, y no envía nada a ningún servidor.</p>`,
+ f:'Regularito', t:[]}
+];
+const FAQ_POR_ID = Object.fromEntries(FAQ.map(x => [x.id, x]));
+
+/* ------------------------------------------------------------------
+   RECORDATORIOS POR ETAPA (pestaña del generador)
+   ------------------------------------------------------------------ */
+const R_NOTIF = [
+  {t:'Notifica el <b>texto íntegro</b> dentro de <b>5 días</b> desde que el acto quedó totalmente tramitado.', f:F.L+' art. 45'},
+  {t:'Por <b>carta certificada</b>, la notificación se entiende hecha a contar del <b>tercer día</b> siguiente a su recepción en Correos.', f:F.L+' art. 46'},
+  {t:'Los plazos son de <b>días hábiles</b> y corren desde el día siguiente a la notificación.', f:F.L+' art. 25'},
+  {t:'Si el paradero es ignorado, se publica en el <b>Diario Oficial</b>.', f:F.L+' art. 45', alerta:true}
+];
+const ETAPAS = {
+  informe:{n:'Etapa A · Informe Jurídico', r:[
+    {t:'Avalúo vigente a la fecha de la solicitud: <b>bajo 800 UTM (rural) o 380 UTM (urbano)</b>. Se pueden descontar construcciones del solicitante con avalúo desglosado.', f:fu(F.DL+' art. 1°', F.C3+' 4.2.1')},
+    {t:'Revisa los <b>requisitos obligatorios</b>: Formularios 1-4, Certificado de Informaciones Previas, litigios + declaración jurada, rol y residencia. Si falta algo: subsanar en <b>5 días</b>.', f:fu(F.C3+' 4.1.1', F.L+' art. 31')},
+    {t:'¿Cesiones o compraventa de derechos inscritas + inmueble <b>rural</b> + cabida <b>menor</b> que la del rol? <b>Oficia a DOM, SERVIU y SEREMI MINVU antes de este informe</b> y espera hasta 30 días hábiles.', f:F.C3+' 4.4', alerta:true},
+    {t:'Que el inmueble <b>carezca de inscripción</b> no es motivo de rechazo: se ordena la primera inscripción.', f:F.C3+' 1.3'},
+    {t:'Mero tenedor o arrendatario: <b>no</b> puede regularizar. Inmueble fiscal: impedimento. Municipal o SERVIU: requiere autorización expresa.', f:fu(F.C3+' 4.2.3 y 4.1.1 f)', F.DL+' arts. 8° y 9°')},
+    {t:'Motiva: hechos, derecho y razonamiento, en forma clara y breve.', f:F.C3+' 3.1 y 3.2'}
+  ], faq:['avaluo','obligatorios','ofDom','sininsc','cesion','herencia']},
+  resolucion:{n:'Etapa A · Resolución', r:[
+    {t:'La Resolución A <b>admite a trámite</b>: desde ella los terceros pueden oponerse.', f:F.C3+' 5.1'},
+    {t:'Si es de rechazo, indica los recursos: <b>reposición en 5 días</b> (Ley 19.880) o recurso al <b>Subsecretario en 30 días hábiles</b> (D.L. art. 13 y Reglamento art. 7°).', f:fu(F.L+' art. 59', F.DS+' art. 7°')},
+    {t:'Revisa firma y distribución según tu perfil antes de descargar el Word.', f:'Generador'}
+  ], faq:['resA','reposicion','jerarquico','motivacion']},
+  notificacion:{n:'Etapa A · Notificación', r:R_NOTIF, faq:['notificar','plazos','reposicion']},
+  informeB:{n:'Etapa B · Informe Jurídico B', r:[
+    {t:'El <b>acta del técnico</b> (ministro de fe) es el fundamento: posesión material, deslindes y cabida.', f:fu(F.C3+' 3.5', F.DL+' art. 10')},
+    {t:'Plano sólo si los deslindes no bastan para individualizar el inmueble.', f:F.DS+' art. 5°'},
+    {t:'Lee el Informe Técnico, la Minuta de Deslindes o el Informe de rechazo con el <b>🔎 Lector de documentos</b>.', f:'Generador'},
+    {t:'Si es negativa, elige el motivo (superficie, moradores, sin cerco, ocupa, transfiere). Sin mensura, marca «No cuenta con plano».', f:'Generador'},
+    {t:'Si el título se <b>transfirió</b> durante el procedimiento: cierre y archivo (falla el art. 2° N°1).', f:F.C3+' 3.7 b)', alerta:true},
+    {t:'Pasa el <b>✅ Checklist etapa B</b> antes de derivar.', f:'Generador'}
+  ], faq:['tecnico','acreditar','transferido','uOcr']},
+  resolucionB:{n:'Etapa B · Resolución B', r:[
+    {t:'Si es positiva: ordena <b>2 publicaciones</b> (días 1 y 15 del mes) y <b>2 carteles</b> por 15 días con el extracto.', f:fu(F.DL+' art. 11', F.DS+' art. 4°')},
+    {t:'Plazo de <b>oposición: 60 días hábiles</b> desde la última publicación.', f:fu(F.DL+' art. 20', F.C3+' 5.1')},
+    {t:'Una B <b>positiva notificada en vida</b> permite continuar a favor de los herederos si el solicitante fallece.', f:F.C3+' 3.6'},
+    {t:'Si es negativa, fundamenta e indica los recursos.', f:F.C3+' 3.1'}
+  ], faq:['publicaciones','oposicion','falleHeredero','uOcr']},
+  notificacionB:{n:'Etapa B · Notificación B', r:R_NOTIF, faq:['notificar','publicaciones','oposicion']},
+  posesion:{n:'Etapa B · Verificación de Posesión Material', r:[
+    {t:'La posesión se acredita con hechos positivos (art. 925 C.C.): cercos, construcciones, plantaciones…', f:F.DL+' art. 4°'},
+    {t:'Debe ser <b>continua y exclusiva</b>, sin violencia ni clandestinidad, por <b>5 años</b> a lo menos.', f:F.DL+' art. 2°'},
+    {t:'Un mero tenedor no posee.', f:F.C3+' 4.2.3', alerta:true}
+  ], faq:['posesion','acreditar','tenedor']},
+  resolucionC:{n:'Etapa C · Resolución C', r:[
+    {t:'<b>Certifica</b> que no hubo oposición y que se hicieron las publicaciones y se fijaron los carteles.', f:F.DL+' art. 12'},
+    {t:'Contenido: peticionarios, ubicación, deslindes, denominación y superficie aproximada. <b>Exenta de toma de razón</b>; sin escritura pública.', f:F.DL+' art. 12'},
+    {t:'Si la solicitud es antigua, saca el <b>certificado de defunción</b> en la página del Registro Civil.', f:F.C3+' 3.6', alerta:true},
+    {t:'Verifica que los títulos sigan vigentes y <b>cita todas las inscripciones</b> del dominio pleno.', f:F.C3+' 3.7'},
+    {t:'Usa «✅ Checklist · Resolución C» y «＋ Agregar otra inscripción» si son varias.', f:'Generador'}
+  ], faq:['resC','defuncion','nuevosTitulos','cbrRehusa','ofCbr']},
+  notificacionC:{n:'Etapa C · Notificación C', r:[
+    {t:'Inscrita la resolución, el solicitante es <b>poseedor regular</b>. A los <b>2 años</b> de posesión inscrita se hace dueño.', f:fu(F.DL+' art. 15', F.CGR)},
+    {t:'El Conservador inscribe sin exigir el pago de contribuciones ni de pavimentación.', f:F.DL+' art. 14'}
+  ].concat(R_NOTIF.slice(0,2)), faq:['inscripcion','cbrRehusa','notificar']},
+  resolucionRep:{n:'Reposición · Resolución', r:[
+    {t:'Reposición: <b>5 días</b> ante el mismo órgano; puede traer <b>jerárquico en subsidio</b>.', f:F.L+' art. 59'},
+    {t:'Plazo para resolver: <b>máximo 30 días</b>. Si se acoge, puede modificar, reemplazar o dejar sin efecto el acto.', f:F.L+' art. 59'},
+    {t:'Motiva por qué se acoge o rechaza.', f:F.C3+' 3.1'}
+  ], faq:['reposicion','jerarquico','motivacion']},
+  notificacionRep:{n:'Reposición · Notificación', r:R_NOTIF, faq:['notificar','reposicion','jerarquico']},
+  jerarquico:{n:'Reposición · Recurso Jerárquico', r:[
+    {t:'Rechazada la solicitud, se recurre al <b>Subsecretario</b>, que resuelve sin ulterior recurso.', f:F.DL+' art. 13'},
+    {t:'Plazo del Reglamento: <b>30 días hábiles</b> desde la notificación.', f:F.DS+' art. 7°'},
+    {t:'Sin reposición previa, el jerárquico de la Ley 19.880 es en <b>5 días</b>, y se oye al órgano recurrido.', f:F.L+' art. 59', alerta:true}
+  ], faq:['jerarquico','reposicion']},
+  notificacionPresunto:{n:'Otros · Notificación presunto dueño', r:[
+    {t:'Presunto dueño: primero quien figura en la <b>inscripción de dominio</b>, y luego <b>todos</b> los inscritos según el Conservador.', f:F.C3+' 3.4'},
+    {t:'Busca el domicilio en el <b>SII, Registro Civil y Servicio Electoral</b> y en todo el expediente.', f:F.C3+' 3.4'},
+    {t:'Si aparecen titulares tarde: oficio a Servel y Registro Civil, 15 días y luego notificación especial.', f:F.C3+' 3.7 a)', alerta:true}
+  ], faq:['presunto','ofSii','nuevosTitulos','acciones']},
+  cuotaHereditaria:{n:'Otros · Cuota hereditaria', r:[
+    {t:'Herencia: <b>todos los herederos</b> con cuota son presuntos dueños.', f:F.C3+' 4.2.4.2'},
+    {t:'Los certificados de nacimiento, matrimonio o defunción pasan a ser <b>necesarios</b>.', f:F.C3+' 4.1.3 a)'},
+    {t:'El comunero no se opone como poseedor inscrito: puede pedir compensación en dinero.', f:F.DL+' art. 19 N°1'}
+  ], faq:['herencia','presunto']},
+  campamentos:{n:'Otros · Campamentos SERVIU', r:[
+    {t:'Si es Asentamiento Irregular (Ley 20.234) se exige el <b>certificado de recepción provisoria o definitiva</b> de obras.', f:F.C3+' 4.1.1 g)'},
+    {t:'Inmueble del SERVIU: requiere <b>autorización expresa</b> de su representante legal.', f:fu(F.DL+' art. 8°', F.C3+' 4.1.1 f)'), alerta:true}
+  ], faq:['loteo','excluidos','ofDom']},
+  lectorDocumentos:{n:'Otros · Lector de documentos', r:[
+    {t:'Sube el PDF o la foto y <b>revisa la tabla</b> antes de aplicar: el lector puede equivocarse con documentos borrosos.', f:'Generador'},
+    {t:'Reconoce: Informe Técnico de Mensura, Minuta de Deslindes, Informe de rechazo y otros.', f:'Generador'}
+  ], faq:['uOcr','tecnico']},
+  resolucionFallecimiento:{n:'Otros · Término por muerte', r:[
+    {t:'Regla general: el procedimiento <b>termina</b> con la Resolución Negativa por muerte.', f:F.C3+' 3.6'},
+    {t:'Con B positiva notificada en vida y a petición de parte, se puede <b>revocar</b> el término y seguir con los herederos.', f:F.C3+' 3.6'},
+    {t:'Los herederos también pueden iniciar un <b>nuevo procedimiento</b> con la posesión efectiva como título aparente.', f:F.C3+' 3.6'}
+  ], faq:['fallecido','falleHeredero','ofRegCivil']},
+  notificacionFallecimiento:{n:'Otros · Notificación término por muerte', r:R_NOTIF, faq:['fallecido','notificar']},
+  resolucionRectificatoria:{n:'Otros · Rectificatoria', r:[
+    {t:'Se pueden rectificar en cualquier momento los errores de copia, referencia, cálculo y los materiales manifiestos.', f:F.L+' art. 62'},
+    {t:'El Servicio puede pedir rectificaciones hasta <b>2 años</b> después de la inscripción.', f:F.C3+' 3.7'}
+  ], faq:['rectificar','nuevosTitulos']},
+  notificacionRectificatoria:{n:'Otros · Notificación rectificatoria', r:R_NOTIF, faq:['rectificar','notificar']},
+  resolucionRevocacion:{n:'Otros · Revocatoria', r:[
+    {t:'No se revocan actos que crearon derechos adquiridos legítimamente.', f:F.L+' art. 61', alerta:true},
+    {t:'Casos: revocar el <b>término por muerte</b> (herederos) o retomar tras una <b>oposición</b> cuando el tribunal devuelve la competencia.', f:F.C3+' 3.6 y 5.1 c)'}
+  ], faq:['revocar','falleHeredero','opoHacer']},
+  notificacionRevocacion:{n:'Otros · Notificación revocatoria', r:R_NOTIF, faq:['revocar','notificar']},
+  resolucionDesarchivo:{n:'Otros · Desarchivo', r:[
+    {t:'Fundamenta por qué se reactiva el expediente: hechos y derecho.', f:F.C3+' 3.1'},
+    {t:'Antes de seguir, revisa que los títulos sigan vigentes y que el solicitante esté vivo.', f:F.C3+' 3.6 y 3.7', alerta:true}
+  ], faq:['motivacion','defuncion','transferido']},
+  notificacionDesarchivo:{n:'Otros · Notificación desarchivo', r:R_NOTIF, faq:['notificar']},
+  oficios:{n:'Oficios', r:[
+    {t:'<b>DOM, SERVIU y SEREMI MINVU</b>: antes del primer informe jurídico, si hay cesiones inscritas + rural + cabida menor. Espera hasta 30 días hábiles.', f:F.C3+' 4.4'},
+    {t:'<b>SII, Registro Civil y Servicio Electoral</b>: domicilios de presuntos dueños y herederos.', f:F.C3+' 3.4 y 3.7'},
+    {t:'<b>Conservador</b>: títulos de todos los inscritos; inscripción de la Resolución C.', f:fu(F.C3+' 3.4', F.DL+' art. 14')},
+    {t:'Envía por el medio más expedito y <b>deja constancia</b> en el expediente.', f:F.C3+' 4.4'},
+    {t:'Para varios expedientes a la vez: <b>📋 OFICIO MASIVO</b>.', f:'Generador'}
+  ], faq:['ofDom','ofDomQue','ofEspera','ofSii','ofCbr','ofJuzgado']},
+  bitacora:{n:'Bitácora', r:[
+    {t:'Anota cada producto del día (documento, oficio, derivación a firma) para el reporte.', f:'Generador'},
+    {t:'Busca por expediente o nombre con <b>Ctrl+K</b>.', f:'Generador'}
+  ], faq:['uBitacora','uBuscar']},
+  asignaciones:{n:'Asignaciones', r:[
+    {t:'Marca <b>¿Lista?</b> al terminar: queda «Documento derivado a firma» en la Bitácora.', f:'Generador'},
+    {t:'Si lo cerró otra persona: <b>¿Cerrada por tercero?</b>, sin tarea en la Bitácora.', f:'Generador'},
+    {t:'Mantén al día <b>plazo</b> y <b>evaluación</b>: «Entregas por plazo» muestra el avance.', f:'Generador'}
+  ], faq:['uAsig','uBuscar']},
+  reloj:{n:'Reloj Control', r:[
+    {t:'Marca entrada y salida en la barra superior: se suman las horas de hoy y de la semana.', f:'Generador'}
+  ], faq:['uReloj']},
+  reporte:{n:'Reporte', r:[
+    {t:'El reporte se arma con lo registrado en la Bitácora: mantenla al día.', f:'Generador'}
+  ], faq:['uBitacora']}
+};
+
+/* ------------------------------------------------------------------
+   ¿CUÁNDO OFICIAR? (tarjetas)
+   ------------------------------------------------------------------ */
+const OFICIAR = [
+  {ico:'🏛️', tit:'DOM, SERVIU y SEREMI MINVU', sub:'Consulta obligatoria por asentamiento irregular o loteo', faq:'ofDom', extra:['ofDomQue','ofEspera'], ir:true},
+  {ico:'🪪', tit:'SII, Registro Civil y Servicio Electoral', sub:'Domicilio de presuntos dueños, titulares tardíos y herederos', faq:'ofSii', ir:true},
+  {ico:'📚', tit:'Conservador de Bienes Raíces', sub:'Títulos de todos los inscritos · inscripción de la Resolución C', faq:'ofCbr', ir:true},
+  {ico:'⚰️', tit:'Registro Civil: red familiar o defunción', sub:'Solicitante fallecido o solicitud muy antigua', faq:'ofRegCivil'},
+  {ico:'⚖️', tit:'Juzgado de Letras en lo Civil', sub:'Cuando hay oposición (Oficina Judicial Virtual)', faq:'ofJuzgado'},
+  {ico:'🧭', tit:'Dirección Nacional de Fronteras y Límites', sub:'Inmuebles en zona fronteriza', faq:'frontera'},
+  {ico:'📄', tit:'Cualquier organismo que tenga un documento', sub:'El analista lo pide de oficio (art. 42 a)', faq:'deoficio'}
+];
+
+/* ------------------------------------------------------------------
+   SITUACIONES
+   ------------------------------------------------------------------ */
+const SITUACIONES = [
+  ['⚰️','Solicitante fallecido','fallecido'], ['👪','Herencia o comunidad hereditaria','herencia'],
+  ['✍️','Título = cesión de derechos','cesion'], ['🏘️','Loteo irregular','loteo'],
+  ['📭','Sin inscripción conservatoria','sininsc'], ['💰','Avalúo excede el límite','desglose'],
+  ['🔑','Arrendatario o mero tenedor','tenedor'], ['🏛️','Inmueble fiscal, municipal o SERVIU','excluidos'],
+  ['🛑','Se presentó una oposición','opoHacer'], ['🔁','Inmueble transferido o transmitido','transferido'],
+  ['🆕','Aparecen titulares no notificados','nuevosTitulos'], ['🚫','El Conservador no inscribe','cbrRehusa'],
+  ['🌾','Bienes ex CORA','cora'], ['📜','Cláusula «ya tiene 5 años»','clausula'],
+  ['✏️','Error en una resolución','rectificar'], ['↩️','Revocar una resolución','revocar'],
+  ['📮','Recurso de reposición','reposicion'], ['🧑‍⚖️','Recurso al Subsecretario','jerarquico'],
+  ['📏','¿Superficie mínima?','cabida'], ['🧭','Zona fronteriza','frontera']
+];
+
+/* ------------------------------------------------------------------
+   CONSEJOS (aparecen solos de vez en cuando)
+   ------------------------------------------------------------------ */
+const CONSEJOS = [
+  ['¿Cesiones de derechos en un predio rural?', 'Oficia a DOM, SERVIU y SEREMI MINVU <b>antes</b> del primer informe jurídico.', F.C3+' 4.4'],
+  ['Sin inscripción no es rechazo', 'Si el inmueble no tiene inscripción conservatoria, la resolución ordena la primera inscripción.', F.C3+' 1.3'],
+  ['Plazos en días hábiles', 'Sábados, domingos y festivos no cuentan; el plazo parte al día siguiente de notificar.', F.L+' art. 25'],
+  ['Carta certificada', 'Se entiende notificada desde el <b>tercer día</b> siguiente a su recepción en Correos.', F.L+' art. 46'],
+  ['¿Solicitud antigua?', 'Antes de la Resolución C, saca el certificado de defunción en la página del Registro Civil.', F.C3+' 3.6'],
+  ['Presuntos dueños', 'Notifica a <b>todos</b> los inscritos según el Conservador, no sólo a quienes cedieron derechos al solicitante.', F.C3+' 3.4'],
+  ['Avalúo con construcciones', 'Puedes descontar del avalúo lo que construyó el solicitante, con avalúo desglosado.', F.C3+' 4.2.1'],
+  ['Falta un documento obligatorio', 'Requiere subsanar en <b>5 días</b>, con apercibimiento de desistimiento.', F.L+' art. 31'],
+  ['¿Te equivocaste?', 'Ctrl+Z deshace el último cambio y Ctrl+Y lo rehace.', 'Generador'],
+  ['Respaldo', 'Con 💾 Guardar dejas todo en un archivo (por ejemplo, en OneDrive).', 'Generador'],
+  ['Busca rápido', 'Ctrl+K abre el buscador de expedientes y personas.', 'Generador'],
+  ['Lector de documentos', 'Sube el Informe Técnico o la Minuta de Deslindes y deja que el lector llene los datos. ¡Revísalos!', 'Generador'],
+  ['Oposición', 'El plazo es de 60 días hábiles desde la última publicación; si llega, el Servicio se abstiene y remite al juzgado.', F.C3+' 5.1'],
+  ['Mero tenedor', 'El arrendatario o mero tenedor no puede regularizar; incluso se presume el dolo.', F.DL+' art. 9°'],
+  ['Motiva bien', 'Hechos, derecho y un razonamiento claro: lo exige la Circular para informes y resoluciones.', F.C3+' 3.1'],
+  ['Pausa activa', 'Llevas rato trabajando: estira la espalda y toma agua 💧. Regularito te espera.', '']
+];
+
+/* ------------------------------------------------------------------
+   Motor de búsqueda de respuestas (sin internet)
+   ------------------------------------------------------------------ */
+const VACIAS = new Set('a al algo alguna alguno ante como con cual cuales cuando cuanto cuantos de del donde e el ella en entre es esa ese eso esta este esto hay la las le lo los me mi mis o para pero por puede puedo que se si sin sobre su sus tengo un una uno unos unas y ya debo debe solicitante hacer hago hace hacen dl decreto ley regularito tiene tienen favor dime explica explicame quiero saber necesito sirve'.split(' '));
+const sinTildes = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const raiz = w => w.length > 5 ? w.slice(0, 5) : w;
+function tokens(s){
+  return sinTildes(s).replace(/ctrl\s*\+?\s*z/g, ' deshacer ').replace(/ctrl\s*\+?\s*k/g, ' buscador ').replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9ñ]+/g, ' ').split(' ').filter(w => w && !VACIAS.has(w) && (w.length > 2 || /\d/.test(w)));
+}
+const INDICE = FAQ.map(x => ({
+  x,
+  q: new Set(tokens(x.q).map(raiz)),
+  k: new Set(tokens(x.k).map(raiz)),
+  a: new Set(tokens(x.a).map(raiz))
+}));
+/* Desempate: ante igualdad gana la respuesta más general del tema */
+const PRIORIDAD = {herencia:.4, oposicion:.4, avaluo:.4, sininsc:.3, fallecido:.3, notificar:.3, uDeshacer:.3, ofDom:.2};
+/* Preguntas relacionadas escogidas a mano */
+const REL = {
+  fallecido:['falleHeredero','defuncion','ofRegCivil'], falleHeredero:['fallecido','herencia','defuncion'],
+  herencia:['falleHeredero','sumar','posesion'], oposicion:['opoHacer','presunto','resC'], opoHacer:['oposicion','acciones','resC'],
+  ofDom:['ofDomQue','ofEspera','loteo'], ofDomQue:['ofDom','ofEspera'], ofEspera:['ofDom','ofSii','ofCbr'],
+  avaluo:['cabida','excluidos','quien'], cesion:['ofDom','loteo','clausula'], loteo:['ofDom','cesion','frontera'],
+  sininsc:['cabida','tecnico','publicaciones'], notificar:['presunto','publicaciones','plazos'],
+  reposicion:['jerarquico','plazos','revision'], jerarquico:['reposicion','revision','plazos'],
+  rectificar:['revocar','invalidar','reposicion'], cbrRehusa:['ofCbr','inscripcion','resC']
+};
+function buscar(texto){
+  const qs = [...new Set(tokens(texto).map(raiz))];
+  if(!qs.length) return [];
+  const tab = tabActual();
+  return INDICE.map(it => {
+    let s = 0, hits = 0;
+    qs.forEach(w => {
+      const v = it.k.has(w) ? 4 : it.q.has(w) ? 3 : it.a.has(w) ? 1 : 0;
+      if(v){ s += v; hits++; }
+    });
+    if(hits && (it.x.t || []).includes(tab)) s += 1.5;
+    s += hits >= 2 ? hits : 0;
+    if(hits) s += PRIORIDAD[it.x.id] || 0;
+    return {x: it.x, s};
+  }).filter(r => r.s > 0).sort((a, b) => b.s - a.s);
+}
+
+/* ------------------------------------------------------------------
+   Estado y utilidades
+   ------------------------------------------------------------------ */
+const CFG_KEY = 'dl2695_regularito';
+let cfg = {consejos: true, presentado: false};
+try{ Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); }catch(e){}
+const guardarCfg = () => { try{ localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }catch(e){} };
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function tabActual(){
+  try{ if(typeof activeMainTab === 'function') return activeMainTab(); }catch(e){}
+  return document.body.dataset.documento || 'informe';
+}
+const yo = $('regularito'), globo = $('rgGlobo'), panel = $('rgPanel'), cuerpo = $('rgCuerpo'), entrada = $('rgEntrada');
+let vista = 'etapa', timerGlobo = null, timerHabla = null, chatIniciado = false;
+const AV = '<svg class="rg-av" viewBox="10 10 100 110" aria-hidden="true"><use href="#rgMiniSimbolo"/></svg>';
+
+function hablar(ms){
+  yo.classList.add('rg-hablando');
+  clearTimeout(timerHabla);
+  timerHabla = setTimeout(() => yo.classList.remove('rg-hablando'), ms || 1600);
+}
+function saludar(){
+  yo.classList.remove('rg-saluda'); void yo.offsetWidth; yo.classList.add('rg-saluda');
+  setTimeout(() => yo.classList.remove('rg-saluda'), 2000);
+}
+
+/* ---------- Globo ---------- */
+function mostrarGlobo(titulo, html, fuente, acciones, ms){
+  if(panel.classList.contains('abierto')) return;
+  globo.innerHTML = `<button type="button" class="rg-g-x" aria-label="Cerrar mensaje">×</button>`
+    + `<div class="rg-g-tit">${titulo}</div><div>${html}</div>`
+    + (fuente ? `<span class="rg-fuente">📚 ${esc(fuente)}</span>` : '')
+    + (acciones && acciones.length ? `<div class="rg-g-acc">${acciones.map((a, i) => `<button type="button" data-i="${i}">${a[0]}</button>`).join('')}</div>` : '');
+  globo.querySelector('.rg-g-x').onclick = ocultarGlobo;
+  globo.querySelectorAll('.rg-g-acc button').forEach(b => b.onclick = () => { ocultarGlobo(); acciones[+b.dataset.i][1](); });
+  globo.classList.add('visible');
+  yo.classList.remove('rg-con-aviso');
+  hablar(1800); saludar();
+  clearTimeout(timerGlobo);
+  timerGlobo = setTimeout(ocultarGlobo, ms || 14000);
+}
+function ocultarGlobo(){ globo.classList.remove('visible'); clearTimeout(timerGlobo); }
+globo.addEventListener('mouseenter', () => clearTimeout(timerGlobo));
+globo.addEventListener('mouseleave', () => { timerGlobo = setTimeout(ocultarGlobo, 6000); });
+
+/* ---------- Panel ---------- */
+function abrir(v){
+  ocultarGlobo();
+  panel.classList.add('abierto'); panel.setAttribute('aria-hidden', 'false');
+  yo.classList.remove('rg-con-aviso');
+  irA(v || vista);
+  saludar(); hablar(900);
+  if((v || vista) === 'chat') setTimeout(() => entrada.focus(), 60);
+}
+function cerrar(){ panel.classList.remove('abierto'); panel.setAttribute('aria-hidden', 'true'); }
+window.rgCerrar = cerrar;
+function alternar(){ panel.classList.contains('abierto') ? cerrar() : abrir(); }
+
+function irA(v){
+  vista = v;
+  panel.querySelectorAll('.rg-pest button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v ? 'true' : 'false'));
+  ({etapa: verEtapa, chat: verChat, oficiar: verOficiar, situaciones: verSituaciones, uso: verUso}[v] || verEtapa)();
+  cuerpo.scrollTop = v === 'chat' ? cuerpo.scrollHeight : 0;
+}
+panel.querySelectorAll('.rg-pest button').forEach(b => b.addEventListener('click', () => irA(b.dataset.v)));
+
+function chipsFaq(ids){
+  return `<div class="rg-chips">${ids.filter(id => FAQ_POR_ID[id]).map(id => `<button type="button" data-faq="${id}">${esc(FAQ_POR_ID[id].q)}</button>`).join('')}</div>`;
+}
+cuerpo.addEventListener('click', e => {
+  const b = e.target.closest('[data-faq]');
+  if(b){ responderFaq(b.dataset.faq, b.textContent); return; }
+  const ir = e.target.closest('[data-ir-tab]');
+  if(ir){ const t = document.querySelector(`#mainTabs [data-tab="${ir.dataset.irTab}"]`); if(t){ t.click(); cerrar(); } }
+});
+
+/* Avisos según lo que hay escrito en el expediente (si se puede leer). */
+function avisosDeContexto(tab){
+  const out = [];
+  try{
+    const v = id => { const el = document.getElementById(id); return el ? (el.type === 'checkbox' ? el.checked : el.value) : null; };
+    if(tab === 'informe' && v('modoAdq') === 'cesion') out.push({t:'Este expediente tiene <b>cesión de derechos</b>: si el inmueble es rural y la cabida es menor que la del rol, corresponde la <b>consulta a DOM, SERVIU y SEREMI MINVU</b> antes del informe.', f:F.C3+' 4.4', alerta:true});
+    if(['informe','resolucionC'].includes(tab) && v('sinInscripcion') === true) out.push({t:'Marcaste que <b>carece de inscripción</b>: la resolución debe ordenar la <b>primera inscripción</b>.', f:F.C3+' 1.3', alerta:true});
+    if(['informeB','resolucionB','notificacionB'].includes(tab) && typeof esBPositivo === 'function' && state && state.sentidoBConfirmado && !esBPositivo()) out.push({t:'La B está en <b>negativo</b>: motiva bien el rechazo e informa los recursos (reposición 5 días; Subsecretario 30 días hábiles).', f:fu(F.C3+' 3.1', F.L+' art. 59', F.DS+' art. 7°'), alerta:true});
+  }catch(e){}
+  return out;
+}
+function liRec(r){ return `<li class="${r.alerta ? 'rg-alerta' : ''}">${r.t}${r.f ? `<span class="rg-fuente">📚 ${esc(r.f)}</span>` : ''}</li>`; }
+
+function verEtapa(){
+  const tab = tabActual(), e = ETAPAS[tab];
+  if(!e){ cuerpo.innerHTML = `<div class="rg-sec-tit">Recordatorios</div><p>Elige un documento del menú y te mostraré lo que no debes olvidar en esa etapa.</p>`; return; }
+  const ctx = avisosDeContexto(tab);
+  cuerpo.innerHTML = `<div class="rg-sec-tit">📍 ${esc(e.n)}</div>`
+    + (ctx.length ? `<ul class="rg-rec">${ctx.map(liRec).join('')}</ul>` : '')
+    + `<ul class="rg-rec">${e.r.map(liRec).join('')}</ul>`
+    + `<div class="rg-sec-tit">Preguntas de esta etapa</div>${chipsFaq(e.faq || [])}`
+    + `<div class="rg-nota">Los recordatorios cambian solos cuando eliges otro documento en el menú.</div>`;
+}
+
+function verChat(){
+  if(!chatIniciado){
+    chatIniciado = true;
+    cuerpo.innerHTML = '';
+    const e = ETAPAS[tabActual()];
+    agregarMsg(`<p>¡Hola! Soy <b>Regularito</b> 🏠. Respondo con la <b>Circular N°3/2022</b>, el <b>D.L. 2.695</b>, su <b>Reglamento (D.S. 541)</b>, la <b>Ley 19.880</b> y el <b>Dictamen CGR E472.530/2024</b>.</p><p>Escribe tu duda o toca una pregunta:</p>${chipsFaq((e && e.faq ? e.faq.slice(0, 3) : []).concat(['ofDom','fallecido','etapas']).filter((x, i, a) => a.indexOf(x) === i).slice(0, 6))}`);
+  }else{
+    cuerpo.innerHTML = cuerpo.dataset.chat || cuerpo.innerHTML;
+  }
+}
+function agregarMsg(html, deYo){
+  if(vista !== 'chat'){ vista = 'chat'; panel.querySelectorAll('.rg-pest button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === 'chat' ? 'true' : 'false')); cuerpo.innerHTML = cuerpo.dataset.chat || ''; }
+  const d = document.createElement('div');
+  d.className = 'rg-msg' + (deYo ? ' yo' : '');
+  d.innerHTML = deYo ? `<div class="rg-burbuja">${html}</div>` : `${AV}<div class="rg-burbuja">${html}</div>`;
+  cuerpo.appendChild(d);
+  cuerpo.dataset.chat = cuerpo.innerHTML;
+  cuerpo.scrollTop = cuerpo.scrollHeight;
+  if(!deYo) hablar(Math.min(3500, 700 + html.length * 3));
+}
+function htmlRespuesta(x, relacionadas){
+  return `<h4>${esc(x.q)}</h4>${x.a}<span class="rg-fuente">📚 ${esc(x.f)}</span>`
+    + (relacionadas && relacionadas.length ? `<div class="rg-sec-tit" style="margin:8px 0 3px">También te puede servir</div>${chipsFaq(relacionadas)}` : '');
+}
+function relacionadasDe(x, excluir){
+  if(REL[x.id]) return REL[x.id].filter(id => FAQ_POR_ID[id] && !(excluir || []).includes(id)).slice(0, 3);
+  const mismas = FAQ.filter(y => y.id !== x.id && y.cat === x.cat && !(excluir || []).includes(y.id));
+  const tab = tabActual();
+  mismas.sort((a, b) => ((b.t || []).includes(tab) ? 1 : 0) - ((a.t || []).includes(tab) ? 1 : 0));
+  return mismas.slice(0, 3).map(y => y.id);
+}
+function responderFaq(id, textoPregunta){
+  const x = FAQ_POR_ID[id]; if(!x) return;
+  if(!chatIniciado){ chatIniciado = true; cuerpo.dataset.chat = ''; }
+  agregarMsg(esc(textoPregunta || x.q), true);
+  setTimeout(() => agregarMsg(htmlRespuesta(x, relacionadasDe(x))), 260);
+}
+const CHARLA = [
+  [/^(hola|buenas|buenos dias|buenas tardes|hey|ola)\b/, '¡Hola! 👋 ¿En qué te ayudo? Puedes preguntarme por plazos, oficios, requisitos o cómo usar el generador.'],
+  [/(gracias|vale|ok|perfecto|genial|buena)\b/, '¡De nada! 🏠✓ Aquí estaré, abajo a la derecha.'],
+  [/(quien eres|que eres|como te llamas|tu nombre)/, 'Soy <b>Regularito</b>, el asistente del generador. Te recuerdo lo importante de cada etapa, respondo preguntas frecuentes con los 5 documentos del repositorio y te doy consejos.'],
+  [/(chiste|broma)/, '¿Sabes por qué la casa nunca se pierde? Porque siempre tiene sus <b>deslindes</b> claros. 😄']
+];
+function rgPreguntar(){
+  const t = entrada.value.trim();
+  if(!t) return;
+  entrada.value = '';
+  if(!chatIniciado){ chatIniciado = true; cuerpo.dataset.chat = ''; }
+  agregarMsg(esc(t), true);
+  const n = sinTildes(t);
+  const charla = CHARLA.find(c => c[0].test(n));
+  const r = buscar(t);
+  setTimeout(() => {
+    if(charla && (!r.length || r[0].s < 6)){ agregarMsg(`<p>${charla[1]}</p>`); return; }
+    if(r.length && r[0].s >= 4){
+      const otras = r.slice(1, 4).filter(y => y.s >= Math.max(4, r[0].s * 0.65)).map(y => y.x.id);
+      agregarMsg(htmlRespuesta(r[0].x, otras.length ? otras : relacionadasDe(r[0].x)));
+    }else if(r.length){
+      agregarMsg(`<p>No encontré una respuesta exacta 🤔. ¿Es alguna de estas?</p>${chipsFaq(r.slice(0, 4).map(y => y.x.id))}`);
+    }else{
+      agregarMsg(`<p>No tengo esa respuesta en mis documentos 🤔. Prueba con otras palabras (por ejemplo: <i>oposición</i>, <i>fallecido</i>, <i>oficio DOM</i>, <i>reposición</i>) o revisa:</p>${chipsFaq(['etapas','ofDom','obligatorios','notificar'])}`);
+    }
+  }, 280);
+}
+window.rgPreguntar = rgPreguntar;
+entrada.addEventListener('focus', () => { if(vista !== 'chat') irA('chat'); });
+
+function verOficiar(){
+  cuerpo.innerHTML = `<div class="rg-sec-tit">📨 ¿Cuándo oficiar?</div>`
+    + OFICIAR.map(o => {
+      const x = FAQ_POR_ID[o.faq];
+      const extra = (o.extra || []).map(id => FAQ_POR_ID[id]).map(y => `<details class="rg-tarjeta" style="margin:8px 0 0"><summary>${esc(y.q)}</summary><div class="rg-t-cuerpo">${y.a}<span class="rg-fuente">📚 ${esc(y.f)}</span></div></details>`).join('');
+      return `<details class="rg-tarjeta"><summary><span class="rg-ico">${o.ico}</span><span>${esc(o.tit)}<small>${esc(o.sub)}</small></span></summary>`
+        + `<div class="rg-t-cuerpo">${x.a}<span class="rg-fuente">📚 ${esc(x.f)}</span>${extra}`
+        + (o.ir ? `<button type="button" class="rg-btn-ir" data-ir-tab="oficios">Ir a Oficios →</button>` : '') + `</div></details>`;
+    }).join('')
+    + `<div class="rg-nota">Regla de oro: deja <b>constancia</b> en el expediente de cada oficio enviado y de su fecha.</div>`;
+}
+function verSituaciones(){
+  cuerpo.innerHTML = `<div class="rg-sec-tit">🧭 ¿Qué hago si…?</div><div class="rg-situaciones">`
+    + SITUACIONES.map(s => `<button type="button" data-faq="${s[2]}"><b>${s[0]}</b>${esc(s[1])}</button>`).join('') + `</div>`;
+}
+function verUso(){
+  const uso = FAQ.filter(x => x.cat === 'Uso');
+  cuerpo.innerHTML = `<label class="rg-config"><input type="checkbox" id="rgChkConsejos" ${cfg.consejos ? 'checked' : ''}> Mostrar recordatorios y consejos automáticos</label>`
+    + `<div class="rg-sec-tit">🛠 Cómo usar el generador</div>`
+    + uso.map(x => `<details class="rg-tarjeta"><summary>${esc(x.q)}</summary><div class="rg-t-cuerpo">${x.a}</div></details>`).join('')
+    + `<div class="rg-sec-tit">Sobre las normas</div>${chipsFaq(['version','etapas'])}`;
+  $('rgChkConsejos').onchange = e => { cfg.consejos = e.target.checked; guardarCfg(); pintarBtnConsejos(); };
+}
+function pintarBtnConsejos(){
+  const b = $('rgBtnConsejos');
+  b.textContent = cfg.consejos ? '🔔' : '🔕';
+  b.title = cfg.consejos ? 'Consejos automáticos activados (clic para silenciar)' : 'Consejos automáticos silenciados (clic para activar)';
+}
+window.rgAlternarConsejos = function(){
+  cfg.consejos = !cfg.consejos; guardarCfg(); pintarBtnConsejos();
+  if(vista === 'uso') verUso();
+};
+pintarBtnConsejos();
+
+/* ---------- Interacción con el personaje ---------- */
+yo.addEventListener('click', alternar);
+yo.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); alternar(); } });
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && panel.classList.contains('abierto')){ cerrar(); yo.focus(); }
+});
+document.addEventListener('mousedown', e => {
+  if(panel.classList.contains('abierto') && !panel.contains(e.target) && !yo.contains(e.target)) cerrar();
+});
+
+/* ---------- Recordatorio al cambiar de documento ---------- */
+let vistos = {};
+try{ vistos = JSON.parse(sessionStorage.getItem('dl2695_rg_vistos') || '{}'); }catch(e){}
+function alCambiarTab(){
+  const tab = tabActual(), e = ETAPAS[tab];
+  if(panel.classList.contains('abierto')){ if(vista === 'etapa') verEtapa(); return; }
+  if(!e || !cfg.consejos || vistos[tab]) return;
+  vistos[tab] = 1;
+  try{ sessionStorage.setItem('dl2695_rg_vistos', JSON.stringify(vistos)); }catch(err){}
+  const ctx = avisosDeContexto(tab);
+  const r = ctx[0] || e.r.find(x => x.alerta) || e.r[0];
+  mostrarGlobo(`📍 ${esc(e.n)}`, r.t, r.f, [['Ver recordatorios', () => abrir('etapa')], ['Preguntar', () => abrir('chat')]]);
+}
+let tabPrevia = null;
+new MutationObserver(() => {
+  const t = document.body.dataset.documento;
+  if(t !== tabPrevia){ tabPrevia = t; setTimeout(alCambiarTab, 450); }
+}).observe(document.body, {attributes: true, attributeFilter: ['data-documento']});
+
+/* ---------- Consejo de vez en cuando ---------- */
+let ultimoConsejo = -1, ultimaActividad = Date.now();
+['keydown','mousedown'].forEach(ev => document.addEventListener(ev, () => { ultimaActividad = Date.now(); }, true));
+function darConsejo(){
+  let i; do{ i = Math.floor(Math.random() * CONSEJOS.length); }while(i === ultimoConsejo && CONSEJOS.length > 1);
+  ultimoConsejo = i;
+  const c = CONSEJOS[i];
+  mostrarGlobo(`💡 ${esc(c[0])}`, c[1], c[2], [['Más consejos', () => abrir('situaciones')]]);
+}
+setInterval(() => {
+  if(!cfg.consejos || document.hidden || panel.classList.contains('abierto') || globo.classList.contains('visible')) return;
+  const escribiendo = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+  if(escribiendo && Date.now() - ultimaActividad < 60000) return;
+  darConsejo();
+}, 9 * 60 * 1000);
+
+/* ---------- Presentación ---------- */
+setTimeout(() => {
+  tabPrevia = document.body.dataset.documento;
+  if(!cfg.presentado){
+    cfg.presentado = true; guardarCfg();
+    mostrarGlobo('¡Hola! Soy Regularito 🏠✓', 'Te acompaño con <b>recordatorios de cada etapa</b>, respondo tus <b>preguntas</b> sobre el D.L. 2.695 y te digo <b>cuándo oficiar</b>. Haz clic en mí cuando me necesites.', '', [['Conocerme', () => abrir('etapa')], ['Hacer una pregunta', () => abrir('chat')]], 20000);
+  }else if(cfg.consejos){
+    yo.classList.add('rg-con-aviso');
+    setTimeout(darConsejo, 1500);
+  }
+}, 2500);
+
+/* Para probar desde la consola */
+window.Regularito = {abrir, cerrar, preguntar: t => { entrada.value = t; rgPreguntar(); }, buscar, FAQ, ETAPAS, darConsejo};
+})();
+</script>
+
 </body>
 </html>
