@@ -4301,19 +4301,19 @@ window.addEventListener('load', () => {
   tr.fila-lista td{border-left:1px solid #dee2e6 !important;}
   tr.fila-lista td:first-child{box-shadow:inset 4px 0 0 #17a2b8;}
   /* «Cerrada por un tercero»: finalizada (¿Lista?) sin tarea en la Bitácora */
-  .tercero-lbl{display:flex;align-items:center;justify-content:center;gap:3px;margin-top:4px;font-size:10.5px;color:#6c757d;white-space:nowrap;cursor:pointer;}
-  .tercero-lbl input{margin:0;}
+  .col-tercero{width:70px;text-align:center;font-size:11px;}
+  td.col-tercero{text-align:center;}
   tr.fila-tercero td:first-child{box-shadow:inset 4px 0 0 #6f42c1;}
-  tr.fila-tercero .tercero-lbl{color:#6f42c1;font-weight:700;}
+  tr.fila-tercero td.col-tercero{background:#efe7fb !important;}
   select, input[type=&quot;text&quot;]{padding:4px 6px;font-size:12px;border-radius:4px;}
   input[type=&quot;checkbox&quot;]{transform:scale(1.1);}
   .col-obs{width:260px;}
   .col-check{width:56px;}
-  td:last-child{white-space:nowrap;}
-  td:last-child input[type=&quot;text&quot;]{width:calc(100% - 62px);display:inline-block;vertical-align:middle;}
+  td:nth-child(11){white-space:nowrap;}
+  td:nth-child(11) input[type=&quot;text&quot;]{width:calc(100% - 62px);display:inline-block;vertical-align:middle;}
   .editar-ficha{margin-left:4px;padding:3px 8px;font-size:11px;border:1px solid #b9c3d0;background:#fff;color:#2c3e50;border-radius:4px;cursor:pointer;vertical-align:middle;}
   .editar-ficha:hover{background:#eef3fb;}
-  td:last-child button:not(.editar-ficha){margin-top:3px;padding:3px 8px;font-size:11px;border:1px solid #b9c3d0;background:#fff;border-radius:4px;}
+  td:nth-child(11) button:not(.editar-ficha){margin-top:3px;padding:3px 8px;font-size:11px;border:1px solid #b9c3d0;background:#fff;border-radius:4px;}
   @media (max-width:900px){ .stats-panel{grid-template-columns:1fr;} }
 &lt;/style&gt;
 &lt;/head&gt;
@@ -9883,24 +9883,27 @@ window.addEventListener('load', () => {
         evt.currentTarget.classList.add(&#x27;active&#x27;);
     }
 
-    /* «Cerrada por un tercero»: un segundo check bajo «¿Lista?». La deja finalizada
+    /* «Cerrada por un tercero»: columna propia al lado de «Observaciones». La deja finalizada
        (marca ¿Lista?) pero NO anota «Documento derivado a firma» en la Bitácora
        (y si estaba anotada, la quita). */
     function ponerCheckTercero(fila){
-        const c = fila &amp;&amp; fila.cells &amp;&amp; fila.cells[0];
-        if(!c || c.querySelector(&quot;.tercerocheck&quot;)) return;
-        const lbl = document.createElement(&quot;label&quot;);
-        lbl.className = &quot;tercero-lbl&quot;;
-        lbl.title = &quot;Cerrada por un tercero: queda finalizada (¿Lista?) sin anotar la tarea en la Bitácora&quot;;
-        lbl.innerHTML = &#x27;&lt;input type=&quot;checkbox&quot; class=&quot;tercerocheck&quot; onchange=&quot;marcarTercero(this)&quot;&gt; tercero&#x27;;
-        c.appendChild(lbl);
+        if(!fila || !fila.cells || fila.querySelector(&quot;.tercerocheck&quot;)) return;
+        const td = document.createElement(&quot;td&quot;);
+        td.className = &quot;center col-tercero&quot;;
+        td.title = &quot;Cerrada por un tercero: queda finalizada (¿Lista?) sin anotar la tarea en la Bitácora&quot;;
+        td.innerHTML = &#x27;&lt;input type=&quot;checkbox&quot; class=&quot;tercerocheck&quot; onchange=&quot;marcarTercero(this)&quot;&gt;&#x27;;
+        fila.appendChild(td);
     }
     function ponerChecksTercero(){
         document.querySelectorAll(&quot;table[data-table-id] tbody tr&quot;).forEach(ponerCheckTercero);
-        document.querySelectorAll(&quot;table[data-table-id] th.col-check&quot;).forEach(th =&gt; {
+        document.querySelectorAll(&quot;table[data-table-id] th.col-obs&quot;).forEach(th =&gt; {
             if(th.dataset.tercero) return;
             th.dataset.tercero = &quot;1&quot;;
-            th.innerHTML = &#x27;¿Lista?&lt;div style=&quot;font-size:10px;font-weight:400;opacity:.85&quot;&gt;o por tercero&lt;/div&gt;&#x27;;
+            const n = document.createElement(&quot;th&quot;);
+            n.className = &quot;col-tercero&quot;;
+            n.title = &quot;Marcar cuando el expediente lo cerró un tercero: queda finalizado sin tarea en la Bitácora&quot;;
+            n.innerHTML = &#x27;¿Cerrada por&lt;br&gt;tercero?&#x27;;
+            th.after(n);
         });
     }
     function marcarTercero(chk){
