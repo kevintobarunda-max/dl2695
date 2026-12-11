@@ -1098,7 +1098,13 @@ body[data-documento$="Fallecimiento"] #solicitantesWrap .sol-card:not(:first-chi
 #btnNuevoExp{font-size:12.5px !important;font-weight:700 !important;padding:3px 12px !important;background:#fff !important;color:#123a6b !important;border-color:#fff !important;border-radius:7px !important}
 #btnNuevoExp:hover{background:#e8eef8 !important}
 body[data-tema="rosa"] #btnNuevoExp{color:#9c3f68 !important}
-.save-bar{gap:5px !important}
+.save-bar{gap:8px !important;margin-right:16px !important}
+.save-bar #avisoGuardado{margin-right:2px}
+.deshacer-grupo{display:inline-flex;align-items:center}
+.save-bar .deshacer-grupo button{border-radius:0;padding:1px 8px}
+.save-bar .deshacer-grupo button:first-child{border-radius:6px 0 0 6px}
+.save-bar .deshacer-grupo button:last-child{border-radius:0 6px 6px 0;border-left:0;font-size:12px;line-height:1.2;padding:0 8px}
+.save-bar .deshacer-grupo button:disabled{opacity:.45;cursor:default;background:rgba(255,255,255,.08)}
 .header-inner .reloj-mini{display:flex !important;flex-wrap:nowrap !important;align-items:center;gap:6px !important}
 .reloj-acciones{flex-wrap:nowrap !important}
 #relojNombre{display:none !important}   /* el nombre ya está en el botón de perfil */
@@ -1111,6 +1117,10 @@ nav.tabs button{padding:2px 9px !important;font-size:11px !important}
 nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !important}   /* en pantallas chicas las pestañas bajan de línea en vez de esconderse */
 @media(max-width:1400px){
   #relojSemanaLbl{font-size:0 !important} #relojSemanaLbl::after{content:'Semana';font-size:11px}
+  .reloj-display>div:first-child>span{font-size:0 !important} .reloj-display>div:first-child>span::after{content:'Hoy';font-size:11px}
+  .save-bar{margin-right:10px !important;gap:6px !important}
+  #avisoGuardado{max-width:112px !important}
+  #btnNuevoExp{padding:3px 10px !important}
   #avisoGuardado{max-width:150px;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-width:1100px){.header-inner .reloj-mini{flex-wrap:wrap !important;justify-content:flex-end}}
@@ -1200,9 +1210,11 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
     <div class="save-bar">
       <button type="button" class="perfil-chip" id="perfilChip" onclick="abrirPerfil()" title="Cambiar de perfil (postulante o abogado/a)">👤 Elegir perfil</button>
       <span id="avisoGuardado" title="Todo lo que escribes se guarda en este navegador.">Sin cambios guardados aún</span>
-      <span id="respaldoArchivo" class="hint"></span>
+      <span class="deshacer-grupo" role="group" aria-label="Deshacer y rehacer">
+        <button type="button" id="btnDeshacer" onclick="deshacer()" disabled title="Deshacer el último cambio (Ctrl+Z)">↶ Deshacer</button><button type="button" id="btnRehacer" onclick="rehacer()" disabled title="Rehacer lo deshecho (Ctrl+Y)" aria-label="Rehacer">↷</button>
+      </span>
       <button type="button" id="btnNuevoExp" onclick="nuevoExpediente()" title="Vacía los datos del expediente actual y deja las firmas, la bitácora y el padrón">➕ Nuevo expediente</button>
-      <button type="button" onclick="guardarRespaldo()" title="Guarda TODO el progreso en un archivo del disco: expedientes, bitácora, documentos y ediciones. La primera vez pregunta dónde; después reescribe el mismo archivo.">💾 Guardar</button>
+      <button type="button" id="btnGuardarResp" onclick="guardarRespaldo()" title="Guarda TODO el progreso en un archivo del disco: expedientes, bitácora, documentos y ediciones. La primera vez pregunta dónde; después reescribe el mismo archivo.">💾 Guardar</button>
       <button type="button" onclick="abrirRespaldo()" title="Carga un archivo de respaldo y deja la herramienta tal como estaba">📂 Abrir</button>
     </div>
     <div class="reloj-mini" aria-label="Control de horas trabajadas">
@@ -26414,9 +26426,8 @@ function guardarTodo(){
   _guardarTimer = setTimeout(guardarAhora, 350);
 }
 
-function guardarAhora(){
-  if(_restaurando || _borrando || _iniciando) return;
-  try{
+/* Todo lo que se guarda, tal como queda escrito en el navegador. */
+function datosActuales(){
     const campos = {};
     camposGuardables().forEach(el=>{
       campos[el.id] = (el.type === 'checkbox' || el.type === 'radio') ? !!el.checked : el.value;
@@ -26481,7 +26492,15 @@ function guardarAhora(){
         docEdits: state.docEdits
       }
     };
+    return datos;
+}
+
+function guardarAhora(){
+  if(_restaurando || _borrando || _iniciando) return;
+  try{
+    const datos = datosActuales();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(datos));
+    registrarDeshacer(datos);
     _ultimoRespaldo = datos;
     marcarGuardado(datos.guardadoEn);
     /* Si ya se eligió un archivo de respaldo, se escribe también en él, de modo
@@ -26494,6 +26513,130 @@ function guardarAhora(){
     if(av) av.textContent = '⚠ No se pudo guardar en este navegador';
   }
 }
+
+/* ============================================================
+   DESHACER / REHACER (botones de la barra superior, Ctrl+Z y Ctrl+Y)
+   Cada guardado automático deja una «foto» de todo lo guardable (campos, estado,
+   ediciones de los documentos, bitácora, asignaciones…). Deshacer vuelve a la
+   foto anterior y la reconstruye por el mismo camino que al abrir la
+   herramienta. Las partes que no cambiaron comparten la misma cadena en
+   memoria, así que guardar muchas fotos no pesa.
+   ============================================================ */
+const DESHACER_MAX = 60;
+let _pilaDeshacer = [], _pilaRehacer = [], _fotoActual = null, _aplicandoFoto = false, _asigSinCambio = false;
+
+function fotoDe(datos){
+  const previa = _fotoActual || {}, foto = {__version: datos.version};
+  const partes = Object.assign({campos: datos.campos}, datos.estado);
+  Object.keys(partes).forEach(k=>{
+    if(k === 'ultimaTabDoc') return;          // cambiar de pestaña no es un cambio
+    const j = JSON.stringify(partes[k] === undefined ? null : partes[k]);
+    foto[k] = (previa[k] === j) ? previa[k] : j;
+  });
+  return foto;
+}
+function fotosIguales(a, b){
+  if(!a || !b) return false;
+  const ka = Object.keys(a), kb = Object.keys(b);
+  return ka.length === kb.length && ka.every(k => a[k] === b[k]);
+}
+function registrarDeshacer(datos){
+  const nueva = fotoDe(datos);
+  if(!_aplicandoFoto && _fotoActual && !fotosIguales(nueva, _fotoActual)){
+    _pilaDeshacer.push(_fotoActual);
+    if(_pilaDeshacer.length > DESHACER_MAX) _pilaDeshacer.shift();
+    _pilaRehacer = [];
+  }
+  _fotoActual = nueva;
+  actualizarBotonesDeshacer();
+}
+function actualizarBotonesDeshacer(){
+  const d = q('btnDeshacer'), r = q('btnRehacer');
+  if(d){ d.disabled = !_pilaDeshacer.length; d.title = 'Deshacer el último cambio (Ctrl+Z)' + (_pilaDeshacer.length ? ' · ' + _pilaDeshacer.length + ' paso' + (_pilaDeshacer.length === 1 ? '' : 's') + ' disponibles' : ''); }
+  if(r) r.disabled = !_pilaRehacer.length;
+}
+/* Lo que se está escribiendo y aún no se guardó pasa a ser un paso más. */
+function cerrarPasoPendiente(){
+  if(_guardarTimer){ clearTimeout(_guardarTimer); _guardarTimer = null; }
+  if(!_fotoActual || _restaurando || _borrando || _iniciando) return;
+  guardarAhora();
+}
+function aplicarFoto(foto){
+  const estado = {}; let campos = {};
+  Object.keys(foto).forEach(k=>{
+    if(k === '__version') return;
+    const v = JSON.parse(foto[k]);
+    if(k === 'campos') campos = v; else estado[k] = v;
+  });
+  estado.ultimaTabDoc = state.ultimaTabDoc;
+  const datos = {version: foto.__version || 4, guardadoEn: new Date().toISOString(), campos, estado};
+
+  /* Se recuerda dónde estaba el cursor para dejarlo en el mismo campo. */
+  const act = document.activeElement, idAct = act && act.id;
+  let selIni = null; try{ selIni = act && act.selectionStart; }catch(e){}
+  const scroll = [window.scrollX, window.scrollY];
+
+  _aplicandoFoto = true;
+  _asigSinCambio = !!_fotoActual && foto.asignaciones === _fotoActual.asignaciones;
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(datos));
+    restaurarTodo();
+    _asigSinCambio = false;
+    repararCamposSeremi();
+    renderSolicitantes();
+    aplicarResultadoUI();
+    sincronizarSentidoConInforme();
+    aplicarSentidoBUI();
+    aplicarSentidoRepUI();
+    aplicarModoFirmaUnidad();
+    renderPadronSelect();
+    renderOrdenMotivos();
+    if(q('oficiosView') && q('oficiosView').offsetParent) aplicarCamposGuardadosEn('#oficiosView');
+    calcular();
+    generar();
+    guardarAhora();                         // fija la foto tal como quedó, sin crear un paso
+  } finally {
+    _aplicandoFoto = false; _asigSinCambio = false;
+  }
+  window.scrollTo(scroll[0], scroll[1]);
+  const el = idAct && q(idAct);
+  if(el && el.offsetParent){
+    try{ el.focus({preventScroll:true}); if(selIni != null && el.setSelectionRange){ const n = Math.min(selIni, String(el.value).length); el.setSelectionRange(n, n); } }catch(e){}
+  }
+  actualizarBotonesDeshacer();
+}
+let _avisoDeshacerHasta = 0;
+function avisoDeshacer(txt){
+  const av = q('avisoGuardado'); if(!av) return;
+  av.textContent = txt;
+  _avisoDeshacerHasta = Date.now() + 2500;
+}
+function deshacer(){
+  cerrarPasoPendiente();
+  if(!_pilaDeshacer.length){ avisoDeshacer('Nada que deshacer'); return; }
+  _pilaRehacer.push(_fotoActual);
+  aplicarFoto(_pilaDeshacer.pop());
+  avisoDeshacer('↶ Cambio deshecho');
+}
+function rehacer(){
+  cerrarPasoPendiente();
+  if(!_pilaRehacer.length){ avisoDeshacer('Nada que rehacer'); return; }
+  _pilaDeshacer.push(_fotoActual);
+  aplicarFoto(_pilaRehacer.pop());
+  avisoDeshacer('↷ Cambio rehecho');
+}
+/* Ctrl+Z deshace y Ctrl+Y (o Ctrl+Shift+Z) rehace en toda la herramienta. En los
+   campos que no se guardan (buscador, etc.) se deja el deshacer del navegador. */
+document.addEventListener('keydown', e=>{
+  if(!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = (e.key || '').toLowerCase();
+  if(k !== 'z' && k !== 'y') return;
+  const t = e.target;
+  if(t && t.closest && t.closest('[data-temporal]')) return;
+  if(t && t.isContentEditable) return;
+  e.preventDefault();
+  if(k === 'y' || e.shiftKey) rehacer(); else deshacer();
+}, true);
 
 /* ============================================================
    RESPALDO EN UN ARCHIVO
@@ -26569,10 +26712,13 @@ async function respaldoEscribirArchivo(pedirPermiso){
   }
 }
 
+/* El nombre del archivo ya no se muestra en la barra superior: queda sólo en
+   la ayuda del botón «Guardar». */
 function respaldoMostrarArchivo(){
-  const el = q('respaldoArchivo');
-  if(!el) return;
-  el.textContent = _archivoRespaldo ? ' · en ' + _archivoRespaldo.name : '';
+  const b = q('btnGuardarResp');
+  if(!b) return;
+  if(!b.dataset.tituloBase) b.dataset.tituloBase = b.title;
+  b.title = b.dataset.tituloBase + (_archivoRespaldo ? '\n\nArchivo actual: ' + _archivoRespaldo.name : '');
 }
 
 /* «Guardar»: la primera vez pregunta dónde; después reescribe el mismo archivo. */
@@ -26738,6 +26884,7 @@ async function olvidarRespaldo(){
 function marcarGuardado(iso){
   const av = q('avisoGuardado');
   if(!av) return;
+  if(Date.now() < _avisoDeshacerHasta) return;   // deja ver «Cambio deshecho» un momento
   const h = new Date(iso);
   const dosDig = (n)=> String(n).padStart(2,'0');
   av.textContent = '✓ Guardado ' + dosDig(h.getHours()) + ':' + dosDig(h.getMinutes()) + ':' + dosDig(h.getSeconds());
@@ -26827,7 +26974,7 @@ function restaurarTodo(){
     if(Array.isArray(est.padronTabla)) state.padronTabla = est.padronTabla;
     if(est.padronArchivo) state.padronArchivo = est.padronArchivo;
     state.asignaciones = est.asignaciones || {};
-    if(q('asignacionesFrame').hasAttribute('srcdoc')) q('asignacionesFrame').srcdoc = q('asignacionesFrame').dataset.contenido;
+    if(!_asigSinCambio && q('asignacionesFrame').hasAttribute('srcdoc')) q('asignacionesFrame').srcdoc = q('asignacionesFrame').dataset.contenido;
     if(Array.isArray(est.bitacora)) state.bitacora = est.bitacora;
     if(est.ultimaTabDoc) state.ultimaTabDoc = est.ultimaTabDoc;
     if(est.sentidoManual) state.sentidoManual = {
@@ -27172,6 +27319,10 @@ if(habiaBorrador){
 
 /* Arranque terminado: desde aquí ya se guarda cada cambio del usuario. */
 _iniciando = false;
+/* Foto inicial para «Deshacer»: se toma sin escribir nada en el navegador. */
+try{
+  _fotoActual = fotoDe(datosActuales());
+}catch(e){ console.warn('Deshacer: no se pudo tomar la foto inicial', e); }
 
 /* Si venimos de "Iniciar de nuevo", se avisa que la herramienta quedó en blanco. */
 try{
