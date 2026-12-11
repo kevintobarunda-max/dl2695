@@ -1125,6 +1125,40 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
 }
 @media(max-width:1100px){.header-inner .reloj-mini{flex-wrap:wrap !important;justify-content:flex-end}}
 </style>
+<style>
+  /* ===== Zoom general y vista para notebook (pantalla horizontal) ===== */
+  :root{--zg:1;}
+  #layoutMain > #sidePanel{max-height:calc(100vh / var(--zg) - var(--alto-header) - 20px);}
+  #rgPanel{height:min(700px, calc(100vh / var(--zg) - 140px));}
+  .zoom-global{display:flex;align-items:center;gap:0;flex:none;border:1px solid rgba(255,255,255,.45);border-radius:999px;
+    background:rgba(255,255,255,.12);height:26px;overflow:hidden;margin-left:auto;}
+  nav.tabs .zoom-global + .busq-global{margin-left:8px;}
+  .zoom-global button{border:0;background:none;color:#fff;font-weight:800;cursor:pointer;height:100%;padding:0 10px;font-size:15px;line-height:1;}
+  .zoom-global button:hover{background:rgba(255,255,255,.2);}
+  .zoom-global button:disabled{opacity:.35;cursor:default;background:none;}
+  .zoom-global .zg-valor{font-size:11.5px;font-weight:700;min-width:44px;padding:0 4px;border-left:1px solid rgba(255,255,255,.3);
+    border-right:1px solid rgba(255,255,255,.3);font-variant-numeric:tabular-nums;}
+  /* Mejor uso del espacio: márgenes más finos en notebook */
+  @media (max-width:1600px){ #layoutMain{padding:14px 14px 18px;} }
+  /* Barra lateral que se puede ocultar (botón «‹» en su encabezado) */
+  #sidePanel .panel-head{position:relative;}
+  .lado-ocultar{border:1px solid #cfd7e4;background:#f3f6fb;color:#123a6b;border-radius:8px;width:28px;height:28px;flex:none;
+    font-size:15px;font-weight:800;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
+  .lado-ocultar:hover{background:#e3eaf5;}
+  .lado-riel{display:none;}
+  body.lado-oculto #layoutMain{grid-template-columns:44px 12px minmax(0,1fr);}
+  body.lado-oculto #layoutMain > #sidePanel{overflow:hidden;}
+  body.lado-oculto #sidePanel > *:not(.lado-riel){display:none !important;}
+  body.lado-oculto #splitterMain{visibility:hidden;}
+  body.lado-oculto .lado-riel{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;border:0;background:none;cursor:pointer;
+    padding:12px 0;color:var(--azul-900,#123a6b);font-weight:800;}
+  .lado-riel .lr-flecha{font-size:16px;line-height:1;width:28px;height:28px;border-radius:8px;background:#f3f6fb;border:1px solid #cfd7e4;
+    display:flex;align-items:center;justify-content:center;}
+  .lado-riel .lr-txt{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;}
+  .lado-riel:hover .lr-flecha{background:#e3eaf5;}
+  @media (max-width:980px){ body.lado-oculto #layoutMain{grid-template-columns:1fr;} body.lado-oculto .lado-riel{flex-direction:row;justify-content:center;} body.lado-oculto .lado-riel .lr-txt{writing-mode:horizontal-tb;transform:none;} }
+  @media print{ .zoom-global{display:none !important;} }
+</style>
 </head>
 <body>
 <!-- Gatito blanco del tema rosado (sólo se ve con ese tema; no recibe clics) -->
@@ -1200,6 +1234,11 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
     </div>
 </div>
 <button type="button" data-tab="oficios">Oficios</button><button type="button" data-tab="bitacora">Bitácora</button><button type="button" data-tab="reporte" data-solo-abogado>Reporte</button><button type="button" data-tab="asignaciones">Asignaciones</button><button type="button" data-tab="reloj">Reloj Control</button>
+<div class="zoom-global" role="group" aria-label="Tamaño de la pantalla">
+  <button type="button" id="zgMenos" onclick="zoomGeneral(-1)" title="Achicar todo (ver más contenido)" aria-label="Achicar">−</button>
+  <button type="button" class="zg-valor" id="zgValor" onclick="zoomGeneral(0)" title="Volver al 100 %">100%</button>
+  <button type="button" id="zgMas" onclick="zoomGeneral(1)" title="Agrandar todo" aria-label="Agrandar">+</button>
+</div>
 <div class="busq-global" role="search">
   <span class="busq-ico" aria-hidden="true">🔍</span>
   <input type="search" id="busqGlobal" data-temporal autocomplete="off" spellcheck="false"
@@ -1544,9 +1583,11 @@ window.addEventListener('load', () => {
 
   <!-- ================= LEFT: shared data ================= -->
   <aside class="panel" id="sidePanel">
+    <button type="button" class="lado-riel" onclick="alternarBarraLateral()" title="Mostrar los datos del expediente" aria-label="Mostrar los datos del expediente"><span class="lr-flecha">›</span><span class="lr-txt">Datos del expediente</span></button>
     <div class="panel-head">
       <h2>Datos del expediente</h2>
       <span class="hint">según el producto seleccionado</span>
+      <button type="button" class="lado-ocultar" onclick="alternarBarraLateral()" title="Ocultar esta barra para ganar espacio" aria-label="Ocultar los datos del expediente">‹</button>
     </div>
     <div class="panel-body">
       <fieldset data-lateral="fechas">
@@ -16770,7 +16811,7 @@ async function renderVistaDocumento(){
     const doc = await pdfjs.getDocument({data: datos}).promise;
     if(seq !== _vpSeq) return;
     const ancho = Math.max(320, Math.min(cont.clientWidth - 8, 880));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min((window.devicePixelRatio || 1) * (window.ZOOM_GENERAL || 1), 2.5);
     const hojas = [];
     for(let i = 1; i <= doc.numPages; i++){
       const pagina = await doc.getPage(i);
@@ -24195,7 +24236,7 @@ async function renderOficioPdfEnPreview(xml){
     if(seq !== _ofVpSeq) return;
     vista.hidden = false;
     const ancho = Math.max(320, Math.min((vista.clientWidth || cont.clientWidth || 800) - 30, 880));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min((window.devicePixelRatio || 1) * (window.ZOOM_GENERAL || 1), 2.5);
     const hojas = [];
     for(let i = 1; i <= doc.numPages; i++){
       const pagina = await doc.getPage(i);
@@ -28985,5 +29026,44 @@ window.Regularito = {decidir, buscarFuentes, abrir, cerrar, preguntar: t => { en
 })();
 </script>
 
+<script>
+/* ===== Zoom general (− / +) y barra lateral que se puede ocultar ===== */
+(function(){
+  const NIVELES=[0.7,0.75,0.8,0.85,0.9,0.95,1,1.05,1.1,1.15,1.2,1.3];
+  const leer=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}};
+  const guardar=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+  let z=parseFloat(leer('dl2695_zoom','1')); if(!(z>=0.7&&z<=1.3)) z=1;
+  function aplicarZoom(){
+    const r=document.documentElement;
+    r.style.zoom = z===1 ? '' : String(z);
+    r.style.setProperty('--zg', String(z));
+    window.ZOOM_GENERAL=z;
+    const v=document.getElementById('zgValor'); if(v) v.textContent=Math.round(z*100)+'%';
+    const m=document.getElementById('zgMenos'), M=document.getElementById('zgMas');
+    if(m) m.disabled = z<=NIVELES[0]; if(M) M.disabled = z>=NIVELES[NIVELES.length-1];
+    try{ programarVistaDocumento(true); }catch(e){}
+  }
+  window.zoomGeneral=function(paso){
+    if(paso===0) z=1;
+    else{ let i=NIVELES.findIndex(n=>Math.abs(n-z)<0.001); if(i<0) i=NIVELES.indexOf(1);
+      i=Math.max(0,Math.min(NIVELES.length-1,i+paso)); z=NIVELES[i]; }
+    guardar('dl2695_zoom',String(z)); aplicarZoom();
+  };
+  window.alternarBarraLateral=function(){
+    const oc=!document.body.classList.contains('lado-oculto');
+    document.body.classList.toggle('lado-oculto', oc); guardar('dl2695_lado_oculto', oc?'1':'0');
+    try{ programarVistaDocumento(true); }catch(e){}
+  };
+  /* Ctrl + rueda / Ctrl + «+» «−» siguen siendo el zoom del navegador; Alt + «+»/«−»/«0» usan este zoom. */
+  document.addEventListener('keydown',e=>{
+    if(!e.altKey||e.ctrlKey||e.metaKey) return;
+    if(e.key==='+'||e.key==='='){e.preventDefault();zoomGeneral(1);}
+    else if(e.key==='-'){e.preventDefault();zoomGeneral(-1);}
+    else if(e.key==='0'){e.preventDefault();zoomGeneral(0);}
+  });
+  const iniciar=()=>{ if(leer('dl2695_lado_oculto','0')==='1') document.body.classList.add('lado-oculto'); aplicarZoom(); };
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',iniciar); else iniciar();
+})();
+</script>
 </body>
 </html>
