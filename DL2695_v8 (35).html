@@ -1130,6 +1130,13 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
   :root{--zg:1;}
   #layoutMain > #sidePanel{max-height:calc(100vh / var(--zg) - var(--alto-header) - 20px);}
   #rgPanel{height:min(700px, calc(100vh / var(--zg) - 140px));}
+  /* Con zoom, las vistas de altura completa siguen llenando la pantalla */
+  body{min-height:calc(100vh / var(--zg));overflow-x:clip;}
+  #asignacionesFrame,#relojFrame{height:max(420px, calc(100vh / var(--zg) - var(--alto-header) - 2px)) !important;}
+  body.editor-completo textarea#preview{height:calc(100vh / var(--zg) - 50px - 26px - 54px);}
+  .modal-box{max-height:calc(82vh / var(--zg));}
+  #navGrupo-otros>.nav-documentos{max-height:calc(50vh / var(--zg));}
+  .busq-res{max-height:min(calc(70vh / var(--zg)),560px);}
   .zoom-global{display:flex;align-items:center;gap:0;flex:none;border:1px solid rgba(255,255,255,.45);border-radius:999px;
     background:rgba(255,255,255,.12);height:26px;overflow:hidden;margin-left:auto;}
   nav.tabs .zoom-global + .busq-global{margin-left:8px;}
@@ -20378,7 +20385,7 @@ function tituloPropio(txt){
 /* Divisor arrastrable: cambia el ancho de la vista previa con el cursor. */
 /* Mide la barra superior para que la barra lateral quede justo debajo de ella. */
 (function ajustarAltoHeader(){
-  const medir = ()=>{ const h = document.querySelector('header.app'); if(h) document.documentElement.style.setProperty('--alto-header', Math.round(h.getBoundingClientRect().height) + 'px'); };
+  const medir = ()=>{ const h = document.querySelector('header.app'); if(h) document.documentElement.style.setProperty('--alto-header', Math.round(h.getBoundingClientRect().height / (window.ZOOM_GENERAL || 1)) + 'px'); };
   const arrancar = ()=>{ medir(); const h = document.querySelector('header.app'); if(h && window.ResizeObserver) new ResizeObserver(medir).observe(h); window.addEventListener('resize', medir); };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar); else arrancar();
 })();
@@ -29038,6 +29045,7 @@ window.Regularito = {decidir, buscarFuentes, abrir, cerrar, preguntar: t => { en
     r.style.zoom = z===1 ? '' : String(z);
     r.style.setProperty('--zg', String(z));
     window.ZOOM_GENERAL=z;
+    { const h=document.querySelector('header.app'); if(h) r.style.setProperty('--alto-header', Math.round(h.getBoundingClientRect().height / z)+'px'); }
     const v=document.getElementById('zgValor'); if(v) v.textContent=Math.round(z*100)+'%';
     const m=document.getElementById('zgMenos'), M=document.getElementById('zgMas');
     if(m) m.disabled = z<=NIVELES[0]; if(M) M.disabled = z>=NIVELES[NIVELES.length-1];
