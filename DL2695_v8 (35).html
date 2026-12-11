@@ -27968,6 +27968,204 @@ const FAQ = [
 {id:'uPrivacidad', cat:'Uso', q:'¿Regularito envía mis datos a internet?',
  k:'privacidad datos internet servidor seguro inteligencia artificial',
  a:`<p><b>No.</b> Regularito vive dentro del archivo del generador. Responde con su base de preguntas frecuentes, armada con los 5 documentos del repositorio, y no envía nada a ningún servidor.</p>`,
+  f:'Regularito', t:[]},
+/* ---- Ampliación: más contenido de las 5 fuentes ---- */
+{id:'objetivo', cat:'Requisitos', q:'¿Para qué sirve el D.L. 2.695?',
+ k:'objetivo finalidad sirve proposito saneamiento pequeña propiedad para que existe regularizacion',
+ a:`<p>Crea el sistema de <b>«saneamiento del dominio de la pequeña propiedad»</b>. Su fin es regularizar la situación del <b>poseedor material que carece de títulos o los tiene imperfectos</b>.</p><p>La autoridad administrativa ordena inscribir el predio a nombre del poseedor que cumple los requisitos. La justicia ordinaria interviene sólo ante una <b>oposición legítima</b> o para garantizar derechos de terceros.</p><p>Es un procedimiento <b>excepcional</b>: no puede usarse para saltarse la normativa urbanística.</p>`,
+ f:fu(F.DL+' considerandos', F.C3+' punto 1.1.1', F.CGR), t:[]},
+{id:'juicio', cat:'Requisitos', q:'¿Qué pasa si hay un juicio pendiente sobre el inmueble?',
+ k:'juicio pendiente litigio demanda tribunal causa pleito certificado de litigios',
+ a:`<p>Es requisito acreditar que <b>no existe juicio pendiente en contra del solicitante</b> en que se discuta el dominio o la posesión del inmueble, <b>iniciado antes</b> de la fecha de presentación de la solicitud.</p><ul><li>Se acredita con <b>declaración jurada</b>, prestada junto con la del art. 5°.</li><li>El <b>certificado de litigios</b> del Conservador es documento obligatorio de la postulación.</li></ul><p>Si existe ese juicio, no se cumple el art. 2° N°2.</p>`,
+ f:fu(F.DL+' arts. 2° N°2 y 6°', F.C3+' punto 4.1.1'), t:['informe']},
+{id:'inscAnterior', cat:'Situaciones', q:'¿Es obstáculo que el inmueble ya tenga inscripciones de dominio anteriores?',
+ k:'inscripcion anterior otro dueño inscrito nombre de otro dominio vigente tercero titular obstaculo impide',
+ a:`<p><b>No.</b> La existencia de inscripciones de dominio anteriores no impide regularizar. Tampoco significa que el poseedor reconozca dominio ajeno.</p><p>El titular inscrito conserva los derechos del Título IV (oposición, acciones de dominio, compensación). Por eso debe <b>notificarse como presunto dueño</b> a quien figura en la inscripción, con el certificado que muestre a <b>todos</b> los inscritos.</p>`,
+ f:fu(F.DL+' arts. 2° y 4°', F.C3+' punto 3.4'), t:['informe','notificacionPresunto']},
+{id:'imperfecto', cat:'Situaciones', q:'¿Puede regularizar quien ya tiene un título inscrito?',
+ k:'titulo inscrito imperfecto ya inscrito tiene inscripcion propia derechos inscritos acciones',
+ a:`<p>En principio acceden quienes <b>carecen de título inscrito</b>.</p><p>Pero la CGR aclaró que, si el título es <b>imperfecto</b> (no lo habilita para adquirir el dominio), el solicitante <b>puede acceder</b> si cumple los demás requisitos. El Ministerio pondera cada caso según los antecedentes.</p><p>Los arts. 3°, 16 y 19 del D.L. regulan situaciones específicas y <b>no eximen</b> de los requisitos del art. 1°.</p>`,
+ f:fu(F.CGR, F.DL+' arts. 1°, 3°, 16 y 19'), t:['informe']},
+{id:'condominio', cat:'Situaciones', q:'¿Se puede regularizar una casa o edificio poseído en común?',
+ k:'condominio edificio departamento copropiedad comun varias personas casas 6071 piso',
+ a:`<p>Sólo si esas casas o edificios <b>cumplen con la ley N° 6.071</b> (propiedad por pisos o departamentos). Si no la cumplen, no se aplican estas disposiciones.</p>`,
+ f:F.DL+' art. 2° inc. final', t:['informe']},
+{id:'tituloAparente', cat:'Requisitos', q:'¿Qué es un título aparente y cómo pruebo que soy descendiente?',
+ k:'titulo aparente continuidad partida bautismo matrimonio religioso nacimiento descendiente hijo padre madre',
+ a:`<p>Es el que hace <b>presumible la continuidad</b> de las posesiones que se suman. Entre otros:</p><ul><li>la promesa de compraventa de plazo vencido;</li><li>la adquisición de mejoras o de derechos y acciones (instrumento público o privado);</li><li>ser descendiente o heredero presunto del poseedor anterior.</li></ul><p>La calidad de <b>descendiente</b> también se prueba con <b>partidas de bautismo y de matrimonio religioso</b> o con la <b>partida de nacimiento</b> donde conste el nombre del padre o de la madre.</p><p>Para herederos de un solicitante fallecido, el título aparente es la resolución del Registro Civil que les reconoce esa calidad.</p>`,
+ f:fu(F.DL+' art. 3°', F.C3+' punto 3.6'), t:['informe']},
+{id:'promesa', cat:'Situaciones', q:'¿Presentar una promesa de compraventa significa reconocer dominio ajeno?',
+ k:'promesa compraventa reconocer dominio ajeno contrato instrumento voluntad transferir',
+ a:`<p><b>No.</b> Invocar una promesa de compraventa u otro instrumento en que conste la voluntad de transferir <b>no significa</b> que el poseedor reconozca dominio ajeno. Tampoco la sola existencia de una inscripción anterior.</p><p>Distinto es haber reconocido dominio ajeno <b>mediante un acto o contrato escrito</b> (por ejemplo, un arriendo): eso hace <b>presumir el dolo</b>.</p>`,
+ f:F.DL+' arts. 3°, 4° y 9°', t:['informe']},
+{id:'malicia', cat:'Situaciones', q:'¿Qué pasa si alguien regulariza de mala fe o con datos falsos?',
+ k:'malicia mala fe fraude falso falsedad engaño delito penal 473 querella cancelar inscripcion maquinacion',
+ a:`<ul><li>Quien obtiene <b>maliciosamente</b> la calidad de poseedor regular sufre las penas del <b>art. 473 del Código Penal</b>.</li><li>Se <b>presume el dolo</b> si al pedirla era arrendatario o mero tenedor, o había reconocido dominio ajeno por escrito.</li><li>Si la acción penal se acoge, el tribunal <b>ordena cancelar la inscripción</b>.</li><li>Los terceros pueden <b>denunciar ante el Ministerio Público</b>.</li><li>Si una sentencia firme declara que el acto se dictó por maquinación fraudulenta, procede el <b>recurso de revisión</b>.</li></ul>`,
+ f:fu(F.DL+' art. 9°', F.C3+' punto 3.7 a)', F.L+' art. 60'), t:['informe']},
+{id:'casada', cat:'Requisitos', q:'¿Una mujer casada puede postular sola?',
+ k:'mujer casada sociedad conyugal marido conyuge esposa separada de bienes 150 matrimonio',
+ a:`<p><b>Sí.</b> Para ejercer estos derechos, la mujer casada <b>se considera separada de bienes</b> (art. 150 del Código Civil).</p>`,
+ f:F.DL+' art. 37', t:['informe']},
+{id:'territorio', cat:'Requisitos', q:'¿En qué lugares del país se aplica el D.L. 2.695?',
+ k:'territorio pais lugar donde aplica austral magallanes zona region aplicacion preferente',
+ a:`<ul><li>En <b>cualquier punto del territorio</b>, incluso inmuebles cuyos títulos no fueron reconocidos por el Fisco según las leyes de propiedad austral.</li><li>En <b>zonas fronterizas</b> se requiere <b>autorización previa</b> de la Dirección Nacional de Fronteras y Límites.</li><li>Quedan fuera los casos del <b>art. 8°</b> (fiscales, tierras indígenas, Isla de Pascua, entre otros).</li><li>Por decreto pueden fijarse zonas de <b>aplicación preferente</b> (art. 33).</li></ul>`,
+ f:F.DL+' arts. 7°, 8° y 33', t:['informe']},
+{id:'certExcluido', cat:'Requisitos', q:'¿Cómo acredito que el inmueble no es fiscal ni está excluido?',
+ k:'certificado acreditar no fiscal excluido articulo 8 minvu prueba vivienda',
+ a:`<p>Basta un <b>certificado</b> expedido por el <b>Ministerio (Servicio)</b> o por el <b>Ministerio de Vivienda y Urbanismo</b>, según corresponda.</p><p>El analista puede pedirlo <b>de oficio</b> al organismo, sin exigírselo al solicitante.</p>`,
+ f:fu(F.DL+' arts. 8° inc. final y 42 a)', F.C3+' punto 3.3'), t:['informe','oficios']},
+{id:'asentamiento', cat:'Situaciones', q:'¿Qué hago si el inmueble está en un asentamiento irregular (Ley 20.234)?',
+ k:'asentamiento irregular 20234 recepcion provisoria loteo saneamiento poblacion campamento toma',
+ a:`<ul><li>Si la DOM, SERVIU o SEREMI MINVU informa que es parte de un <b>Asentamiento Irregular no acogido a la Ley 20.234</b> y <b>sin recepción provisoria</b>: se <b>rechaza inmediatamente</b>.</li><li>Si por los antecedentes es <b>probable</b> que lo sea: abstente del análisis jurídico hasta <b>10 días hábiles</b> desde el oficio que reitera la consulta. Luego puedes avanzar, previniendo en la primera resolución que todo queda sujeto a los requisitos legales.</li><li>Cuando corresponda, se acompaña la <b>recepción provisoria o definitiva</b> de obras.</li></ul><p>Según la CGR, para los loteos el legislador creó vías específicas como la <b>Ley 20.234</b>; el D.L. 2.695 no es esa vía.</p>`,
+ f:fu(F.C3+' puntos 4.4 y 4.1.1', F.CGR), t:['informe','oficios','campamentos']},
+{id:'art55', cat:'Situaciones', q:'¿Se aplica el art. 55 de la LGUC (área rural) a la regularización?',
+ k:'articulo 55 lguc ley general urbanismo construcciones area rural urbanizacion nucleo urbano informe favorable subdividir',
+ a:`<p><b>En general no</b>: como no se entiende que hay división (art. 31 inc. 2°), no rigen la restricción de subdividir del art. 55, la <b>cabida mínima</b> de los planes intercomunales ni las <b>exigencias de urbanización</b>.</p><p><b>Excepción:</b> los <b>loteos irregulares</b> de predios rurales que configuren posibles <b>nuevos núcleos urbanos</b>. Ahí sí rige el art. 55, con sus aprobaciones e informes favorables, y <b>no procede</b> el D.L. 2.695.</p><p>La autoridad debe cautelar que las subdivisiones rurales con fines ajenos a la agricultura no originen núcleos urbanos, y ejercer acciones penales si conoce delitos de la LGUC.</p>`,
+ f:fu(F.CGR, F.C3+' punto 1.1.1'), t:['informe']},
+{id:'admisibilidad', cat:'Procedimiento', q:'¿Cuándo se admite a trámite una solicitud?',
+ k:'admitir admision tramite acoger tramitacion dificil onerosa otras leyes',
+ a:`<ul><li>El Servicio la admite, <b>previo informe jurídico</b>, cuando a su juicio sea <b>difícil u onerosa</b> la regularización por los procedimientos de otras leyes.</li><li>Luego el personal técnico comprueba <b>en terreno</b> los requisitos del art. 2° y reúne los datos para individualizar el inmueble (plano sólo si hace falta).</li><li>El SEREMI o el Jefe de Oficina Provincial puede acoger o denegar basándose <b>sólo</b> en los informes jurídicos de los ejecutores externos.</li><li>Desde la Resolución A, los terceros pueden oponerse.</li></ul>`,
+ f:fu(F.DL+' art. 10', F.DS+' arts. 5° y 6°', F.C3+' punto 5.1'), t:['informe','resolucion']},
+{id:'quienFirma', cat:'Procedimiento', q:'¿Quién firma las resoluciones? ¿Hay delegación?',
+ k:'firma firmar delegacion delegar subsecretario seremi jefe oficina provincial facultades toma de razon escritura publica',
+ a:`<ul><li>Las facultades del D.L. las ejerce el <b>Subsecretario de Bienes Nacionales</b>.</li><li>Puede <b>delegarlas</b> en Jefes de División, <b>SEREMI</b>, Jefes de Oficina Provincial o abogados del Ministerio, por resoluciones <b>exentas de toma de razón</b>.</li><li>Quien tiene la delegación puede dictar todas las resoluciones para dar curso progresivo al trámite, o rechazarlo.</li><li>La resolución que ordena inscribir está exenta de toma de razón y <b>no se reduce a escritura pública</b>.</li></ul><p>Firma y siglas se cambian en el panel de firma. ${APP}</p>`,
+ f:fu(F.DS+' arts. 2° y 3°', F.DL+' arts. 12 y 32'), t:['resolucion','resolucionB','resolucionC']},
+{id:'ejecutores', cat:'Procedimiento', q:'¿Qué pueden hacer los ejecutores externos (consultoras)?',
+ k:'ejecutor externo consultora empresa contratista licitacion municipalidad universidad topografo privado contrato 18803 boleta garantia',
+ a:`<ul><li>Por contrato (Ley 18.803), municipalidades, universidades o privados hacen <b>acciones de apoyo</b> (recepción, revisión de antecedentes, etc.) y los <b>trabajos topográficos y jurídicos</b> de los arts. 10 y 11. <b>No</b> ejercen las potestades públicas.</li><li>Los documentos del expediente son <b>del Ministerio</b>, y el expediente <b>siempre queda en su poder</b>; el ejecutor saca copias a su costo.</li><li>El SEREMI <b>fiscaliza</b>, pide informes y puede poner término anticipado y cobrar la boleta de garantía.</li><li>El ejecutor no puede traspasar el contrato y sólo subcontrata si se aceptó en su oferta.</li></ul><p>Los particulares también pueden contratar esos trabajos con inscritos en el Registro Nacional.</p>`,
+ f:fu(F.DS+' arts. 9° a 23', F.DL+' arts. 40 y 42 d)'), t:[]},
+{id:'costos', cat:'Requisitos', q:'¿El trámite paga impuestos o aranceles? ¿Quién paga las publicaciones?',
+ k:'impuesto exento exencion arancel notario conservador costo cuesta pagar gratis cincuenta 50 privilegio pobreza publicaciones gastos',
+ a:`<ul><li>Las solicitudes, documentos, escrituras, inscripciones y demás actuaciones del procedimiento están <b>exentas de todo impuesto fiscal</b>.</li><li>Las transferencias y actuaciones sobre estas propiedades pagan sólo el <b>50%</b> de los aranceles de notarios, conservadores, archiveros, procuradores y receptores.</li><li>El Servicio goza de <b>privilegio de pobreza</b>.</li><li>El Servicio <b>puede costear</b> publicaciones, inscripciones, copias, receptores y procuradores con fondos de su presupuesto o programas especiales.</li><li>La declaración jurada ante abogado del Ministerio es <b>gratuita</b>.</li></ul><p>Para el costo del trámite existe <b>subsidio</b> por tramos.</p>`,
+ f:fu(F.DL+' arts. 35, 36, 41 y 43', F.DS+' art. 4°'), t:[]},
+{id:'subsidioTramos', cat:'Requisitos', q:'¿Cómo funcionan los tramos del subsidio?',
+ k:'tramo subsidio porcentaje uf aporte indigencia pobreza chile solidario simulacion costo urbano rural',
+ a:`<p>Se definen según el puntaje frente a las líneas de <b>indigencia y pobreza regional</b>.</p><ul><li><b>Urbano:</b> Tramo 1: 99% (aporte 0,5 UF) · Tramo 2: 90% (2 UF) · Tramo 3: 50% · Tramo 4: 25% · Tramo 5: 0%.</li><li><b>Rural:</b> Tramo 1: 99% (0,5 UF) · Tramo 2: 95% (2 UF) · Tramo 3: 75% · Tramo 4: 50% · Tramo 5: 0%.</li><li>Los beneficiarios de <b>Chile Solidario</b> no pagan los 0,5 UF del Tramo 1.</li><li>Se puede postular a un tramo <b>inferior</b> (pagando la diferencia) y así subir las posibilidades. Si se elige uno mayor, se reubica automáticamente.</li><li>Al postular, el Ministerio entrega una <b>simulación</b> del costo y del subsidio.</li></ul>`,
+ f:F.DS+' arts. 26, 30 y 31', t:[]},
+{id:'subsidioPuntaje', cat:'Requisitos', q:'¿Cómo se selecciona a los beneficiarios del subsidio?',
+ k:'seleccion beneficiarios puntaje ponderacion cas criterios prioridad adulto mayor jefa hogar pueblo originario antiguedad renuncia',
+ a:`<p>Dentro de cada tramo se ordena por región con <b>7 criterios</b>:</p><ul><li>Puntaje ficha CAS: <b>70%</b>.</li><li>Menores de edad en el grupo familiar: 5%.</li><li>Adulto mayor o persona con discapacidad: 5%.</li><li>Mujer jefa de hogar: 5%.</li><li>Pueblo originario: 5%.</li><li>Antigüedad de la postulación: 5%.</li><li>Criterios regionales especiales: 5%.</li></ul><p>La selección es <b>anual</b>, hasta agotar los recursos. La resolución se notifica según la Ley 19.880 y admite sus recursos. El beneficiario puede <b>renunciar</b> al subsidio pagando lo renunciado.</p>`,
+ f:F.DS+' arts. 34, 36, 37 y 38', t:[]},
+{id:'subsidioPJ', cat:'Requisitos', q:'¿Las personas jurídicas (juntas de vecinos, organizaciones) tienen subsidio?',
+ k:'persona juridica junta de vecinos organizacion comunitaria 19418 sin fines de lucro fundacion club',
+ a:`<ul><li>Pueden pedir hasta el <b>10%</b> del costo, si acreditan no tener fines de lucro, objetivos de desarrollo de la comunidad y que no hay otro financiamiento. En total, no más del 0,1% del presupuesto.</li><li>Las organizaciones de la <b>Ley 19.418</b> (juntas de vecinos y organizaciones comunitarias) quedan fuera de esa restricción, pero nunca más del <b>50%</b> del costo.</li></ul>`,
+ f:F.DS+' art. 27', t:[]},
+{id:'cbrPlazo', cat:'Procedimiento', q:'¿En qué plazo debe inscribir el Conservador y qué puede exigir?',
+ k:'conservador plazo inscribir treinta 30 dias exige contribuciones pavimentacion formulario copia plano prohibicion requerir',
+ a:`<ul><li>Debe inscribir en un <b>máximo de 30 días</b> desde que se le requiere.</li><li>Inscribe a requerimiento del <b>Servicio o del interesado</b>, según la resolución. Agrega al final del Registro una <b>copia autorizada</b> de la resolución y el <b>plano</b>, si lo hay.</li><li>Inscribe de oficio la <b>prohibición</b> del art. 17.</li><li><b>No puede exigir</b> el pago de contribuciones ni de deudas de pavimentación.</li><li>Puede usar formularios o facsímiles con los datos del Reglamento del Registro.</li><li>En un saneamiento <b>masivo</b> hace una inscripción por inmueble y da copias parciales.</li></ul>`,
+ f:fu(F.DL+' arts. 14, 17 y 44', F.DS+' arts. 7° y 8°'), t:['resolucionC','notificacionC']},
+{id:'prohibicion', cat:'Procedimiento', q:'¿Puede vender o hipotecar el inmueble recién inscrito?',
+ k:'vender venta enajenar hipotecar gravar prohibicion un año credito banco prestamo sag alzar',
+ a:`<ul><li><b>No</b> puede gravarlo ni enajenarlo durante <b>un año</b> desde la inscripción. El Conservador inscribe esa prohibición de oficio y la alza vencido el plazo, sin que nadie lo pida.</li><li><b>Excepciones:</b><ul><li>gravámenes en favor de organismos de crédito estatales o privados, servicios públicos o instituciones creadas por ley;</li><li>predios rústicos: se pueden enajenar a esas instituciones o al dueño de otra pequeña propiedad agrícola cuya explotación se complemente (certificado del <b>SAG</b>).</li></ul></li><li>Los organismos del Estado deben dar <b>preferencia</b> en préstamos y asistencia técnica a estos propietarios.</li></ul>`,
+ f:F.DL+' arts. 17 y 34', t:['resolucionC','notificacionC']},
+{id:'hipotecas', cat:'Procedimiento', q:'¿Qué pasa con las hipotecas, embargos y gravámenes anteriores?',
+ k:'hipoteca embargo gravamen usufructo servidumbre uso habitacion canceladas anteriores inscripciones subsisten',
+ a:`<ul><li>Cumplido el plazo de prescripción, <b>prescriben</b> las acciones de dominio, usufructo, uso, habitación, servidumbres activas e hipotecas sobre el inmueble.</li><li>Las inscripciones anteriores y sus gravámenes y prohibiciones se entienden <b>canceladas por el solo ministerio de la ley</b>, sin que reviva ninguna inscripción anterior.</li><li><b>Subsisten</b> las hipotecas y gravámenes constituidos por el <b>propio solicitante</b> o por los antecesores cuya posesión sumó, y los embargos y prohibiciones contra ellos. Eso no impide inscribir.</li></ul><p class="rg-fuente" style="border:0;padding:0">El plazo es el del art. 15: dos años según el texto vigente que cita la CGR (un año en el PDF de 1979).</p>`,
+ f:fu(F.DL+' art. 16', F.CGR), t:['resolucionC']},
+{id:'justoTitulo', cat:'Procedimiento', q:'¿Por qué la resolución es «justo título»?',
+ k:'justo titulo posesion regular buena fe 700 702 724 codigo civil prescripcion adquisitiva corto tiempo',
+ a:`<p>Según el Código Civil, la <b>posesión regular</b> es la que procede de <b>justo título</b> y fue adquirida de buena fe (art. 702). Los inmuebles inscritos sólo se poseen por la inscripción (art. 724).</p><p>Por eso el D.L. dice que la resolución que acoge la solicitud <b>es justo título</b>: una vez inscrita, el interesado es <b>poseedor regular</b> aunque existan inscripciones no canceladas. Tras <b>dos años</b> de posesión inscrita no interrumpida se hace dueño por prescripción.</p><p>La sentencia judicial que ordena inscribir tras una oposición también es justo título.</p>`,
+ f:fu(F.CGR, F.DL+' arts. 15 y 25'), t:['resolucionC']},
+{id:'dividir', cat:'Procedimiento', q:'¿Se puede dividir después un predio rústico regularizado?',
+ k:'dividir division subdividir lotear predio rustico despues 752 hijuela',
+ a:`<p>Los predios rústicos inscritos por esta vía <b>sólo son divisibles conforme a las normas legales</b> que indica el art. 31 (el PDF del repositorio menciona el D.L. 752/1974).</p><p>En cambio, <b>no hay división</b> cuando se regulariza un inmueble que forma parte de otro de mayor extensión.</p>`,
+ f:fu(F.DL+' art. 31', F.CGR), t:[]},
+{id:'atribuciones', cat:'Oficios', q:'¿Qué atribuciones especiales tiene el Ministerio para pedir documentos?',
+ k:'atribuciones pedir documentos sin costo gratis conservador notario oficina publica requerir firmar inscripciones asesorar 42',
+ a:`<ol type="a"><li><b>Requerir</b> de conservadores, notarios y oficinas públicas los documentos indispensables, que deben entregarse <b>sin costo</b>.</li><li>Solicitar y <b>firmar</b> ante los conservadores inscripciones, subinscripciones y anotaciones.</li><li><b>Asesorar jurídicamente</b> a quienes ya inscribieron, en materias de dominio y explotación del predio.</li><li>Llevar el <b>Registro Nacional</b> de quienes hacen trabajos topográficos y jurídicos.</li></ol><p>Por eso el analista pide <b>directamente</b> los documentos necesarios o adicionales, sin cargárselos al solicitante.</p>`,
+ f:fu(F.DL+' art. 42', F.C3+' punto 3.3'), t:['oficios']},
+{id:'coordinacion', cat:'Oficios', q:'¿Qué es el principio de coordinación y por qué oficiamos?',
+ k:'coordinacion principio 18575 organos administracion informe vinculante facultativo 37 bis plazo perentorio e129442',
+ a:`<p>El Ministerio debe actuar <b>coordinado</b> con los demás órganos (Ley 18.575). La CGR (dictamen E129442/2021) indica que debe pedir los informes que estime pertinentes para no vulnerar otras normas.</p><ul><li>Con <b>diversas cesiones parciales</b> sobre un mismo predio, se oficia a DOM, SERVIU y SEREMI MINVU con un <b>plazo perentorio</b> de respuesta (art. 37 bis Ley 19.880).</li><li>Se piden los informes que exige la ley y los que se juzguen necesarios, <b>fundando</b> por qué.</li><li>Salvo norma expresa, los informes son <b>facultativos y no vinculantes</b>. Si otro órgano no responde en plazo, <b>se puede seguir</b>.</li></ul>`,
+ f:fu(F.C3+' punto 2', F.CGR, F.L+' arts. 37 y 38'), t:['oficios']},
+{id:'tribunal', cat:'Terceros', q:'¿Qué hace el tribunal con la oposición?',
+ k:'tribunal juez sentencia audiencia comparendo contestacion prueba incidente plausible juicio demanda competente turno',
+ a:`<ul><li>Es competente el <b>juez de letras en lo civil</b> donde está el predio (si está en varios, cualquiera; si hay varios juzgados, el de turno).</li><li>La oposición <b>se entiende como demanda</b>.</li><li>Si tiene fundamento plausible, cita a una <b>audiencia de contestación</b>, que se hace con o sin las partes.</li><li>La prueba se rinde como en los <b>incidentes</b> y se aprecia en conciencia, junto con los antecedentes del expediente administrativo.</li><li>Sentencia dentro de <b>10 días hábiles</b>. Si rechaza la oposición, ordena inscribir a favor del peticionario (todo o parte); si la acoge, a nombre del oponente cuando proceda.</li><li>El Servicio puede, por excepción, <b>patrocinar</b> al peticionario de escasos recursos.</li></ul>`,
+ f:fu(F.DL+' arts. 20 a 25', F.C3+' punto 5.1'), t:['oficios']},
+{id:'opoConcertada', cat:'Terceros', q:'¿Por qué la oposición termina el procedimiento y no sólo lo suspende?',
+ k:'oposicion concertada acordada fraude termino suspension por que terminar apercibimiento 22',
+ a:`<p>Para evitar <b>oposiciones concertadas</b> entre solicitante y opositor en casos que no cumplen requisitos (por ejemplo, exceso de avalúo o falta de posesión de 5 años). Si se remitieran sin más al tribunal y el opositor no actuara, el tribunal podría aplicar el apercibimiento del art. 22 y ordenar la inscripción.</p><p>Por eso:</p><ol type="a"><li>se dicta <b>resolución de término</b>;</li><li>se notifica por <b>carta certificada</b> a peticionario y oponente, y se remite copia íntegra por la <b>Oficina Judicial Virtual</b>;</li><li>si el tribunal devuelve la competencia, se dicta <b>resolución revocatoria</b> fundada en esa orden.</li></ol>`,
+ f:F.C3+' punto 5.1', t:['oficios','resolucionRevocacion']},
+{id:'comunero', cat:'Terceros', q:'¿Un comunero o quien vendió el terreno puede oponerse?',
+ k:'comunero comunidad vendio vendedor prometio vender recibio dinero precio herencia omitio herederos liquidacion',
+ a:`<p>La causal de ser <b>poseedor inscrito</b> no pueden invocarla:</p><ul><li>el que sólo es <b>comunero</b>;</li><li>quien (o sus antecesores) <b>vendió o prometió vender</b> al peticionario y <b>recibió dinero</b> a cuenta del precio, aunque sea por instrumento privado;</li><li>quien invoca una inscripción especial de herencia que <b>omitió a otros herederos</b>.</li></ul><p>Ellos sólo pueden pedir <b>compensación en dinero</b>.</p><p><b>Salvo</b> que hayan demandado la resolución del contrato o la petición de herencia, con demanda <b>notificada antes</b> de la solicitud. El comunero sí puede oponerse si la <b>comunidad</b> poseedora inscrita estaba <b>en liquidación</b> al presentarse la solicitud.</p>`,
+ f:F.DL+' art. 19', t:['resolucionB','notificacionB']},
+{id:'compensacion', cat:'Terceros', q:'¿Qué es la compensación en dinero del art. 28?',
+ k:'compensacion dinero indemnizacion pago tasacion valor comercial comunero derecho real sumario',
+ a:`<ul><li><b>Quiénes:</b> los terceros que acrediten dominio y no ejercieron a tiempo las acciones de dominio, los comuneros y los titulares de derechos reales.</li><li><b>Qué:</b> que sus derechos se compensen en dinero, en proporción y hasta el valor del predio.</li><li><b>Tasación</b> sin acuerdo: el tribunal oye al SAG o CONAF (rurales) o al SII (urbanos). Se usa el valor comercial actual, <b>sin las mejoras</b> del poseedor, y no menos que el avalúo fiscal.</li><li><b>Pago:</b> hasta 10% al quedar firme la sentencia y el saldo en 5 a 10 años, con interés de hasta 6% anual y reajuste no superior al IPC.</li><li>Juicio <b>sumario</b> ante el juez del art. 20, dentro del plazo del art. 29 (dos años desde la inscripción en el texto del repositorio).</li></ul>`,
+ f:F.DL+' arts. 28 a 30', t:['notificacionPresunto']},
+{id:'accionDominio', cat:'Terceros', q:'¿Hasta cuándo puede un tercero reclamar el dominio ante tribunales?',
+ k:'accion dominio reivindicatoria plazo reclamar dueño tribunal cancelar inscripcion sumario hasta cuando',
+ a:`<ul><li>Puede deducir las <b>acciones de dominio</b> ante el juez del art. 20, en <b>juicio sumario</b>, dentro del plazo que corre <b>desde la inscripción</b>.</li><li>Si se acoge, se <b>cancela</b> la inscripción del D.L. y recobran vigencia las anteriores.</li><li>Vencido ese plazo, le queda la <b>compensación en dinero</b>.</li></ul><p class="rg-fuente" style="border:0;padding:0">El PDF de 1979 del repositorio fija un año, igual que su plazo de prescripción. Como la CGR cita hoy dos años para el art. 15, revisa el texto vigente del art. 26.</p>`,
+ f:F.DL+' arts. 26 y 27', t:['notificacionPresunto','resolucionC']},
+{id:'recursosRechazo', cat:'Recursos', q:'¿Qué puede hacer el solicitante si le rechazan la solicitud?',
+ k:'rechazo rechazaron denegada negativa que hacer recurrir reclamar apelar impugnar recursos',
+ a:`<ul><li><b>Reposición</b>: dentro de <b>5 días</b> ante el mismo órgano; en subsidio, el jerárquico.</li><li><b>Recurso ante el Subsecretario</b>: <b>30 días hábiles</b> desde la notificación (personal o por carta certificada). Puede confirmar, modificar o revocar.</li><li>La autoridad tiene hasta <b>30 días</b> para resolver los recursos; en el jerárquico, oye antes al órgano recurrido.</li><li>Contra actos firmes: <b>revisión</b> extraordinaria, por causales específicas.</li><li>Siempre puede presentar una <b>nueva solicitud</b> si cambian los hechos.</li></ul><p>La resolución negativa debe indicar los recursos, el órgano y el plazo.</p>`,
+ f:fu(F.DL+' art. 13', F.DS+' art. 7°', F.L+' arts. 41, 59 y 60'), t:['resolucionB','notificacionB','resolucionRep','jerarquico']},
+{id:'suspension', cat:'Recursos', q:'¿Presentar un recurso suspende la resolución?',
+ k:'suspender suspension efecto recurso ejecucion daño irreparable',
+ a:`<p><b>No.</b> Los recursos no suspenden la ejecución del acto. La autoridad que resuelve puede suspenderlo, a petición fundada, si cumplirlo causaría <b>daño irreparable</b> o haría imposible cumplir lo que se resuelva.</p>`,
+ f:F.L+' art. 57', t:[]},
+{id:'abandono', cat:'Procedimiento', q:'¿Qué pasa si el solicitante no hace nada y el expediente se paraliza?',
+ k:'abandono paralizado inactividad no responde no hace nada archivo 30 treinta dias siete 7 advertencia',
+ a:`<ol><li>Si por inactividad del interesado el procedimiento se paraliza <b>más de 30 días</b>, se le <b>advierte</b> que, si no hace lo que le corresponde en <b>7 días</b>, se declarará el abandono.</li><li>Vencido ese plazo, se <b>declara abandonado</b>, se ordena el archivo y se le notifica.</li></ol><ul><li>El abandono no produce por sí solo la prescripción de acciones, y los procedimientos abandonados no la interrumpen.</li><li>Puede <b>no declararse</b> si el asunto afecta el interés general.</li></ul>`,
+ f:F.L+' arts. 43 y 44', t:[]},
+{id:'desistimiento', cat:'Procedimiento', q:'¿Cómo se desiste un solicitante? ¿Qué termina el procedimiento?',
+ k:'desistir desistimiento retirar solicitud renuncia termino conclusion imposibilidad material',
+ a:`<ul><li>Todo interesado puede <b>desistirse</b> por cualquier medio que deje constancia.</li><li>Si la solicitud la firmaron <b>varios</b>, el desistimiento sólo afecta a quien lo formula.</li><li>Terminan el procedimiento: la resolución final, el <b>desistimiento</b>, el <b>abandono</b>, la <b>renuncia</b> y la <b>imposibilidad material</b> sobreviniente (por ejemplo, la muerte del solicitante).</li><li>La resolución de término debe ser <b>fundada</b>.</li></ul>`,
+ f:F.L+' arts. 40 y 42', t:[]},
+{id:'subsanar', cat:'Procedimiento', q:'¿Qué hago si a la solicitud le faltan documentos?',
+ k:'faltan documentos incompleta subsanar completar cinco 5 dias acompañar falta antecedente',
+ a:`<ul><li>Requiere al interesado que <b>subsane en 5 días</b>, con indicación de que, si no lo hace, se le tendrá <b>por desistido</b>.</li><li>Puedes pedirle una modificación o mejora voluntaria de la solicitud, dejando un <b>acta sucinta</b>.</li><li>Los documentos <b>necesarios o adicionales</b> que estén en otros organismos se piden <b>de oficio</b>.</li></ul>`,
+ f:fu(F.L+' art. 31', F.DL+' art. 42 a)', F.C3+' punto 3.3'), t:['informe']},
+{id:'notario', cat:'Procedimiento', q:'¿Puedo exigir firmas autorizadas ante notario?',
+ k:'notario notarial firma autorizada legalizar formalidad exigir escritura',
+ a:`<p><b>No</b>, salvo que una ley o reglamento lo exija expresamente. El procedimiento debe ser <b>sencillo y eficaz</b>, con las formalidades indispensables. Un vicio de forma sólo afecta la validez si recae en un requisito esencial.</p><p>La declaración jurada del D.L. se presta ante un <b>ministro de fe</b> (abogado del Ministerio, notario u oficial del Registro Civil, según el caso).</p>`,
+ f:fu(F.L+' art. 13', F.DS+' art. 4°', F.CGR), t:['informe']},
+{id:'plazosInternos', cat:'Procedimiento', q:'¿Qué plazos internos tiene la Administración y se pueden ampliar?',
+ k:'plazos internos 24 horas 48 horas diez 10 dias veinte 20 dias providencia informe ampliar ampliacion prorroga mitad',
+ a:`<ul><li>Derivar una solicitud o documento: <b>24 horas</b>.</li><li>Providencias de mero trámite: <b>48 horas</b>.</li><li>Informes y dictámenes: <b>10 días</b>.</li><li>Decisiones definitivas: <b>20 días</b> desde que se certifique que el asunto está en estado de resolverse.</li><li>Todo el procedimiento: máximo <b>6 meses</b>.</li><li><b>Ampliación:</b> hasta la <b>mitad</b> del plazo, de oficio o a petición, <b>antes</b> de que venza y sin perjudicar a terceros. Un plazo vencido no se amplía.</li></ul>`,
+ f:F.L+' arts. 24, 26 y 27', t:[]},
+{id:'silencio', cat:'Procedimiento', q:'¿Qué pasa si la Administración no resuelve a tiempo (silencio)?',
+ k:'silencio positivo negativo no resuelve no responde demora denuncia certificado aceptada rechazada',
+ a:`<ul><li><b>Silencio positivo:</b> vencido el plazo, el interesado denuncia el incumplimiento; la autoridad da recibo y avisa al superior en 24 horas. Si no se pronuncia en <b>5 días</b>, la solicitud se entiende <b>aceptada</b>.</li><li><b>Silencio negativo:</b> se entiende <b>rechazada</b> cuando afecta el patrimonio fiscal, cuando la Administración actúa de oficio, al resolver impugnaciones o revisiones, y en el derecho de petición.</li><li>En ambos casos se puede pedir un <b>certificado</b>; desde su fecha corren los plazos de los recursos.</li></ul>`,
+ f:F.L+' arts. 64 y 65', t:[]},
+{id:'prueba', cat:'Procedimiento', q:'¿Se puede abrir un período de prueba?',
+ k:'prueba periodo probatorio termino probatorio peritos testigos medios de prueba alegaciones aportar documentos',
+ a:`<ul><li>Los hechos se prueban por <b>cualquier medio</b> admisible y se aprecian en conciencia.</li><li>Si no constan los hechos alegados, se abre un <b>período de prueba de 10 a 30 días</b>.</li><li>Sólo se rechazan las pruebas manifiestamente improcedentes o innecesarias, por resolución motivada.</li><li>Se avisa con antelación el lugar, la fecha y la hora; el interesado puede nombrar <b>peritos</b>.</li><li>Los interesados pueden <b>alegar y aportar documentos</b> en cualquier momento, y actuar con asesor.</li></ul>`,
+ f:F.L+' arts. 10, 35 y 36', t:[]},
+{id:'resolucionFinal', cat:'Procedimiento', q:'¿Qué debe contener la resolución final? ¿Puede ir más allá de lo pedido?',
+ k:'resolucion final contenido fundada conexas agravar peticiones recursos indicar plazo organo',
+ a:`<ul><li>Decide las cuestiones planteadas y debe ser <b>fundada</b> (hechos, derecho y razonamiento).</li><li>Si aparecen <b>cuestiones conexas</b>, se informan a los interesados, que tienen <b>15 días</b> para alegar y probar.</li><li>En los procedimientos a solicitud, se ajusta a lo pedido y <b>no puede agravar</b> la situación inicial del solicitante.</li><li>Debe indicar los <b>recursos</b> que proceden, ante quién y en qué plazo.</li><li>No tiene efecto <b>retroactivo</b>, salvo que favorezca al interesado sin dañar a terceros.</li></ul>`,
+ f:fu(F.L+' arts. 41 y 52', F.C3+' punto 3.1'), t:['resolucion','resolucionB','resolucionC']},
+{id:'derechos', cat:'Procedimiento', q:'¿Qué derechos tiene el solicitante durante el trámite?',
+ k:'derechos interesado solicitante estado tramite conocer copia autorizada expediente devolucion originales asesor abogado transparencia',
+ a:`<ul><li>Conocer <b>en cualquier momento</b> el estado de su trámite.</li><li>Obtener <b>copia autorizada</b> de los documentos del expediente y la devolución de los originales.</li><li>Identificar a las autoridades y al personal que tramita su caso.</li><li>Presentar <b>alegaciones y documentos</b> en cualquier momento, y reclamar defectos de tramitación.</li><li>Actuar con un <b>asesor</b>.</li></ul><p>Los actos y sus fundamentos son <b>públicos</b>, salvo las excepciones legales.</p>`,
+ f:F.L+' arts. 10, 16 y 17', t:[]},
+{id:'urgencia', cat:'Procedimiento', q:'¿Se puede tramitar un expediente con urgencia?',
+ k:'urgencia urgente apurar prioridad rapido acelerar tramitacion mitad',
+ a:`<p>Sí, cuando <b>razones de interés público</b> lo aconsejen, de oficio o a petición del interesado. Los plazos del procedimiento se reducen <b>a la mitad</b>, salvo los de presentación de solicitudes y recursos.</p>`,
+ f:F.L+' art. 63', t:[]},
+{id:'expediente', cat:'Procedimiento', q:'¿Cómo debe llevarse el expediente?',
+ k:'expediente electronico foliar orden ingreso fecha hora documentos etapas iniciacion instruccion finalizacion',
+ a:`<ul><li>El procedimiento tiene tres etapas: <b>iniciación, instrucción y finalización</b>.</li><li>Todo consta en un <b>expediente electrónico</b>, con fecha y hora de recepción de cada documento y en su <b>orden de ingreso</b>.</li><li>Se incorporan los documentos de interesados, terceros y otros órganos, y las actuaciones del Servicio.</li><li>Deja <b>constancia</b> de cada oficio enviado y de sus respuestas.</li></ul>`,
+ f:fu(F.L+' arts. 18 y 25', F.C3+' punto 1'), t:[]},
+{id:'supletoria', cat:'Procedimiento', q:'¿Por qué se aplica la Ley 19.880 si existe el D.L. 2.695?',
+ k:'supletoria 19880 aplica por que ley de bases procedimiento especial',
+ a:`<p>Cuando una ley establece un <b>procedimiento especial</b> (como el D.L. 2.695), la Ley 19.880 se aplica en forma <b>supletoria</b>: en todo lo que el procedimiento especial no regula (plazos, notificaciones, abandono, recursos, invalidación, etc.).</p>`,
+ f:fu(F.L+' art. 1°', F.C3+' punto 1'), t:[]},
+{id:'paradero', cat:'Terceros', q:'¿Qué hago si no sé dónde vive el presunto dueño o un interesado?',
+ k:'paradero ignorado desconocido no se donde vive domicilio desconocido diario oficial ubicar direccion',
+ a:`<ol><li>Consulta el domicilio al <b>SII, Registro Civil y Servicio Electoral</b> y revisa cualquier otro antecedente del expediente.</li><li>Si el paradero sigue siendo ignorado, el acto se publica en el <b>Diario Oficial</b>, los días <b>1 o 15</b> del mes (o el siguiente hábil).</li></ol><p>Las publicaciones y carteles del art. 11 se hacen igual.</p>`,
+ f:fu(F.C3+' punto 3.4', F.L+' arts. 45 y 48'), t:['notificacionPresunto','oficios']},
+{id:'notifPresuntoDatos', cat:'Terceros', q:'¿De dónde saco los datos para notificar al presunto dueño?',
+ k:'datos domicilio presunto dueño oficio notificacion fuentes sii registro civil servel expediente certificado dominio vigente',
+ a:`<ul><li>No sólo de las respuestas del <b>SII, Registro Civil y Servel</b>: también de <b>cualquier antecedente</b> del expediente.</li><li>Consulta el domicilio de <b>todas las personas</b> que puedan verse afectadas, en el dominio o en el uso del inmueble.</li><li>Ojo con los certificados de dominio vigente que sólo muestran los derechos del solicitante: pide al Conservador la documentación con <b>todos</b> los presuntos dueños inscritos.</li></ul>`,
+ f:F.C3+' punto 3.4', t:['notificacionPresunto','oficios']},
+/* ---- Más uso del generador ---- */
+{id:'uTodas', cat:'Uso', q:'¿Qué le puedo preguntar a Regularito?',
+ k:'que puedo preguntar ayuda temas lista todas preguntas menu indice',
+ a:`<p>Puedo responder sobre <b>requisitos</b>, <b>situaciones</b> especiales, <b>procedimiento</b> y plazos, <b>terceros</b> y oposición, <b>recursos</b>, <b>oficios</b> y el <b>uso del generador</b>.</p><p>Escribe con tus palabras (por ejemplo: «se murió el solicitante», «cuánto plazo para reponer», «no sé dónde vive el dueño») o toca <b>📚 Ver todas las preguntas</b> al inicio del chat.</p>`,
  f:'Regularito', t:[]}
 ];
 const FAQ_POR_ID = Object.fromEntries(FAQ.map(x => [x.id, x]));
@@ -28127,7 +28325,13 @@ const SITUACIONES = [
   ['🌾','Bienes ex CORA','cora'], ['📜','Cláusula «ya tiene 5 años»','clausula'],
   ['✏️','Error en una resolución','rectificar'], ['↩️','Revocar una resolución','revocar'],
   ['📮','Recurso de reposición','reposicion'], ['🧑‍⚖️','Recurso al Subsecretario','jerarquico'],
-  ['📏','¿Superficie mínima?','cabida'], ['🧭','Zona fronteriza','frontera']
+  ['📏','¿Superficie mínima?','cabida'], ['🧭','Zona fronteriza','frontera'],
+  ['⚖️','Hay un juicio pendiente','juicio'], ['🏚️','Asentamiento irregular (Ley 20.234)','asentamiento'],
+  ['📑','Ya tiene un título inscrito','imperfecto'], ['👥','Opone un comunero o quien vendió','comunero'],
+  ['⏸️','Expediente paralizado','abandono'], ['🙅','El solicitante se desiste','desistimiento'],
+  ['📂','Faltan documentos','subsanar'], ['❓','No sé dónde vive el dueño','paradero'],
+  ['🏦','Quiere vender o hipotecar pronto','prohibicion'], ['❌','Le rechazaron la solicitud','recursosRechazo'],
+  ['🕵️','Sospecha de mala fe o fraude','malicia'], ['💸','Pide compensación en dinero','compensacion']
 ];
 
 /* ------------------------------------------------------------------
@@ -28155,20 +28359,62 @@ const CONSEJOS = [
 /* ------------------------------------------------------------------
    Motor de búsqueda de respuestas (sin internet)
    ------------------------------------------------------------------ */
-const VACIAS = new Set('a al algo alguna alguno ante como con cual cuales cuando cuanto cuantos de del donde e el ella en entre es esa ese eso esta este esto hay la las le lo los me mi mis o para pero por puede puedo que se si sin sobre su sus tengo un una uno unos unas y ya debo debe solicitante hacer hago hace hacen dl decreto ley regularito tiene tienen favor dime explica explicame quiero saber necesito sirve'.split(' '));
+const VACIAS = new Set('a al algo alguna alguno ante como con cual cuales cuando cuanto cuantos de del donde e el ella en entre es esa ese eso esta este esto hay la las le lo los me mi mis o para pero por puede puedo que se si sin sobre su sus tengo un una uno unos unas y ya debo debe solicitante hacer hago hace hacen dl decreto ley regularito tiene tienen favor dime explica explicame quiero saber necesito'.split(' '));
 const sinTildes = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const raiz = w => w.length > 5 ? w.slice(0, 5) : w;
 function tokens(s){
   return sinTildes(s).replace(/ctrl\s*\+?\s*z/g, ' deshacer ').replace(/ctrl\s*\+?\s*k/g, ' buscador ').replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9ñ]+/g, ' ').split(' ').filter(w => w && !VACIAS.has(w) && (w.length > 2 || /\d/.test(w)));
 }
+/* Otras formas de preguntar lo mismo (se suman a las palabras clave) */
+const SINONIMOS = {
+  quien:'puedo postular postulante beneficiario quienes pueden acceder optar calidad',
+  avaluo:'excede supera sobrepasa caro valor propiedad monto rol avaluo alto',
+  posesion:'cinco 5 años continua exclusiva violencia clandestinidad pacifica antiguedad tiempo minimo',
+  acreditar:'pruebas demostrar documentos posesion fotos cerco siembra construccion',
+  sumar:'padres abuelos anterior dueño antiguo antecesor juntar tiempo',
+  excluidos:'indigena isla pascua municipal municipalidad serviu fiscal estado bienes nacionales',
+  cesion:'compre derechos compraventa derechos acciones cesion parcial',
+  herencia:'herederos hermanos sucesion posesion efectiva padres fallecidos',
+  sininsc:'inmatriculacion primera inscripcion nunca inscrito sin rol',
+  loteo:'parcelacion subdivision lotes parcela nucleo urbano',
+  fallecido:'murio muere fallecio difunto se murio',
+  oposicion:'oponer reclamo tercero reclama alguien se opone',
+  opoHacer:'llego oposicion presentaron oposicion tribunal juzgado',
+  presunto:'dueño inscrito titular notificar dueño propietario',
+  notificar:'notifico carta certificada correo domicilio digital',
+  publicaciones:'diario aviso extracto cartel carteles publicar',
+  resC:'inscribir ordena inscripcion resolucion final',
+  inscripcion:'dueño prescripcion cuando es dueño dos años despues inscrito',
+  reposicion:'reponer reconsideracion cinco dias',
+  jerarquico:'subsecretario apelar treinta dias superior',
+  rectificar:'corregir error equivocacion mal escrito aclarar',
+  revision:'revision extraordinaria acto firme documento nuevo',
+  duracion:'demora cuanto tarda tiempo total meses',
+  plazos:'dias habiles corridos sabado feriado vence',
+  ofDom:'dom serviu minvu direccion obras oficio urbanistico',
+  ofSii:'sii impuestos internos servel electoral domicilio',
+  ofCbr:'conservador cbr certificado dominio vigente hipotecas gravamenes',
+  cbrRehusa:'conservador no quiere inscribir reparo rechaza inscribir',
+  subsidio:'gratis pagar costo cuanto cuesta ayuda economica financiamiento',
+  tenedor:'arriendo arrienda inquilino comodato prestado cuidador',
+  cabida:'metros hectareas tamaño superficie',
+  frontera:'difrol limite fronterizo',
+  uDeshacer:'deshacer ctrl z volver atras',
+  uBuscar:'buscador buscar ctrl k',
+  uGuardar:'respaldo backup guardar archivo json',
+  uOcr:'lector escanear leer pdf foto documento',
+  version:'ley vigente desactualizada antigua',
+  prohibicion:'casa terreno propiedad pronto despues inscribir',
+  objetivo:'para que sirve decreto ley 2695 objeto'
+};
 const INDICE = FAQ.map(x => ({
   x,
   q: new Set(tokens(x.q).map(raiz)),
-  k: new Set(tokens(x.k).map(raiz)),
+  k: new Set(tokens(x.k + ' ' + (SINONIMOS[x.id] || '')).map(raiz)),
   a: new Set(tokens(x.a).map(raiz))
 }));
 /* Desempate: ante igualdad gana la respuesta más general del tema */
-const PRIORIDAD = {herencia:.4, oposicion:.4, avaluo:.4, sininsc:.3, fallecido:.3, notificar:.3, uDeshacer:.3, ofDom:.2};
+const PRIORIDAD = {posesion:.3, recursosRechazo:.3, juicio:.2, asentamiento:.3, art55:.2, justoTitulo:.3, compensacion:.3, desistimiento:.3, uTodas:.3, tribunal:.2, herencia:.4, oposicion:.4, avaluo:.4, sininsc:.3, fallecido:.3, notificar:.3, uDeshacer:.3, ofDom:.2};
 /* Preguntas relacionadas escogidas a mano */
 const REL = {
   fallecido:['falleHeredero','defuncion','ofRegCivil'], falleHeredero:['fallecido','herencia','defuncion'],
@@ -28177,7 +28423,17 @@ const REL = {
   avaluo:['cabida','excluidos','quien'], cesion:['ofDom','loteo','clausula'], loteo:['ofDom','cesion','frontera'],
   sininsc:['cabida','tecnico','publicaciones'], notificar:['presunto','publicaciones','plazos'],
   reposicion:['jerarquico','plazos','revision'], jerarquico:['reposicion','revision','plazos'],
-  rectificar:['revocar','invalidar','reposicion'], cbrRehusa:['ofCbr','inscripcion','resC']
+  rectificar:['revocar','invalidar','reposicion'], cbrRehusa:['ofCbr','inscripcion','resC'],
+  juicio:['declaracion','obligatorios','oposicion'], inscAnterior:['presunto','notifPresuntoDatos','accionDominio'],
+  imperfecto:['quien','inscAnterior','sumar'], asentamiento:['loteo','ofEspera','art55'], art55:['cabida','loteo','asentamiento'],
+  tribunal:['opoConcertada','ofJuzgado','oposicion'], opoConcertada:['opoHacer','tribunal','revocar'], comunero:['compensacion','oposicion','herencia'],
+  compensacion:['accionDominio','comunero','acciones'], accionDominio:['compensacion','acciones','hipotecas'],
+  recursosRechazo:['reposicion','jerarquico','revision'], abandono:['desistimiento','subsanar','duracion'], desistimiento:['abandono','fallecido','subsanar'],
+  subsanar:['obligatorios','deoficio','abandono'], plazosInternos:['duracion','silencio','plazos'], silencio:['plazosInternos','duracion','recursosRechazo'],
+  costos:['subsidio','subsidioTramos','declaracion'], subsidio:['subsidioTramos','subsidioPuntaje','costos'], subsidioTramos:['subsidioPuntaje','subsidioPJ','costos'],
+  prohibicion:['inscripcion','hipotecas','cbrPlazo'], hipotecas:['prohibicion','justoTitulo','inscripcion'], cbrPlazo:['cbrRehusa','prohibicion','resC'],
+  paradero:['notifPresuntoDatos','presunto','notificar'], notifPresuntoDatos:['presunto','paradero','ofSii'], malicia:['tenedor','revision','acciones'],
+  coordinacion:['ofDom','ofEspera','atribuciones'], ofJuzgado:['tribunal','opoConcertada','opoHacer'], atribuciones:['deoficio','coordinacion','ofCbr']
 };
 function buscar(texto){
   const qs = [...new Set(tokens(texto).map(raiz))];
@@ -28268,7 +28524,8 @@ function chipsFaq(ids){
 }
 cuerpo.addEventListener('click', e => {
   const b = e.target.closest('[data-faq]');
-  if(b){ responderFaq(b.dataset.faq, b.textContent); return; }
+  if(b){ responderFaq(b.dataset.faq, b.dataset.txt || b.textContent); return; }
+  if(e.target.closest('[data-todas]')){ verTodas(); return; }
   const ir = e.target.closest('[data-ir-tab]');
   if(ir){ const t = document.querySelector(`#mainTabs [data-tab="${ir.dataset.irTab}"]`); if(t){ t.click(); cerrar(); } }
 });
@@ -28302,7 +28559,7 @@ function verChat(){
     chatIniciado = true;
     cuerpo.innerHTML = '';
     const e = ETAPAS[tabActual()];
-    agregarMsg(`<p>¡Hola! Soy <b>Regularito</b> 🏠. Respondo con la <b>Circular N°3/2022</b>, el <b>D.L. 2.695</b>, su <b>Reglamento (D.S. 541)</b>, la <b>Ley 19.880</b> y el <b>Dictamen CGR E472.530/2024</b>.</p><p>Escribe tu duda o toca una pregunta:</p>${chipsFaq((e && e.faq ? e.faq.slice(0, 3) : []).concat(['ofDom','fallecido','etapas']).filter((x, i, a) => a.indexOf(x) === i).slice(0, 6))}`);
+    agregarMsg(`<p>¡Hola! Soy <b>Regularito</b> 🏠. Respondo con la <b>Circular N°3/2022</b>, el <b>D.L. 2.695</b>, su <b>Reglamento (D.S. 541)</b>, la <b>Ley 19.880</b> y el <b>Dictamen CGR E472.530/2024</b>.</p><p>Escribe tu duda o toca una pregunta:</p>${chipsFaq((e && e.faq ? e.faq.slice(0, 3) : []).concat(['ofDom','fallecido','etapas']).filter((x, i, a) => a.indexOf(x) === i).slice(0, 6)) + `<button type="button" class="rg-btn-ir" data-todas="1">📚 Ver todas las preguntas (${FAQ.length})</button>`}`);
   }else{
     cuerpo.innerHTML = cuerpo.dataset.chat || cuerpo.innerHTML;
   }
@@ -28364,6 +28621,12 @@ function rgPreguntar(){
 window.rgPreguntar = rgPreguntar;
 entrada.addEventListener('focus', () => { if(vista !== 'chat') irA('chat'); });
 
+const CATEGORIAS = [['Requisitos','✅'],['Situaciones','🧭'],['Procedimiento','📋'],['Terceros','👥'],['Recursos','⚖️'],['Oficios','📨'],['Uso','🛠']];
+function verTodas(){
+  if(!chatIniciado){ chatIniciado = true; cuerpo.dataset.chat = ''; }
+  agregarMsg(`<p>Estas son todas las preguntas que sé responder (${FAQ.length}). Toca un tema:</p>`
+    + CATEGORIAS.map(([c, ico]) => { const ids = FAQ.filter(x => x.cat === c).map(x => x.id); return ids.length ? `<details class="rg-tarjeta" style="margin:6px 0 0"><summary><span class="rg-ico">${ico}</span><span>${c}<small>${ids.length} preguntas</small></span></summary><div class="rg-t-cuerpo">${chipsFaq(ids)}</div></details>` : ''; }).join(''));
+}
 function verOficiar(){
   cuerpo.innerHTML = `<div class="rg-sec-tit">📨 ¿Cuándo oficiar?</div>`
     + OFICIAR.map(o => {
@@ -28377,7 +28640,7 @@ function verOficiar(){
 }
 function verSituaciones(){
   cuerpo.innerHTML = `<div class="rg-sec-tit">🧭 ¿Qué hago si…?</div><div class="rg-situaciones">`
-    + SITUACIONES.map(s => `<button type="button" data-faq="${s[2]}"><b>${s[0]}</b>${esc(s[1])}</button>`).join('') + `</div>`;
+    + SITUACIONES.map(s => `<button type="button" data-faq="${s[2]}" data-txt="${esc(s[1])}"><b>${s[0]}</b>${esc(s[1])}</button>`).join('') + `</div>`;
 }
 function verUso(){
   const uso = FAQ.filter(x => x.cat === 'Uso');
