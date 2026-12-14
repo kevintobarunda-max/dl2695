@@ -4549,6 +4549,13 @@ window.addEventListener('load', () => {
   td.col-tercero{text-align:center;}
   tr.fila-tercero td:first-child{box-shadow:inset 4px 0 0 #6f42c1;}
   tr.fila-tercero td.col-tercero{background:#efe7fb !important;}
+  /* «¿Modificar?» (solo Tramitación B): el documento hay que corregirlo o rehacerlo. */
+  .col-modificar{width:74px;text-align:center;font-size:11px;}
+  td.col-modificar{text-align:center;}
+  td.col-modificar label{display:inline-flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;font-size:10px;color:#b45309;font-weight:600;}
+  tr.fila-modificar td:first-child{box-shadow:inset 4px 0 0 #f59f00;}
+  tr.fila-modificar td.col-modificar{background:#fff1d6 !important;}
+  tr.fila-modificar td:nth-child(3){color:#b45309;font-weight:700;}
   select, input[type=&quot;text&quot;]{padding:4px 6px;font-size:12px;border-radius:4px;}
   input[type=&quot;checkbox&quot;]{transform:scale(1.1);}
   .col-obs{width:260px;}
@@ -10150,6 +10157,48 @@ window.addEventListener('load', () => {
             th.after(n);
         });
     }
+    /* «¿Modificar?»: casilla propia de Tramitación B para dejar marcado que ese documento
+       hay que modificarlo (pendiente de corrección). No toca «¿Lista?» ni la Bitácora. */
+    function ponerCheckModificar(fila){
+        if(!fila || !fila.cells || fila.querySelector(&quot;.modificarcheck&quot;)) return;
+        const tabla = fila.closest(&quot;table&quot;);
+        if(!tabla || tabla.getAttribute(&quot;data-table-id&quot;) !== &quot;tramitacion_b&quot;) return;
+        const td = document.createElement(&quot;td&quot;);
+        td.className = &quot;center col-modificar&quot;;
+        td.title = &quot;Marcar si este documento hay que modificarlo (queda pendiente de corrección)&quot;;
+        td.innerHTML = &#x27;&lt;label&gt;&lt;input type=&quot;checkbox&quot; class=&quot;modificarcheck&quot; onchange=&quot;marcarModificar(this)&quot;&gt;&lt;span class=&quot;mod-txt&quot;&gt;&lt;/span&gt;&lt;/label&gt;&#x27;;
+        fila.appendChild(td);
+    }
+    function ponerChecksModificar(){
+        document.querySelectorAll(&#x27;table[data-table-id=&quot;tramitacion_b&quot;] tbody tr&#x27;).forEach(ponerCheckModificar);
+        document.querySelectorAll(&#x27;table[data-table-id=&quot;tramitacion_b&quot;] thead tr&#x27;).forEach(tr =&gt; {
+            if(tr.querySelector(&quot;th.col-modificar&quot;)) return;
+            const n = document.createElement(&quot;th&quot;);
+            n.className = &quot;col-modificar&quot;;
+            n.title = &quot;Marcar cuando el documento hay que modificarlo: queda pendiente de corrección&quot;;
+            n.innerHTML = &#x27;¿Modificar?&#x27;;
+            tr.appendChild(n);
+        });
+    }
+    function pintarModificar(fila){
+        const chk = fila.querySelector(&quot;.modificarcheck&quot;);
+        const on = !!(chk &amp;&amp; chk.checked);
+        fila.classList.toggle(&quot;fila-modificar&quot;, on);
+        const t = fila.querySelector(&quot;.mod-txt&quot;); if(t) t.textContent = on ? &quot;✎ Modificar&quot; : &quot;&quot;;
+    }
+    function marcarModificar(chk){
+        const tr = chk.closest(&quot;tr&quot;);
+        pintarModificar(tr);
+        guardarDatos();
+        calcularEstadisticas();
+        const aviso = tr.closest(&quot;.tab-content&quot;) &amp;&amp; tr.closest(&quot;.tab-content&quot;).querySelector(&quot;.storage-status&quot;);
+        if(aviso){
+            if(!aviso.dataset.base) aviso.dataset.base = aviso.textContent;
+            aviso.textContent = chk.checked ? &quot;✎ Exp. &quot; + tr.cells[2].textContent.trim() + &quot; marcado para modificar.&quot; : &quot;Exp. &quot; + tr.cells[2].textContent.trim() + &quot; ya no está marcado para modificar.&quot;;
+            clearTimeout(aviso._t);
+            aviso._t = setTimeout(() =&gt; { aviso.textContent = aviso.dataset.base; }, 4000);
+        }
+    }
     function marcarTercero(chk){
         const tr = chk.closest(&quot;tr&quot;), lista = tr.querySelector(&quot;.autocheck&quot;);
         if(lista) lista.checked = chk.checked;
@@ -10431,6 +10480,8 @@ function agregarFilaAsignada(tabla, item){
   fila.querySelector(&#x27;.autocheck&#x27;).checked = false;
   ponerCheckTercero(fila);
   { const t = fila.querySelector(&#x27;.tercerocheck&#x27;); if(t) t.checked = false; fila.classList.remove(&#x27;fila-tercero&#x27;); }
+  ponerCheckModificar(fila);
+  { const m = fila.querySelector(&#x27;.modificarcheck&#x27;); if(m) m.checked = false; pintarModificar(fila); }
   fila.querySelectorAll(&#x27;select,input[type=text]&#x27;).forEach(el=&gt;el.value=&#x27;&#x27;);
   if(item.adjunto){
     const enlace=document.createElement(&#x27;button&#x27;);
@@ -10538,6 +10589,7 @@ function prepararImportacion(tabla){
                     origen:fila.dataset.origen, nueva:!!fila.dataset.nueva, estado:fila.cells[3].textContent, comuna:fila.cells[4].textContent, nombre:fila.cells[5].textContent, unidad:fila.cells[6].textContent, adjunto:fila.dataset.adjunto, archivo:fila.dataset.archivo,
                     checked: checkbox ? checkbox.checked : false,
                     tercero: !!(fila.querySelector(&quot;.tercerocheck&quot;) &amp;&amp; fila.querySelector(&quot;.tercerocheck&quot;).checked),
+                    modificar: !!(fila.querySelector(&quot;.modificarcheck&quot;) &amp;&amp; fila.querySelector(&quot;.modificarcheck&quot;).checked),
                     evaluacion: select ? select.value : &quot;&quot;,
                     observacion: input ? input.value : &quot;&quot;,
                     etapa: etapaSel ? etapaSel.value : &quot;&quot;,
@@ -10551,6 +10603,7 @@ function prepararImportacion(tabla){
 
     function cargarDatos() {
         ponerChecksTercero();
+        ponerChecksModificar();
         let huboMigracion1412 = false;
         const tablas = document.querySelectorAll(&quot;table&quot;);
         tablas.forEach(tabla =&gt; {
@@ -10578,6 +10631,8 @@ function prepararImportacion(tabla){
                         if (checkbox &amp;&amp; item.checked !== undefined) checkbox.checked = item.checked;
                         const terceroChk = fila.querySelector(&quot;.tercerocheck&quot;);
                         if (terceroChk) terceroChk.checked = !!item.tercero &amp;&amp; !!item.checked;
+                        const modChk = fila.querySelector(&quot;.modificarcheck&quot;);
+                        if (modChk) modChk.checked = !!item.modificar;
                         if (select &amp;&amp; item.evaluacion !== undefined) select.value = item.evaluacion;
                         if (input &amp;&amp; item.observacion !== undefined) input.value = item.observacion;
                         if (etapaSel &amp;&amp; item.etapa !== undefined) etapaSel.value = item.etapa;
@@ -10605,6 +10660,7 @@ function prepararImportacion(tabla){
         const select = fila.querySelector(&quot;.autoselect&quot;);
         const tercero = fila.querySelector(&quot;.tercerocheck&quot;);
         fila.classList.toggle(&quot;fila-tercero&quot;, !!(tercero &amp;&amp; tercero.checked));
+        pintarModificar(fila);
 
         if (checkbox &amp;&amp; checkbox.checked) {
             fila.classList.add(&quot;fila-lista&quot;);
