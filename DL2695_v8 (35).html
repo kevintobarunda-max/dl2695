@@ -21284,6 +21284,7 @@ function elegirPerfil(rol, nombre){
 }
 
 /* Elige en una lista de firmas el nombre (o «Otro» y lo escribe). */
+const ABOGADO_ENCARGADO = 'Mario Brevis Morales';
 function fijarFirma(selId, inputId, nombre){
   const sel = q(selId), inp = q(inputId);
   if(!sel || !inp) return;
@@ -21335,8 +21336,9 @@ function aplicarPerfil(cambio){
       fijarFirma('postulanteSelect', 'postulante', p.nombre);
     } else {
       if(q('modoFirmaUnidad')) q('modoFirmaUnidad').value = 'abogado';
-      fijarFirma('abogadoSelect', 'abogado', p.nombre);
     }
+    // El abogado encargado de la Unidad no cambia con el perfil: siempre Mario Brevis Morales.
+    fijarFirma('abogadoSelect', 'abogado', ABOGADO_ENCARGADO);
     try{ aplicarModoFirmaUnidad(); }catch(e){}
     try{ generar(); }catch(e){}
     try{ guardarTodo(); }catch(e){}
