@@ -29936,7 +29936,7 @@ window.Regularito = {decidir, buscarFuentes, abrir, cerrar, preguntar: t => { en
   const SEL = '[data-tab],.nav-etapa-toggle,.otros-causa,button,a[href],select,input:not([type=hidden]),textarea,summary,[contenteditable=true],label,.check-row,.sol-gen,legend,#bDeslindesOcr,#previewArea,#splitterMain,[title],[data-ayuda-titulo],[aria-label]';
   function candidato(t){
     if(!t || !t.closest) return null;
-    if(t.closest('#rgAyudaCursor,#rgPanel,#regularito,#rgGlobo,.modal-box,.busq-res,iframe')) return null;
+    if(t.closest('#rgAyudaCursor,#rgPanel,#regularito,#rgGlobo,.modal-box,#modalNoOficiar,.busq-res,iframe')) return null;
     return t.closest(SEL);
   }
   const titulo = el => el.getAttribute('title') || (el.dataset && el.dataset.ayudaTitulo) || '';
@@ -30099,6 +30099,234 @@ window.Regularito = {decidir, buscarFuentes, abrir, cerrar, preguntar: t => { en
   });
 
   window.AyudaCursor = {activo, activar: () => fijar(true), desactivar: () => { fijar(false); soltar(); }, explicar, ESPERA};
+})();
+</script>
+
+<style>
+  /* ===== Aviso «No corresponde oficiar» ===== */
+  #modalNoOficiar{position:fixed;inset:0;z-index:5600;background:rgba(10,22,40,.62);display:flex;align-items:center;justify-content:center;padding:16px;}
+  #modalNoOficiar[hidden]{display:none;}
+  #modalNoOficiar .no-box{background:#fff;color:#1d2b3e;width:min(560px,100%);max-height:calc(100vh / var(--zg,1) - 32px);overflow:auto;border-radius:16px;
+    box-shadow:0 24px 60px rgba(10,22,40,.4);border-top:6px solid #c0392b;}
+  #modalNoOficiar.revisar .no-box{border-top-color:#d4a017;}
+  #modalNoOficiar .no-cab{display:flex;align-items:center;gap:12px;padding:18px 22px 8px;}
+  #modalNoOficiar .no-cab svg{width:46px;height:50px;flex:none;}
+  #modalNoOficiar .no-tit{margin:0;font-size:19px;line-height:1.25;color:#a8231a;}
+  #modalNoOficiar.revisar .no-tit{color:#8a6100;}
+  #modalNoOficiar .no-sub{margin:2px 0 0;font-size:12.5px;color:#5d6b7e;}
+  #modalNoOficiar .no-cuerpo{padding:6px 22px 4px;font-size:14px;line-height:1.5;}
+  #modalNoOficiar .no-porque{margin:4px 0 8px;font-weight:700;}
+  #modalNoOficiar ul{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:7px;}
+  #modalNoOficiar li{display:flex;gap:9px;align-items:flex-start;border-radius:10px;padding:8px 11px;}
+  #modalNoOficiar li .ic{flex:none;font-weight:800;width:18px;text-align:center;}
+  #modalNoOficiar li.no{background:#fdecea;color:#7d1d14;}
+  #modalNoOficiar li.rev{background:#fff6dc;color:#6b4c00;}
+  #modalNoOficiar li.ok{background:#eaf6ee;color:#1f5f35;}
+  #modalNoOficiar li.info{background:#eef3fa;color:#23446e;}
+  #modalNoOficiar .no-regla{font-size:12.5px;color:#4b5d74;background:#f5f7fa;border-radius:10px;padding:9px 12px;margin:0 0 6px;}
+  #modalNoOficiar .no-pie{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padding:12px 22px 18px;}
+  #modalNoOficiar .no-pie .btn{min-height:38px;}
+  #modalNoOficiar .no-igual{background:#fff;border:1px solid #d2a6a1;color:#a8231a;}
+  #modalNoOficiar .no-igual:hover{background:#fdf1ef;}
+  @media print{ #modalNoOficiar{display:none !important;} }
+</style>
+<div id="modalNoOficiar" hidden role="dialog" aria-modal="true" aria-labelledby="noOficiarTit">
+  <div class="no-box">
+    <div class="no-cab"><svg viewBox="10 10 100 110" aria-hidden="true"><use href="#rgMiniSimbolo"/></svg>
+      <div><h3 class="no-tit" id="noOficiarTit"></h3><p class="no-sub" id="noOficiarSub"></p></div></div>
+    <div class="no-cuerpo" id="noOficiarCuerpo"></div>
+    <div class="no-pie" id="noOficiarPie"></div>
+  </div>
+</div>
+<script>
+/* ============================================================
+   ¿CORRESPONDE OFICIAR? — aviso al agregar un expediente a un oficio
+   Cada vez que un expediente se agrega de alguna forma a un oficio a la DOM,
+   SERVIU o MINVU (casilla del Informe, «Generar Oficios», oficio masivo, elegirlo
+   en la pestaña Oficios, exportar el oficio o anotarlo en la Bitácora), se revisa
+   con la regla del Memorándum N°1-2024: sólo se oficia si el inmueble es menor a
+   5.000 m², rural y la posesión viene de cesiones, compra de cuotas o derechos,
+   documento privado, promesa o simple posesión; no si viene de herencia.
+   Si no corresponde, aparece una ventana que explica por qué. Se puede seguir
+   igual («Oficiar de todos modos»), y no se vuelve a preguntar por el mismo caso.
+   ============================================================ */
+(function(){
+  const modal = document.getElementById('modalNoOficiar');
+  const confirmados = new Set();
+  const escH = t => String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const textoOpcion = id => { const s = q(id); return s && s.selectedOptions && s.selectedOptions[0] ? s.selectedOptions[0].textContent.trim() : ''; };
+  const URBANISTICOS = ['dom', 'minvu', 'serviu'];
+
+  /* ---- Datos del expediente: del formulario si es el abierto; si no, del padrón y la bitácora ---- */
+  function datosDe(exp, fuente){
+    const actual = String(val('expN') || '').trim();
+    exp = String(exp == null ? actual : exp).trim();
+    const d = {exp, m2: 0, tipo: '', modo: '', modoTxt: '', delFormulario: false};
+    if(fuente === 'form' || (exp && exp === actual)){
+      d.exp = exp || actual; d.delFormulario = true;
+      d.m2 = superficieEnM2() || 0; d.tipo = val('tipoBien'); d.modo = val('modoAdq'); d.modoTxt = textoOpcion('modoAdq');
+      return d;
+    }
+    try{
+      const r = typeof padronBuscar === 'function' ? padronBuscar(exp) : null;
+      if(r){
+        if(r.superficie) d.m2 = Number(r.superficie) || 0;
+        if(r.modo){ d.modo = r.modo; d.modoTxt = r.modoTexto || r.modo; }
+        if(/urban/i.test(r.zona || '')) d.tipo = 'Urbano'; else if(/rural/i.test(r.zona || '')) d.tipo = 'Rural';
+      }
+      const b = typeof bitacoraDatosDe === 'function' ? bitacoraDatosDe(exp) : {};
+      if(!d.m2 && b.superficie){ const n = parseNum(b.superficie); if(n > 0) d.m2 = n; }
+      if(b.modoAdq && b.modoAdq !== d.modo){
+        d.modo = b.modoAdq;
+        const o = q('modoAdq') ? [...q('modoAdq').options].find(x => x.value === b.modoAdq) : null;
+        d.modoTxt = o ? o.textContent.trim() : b.modoAdq;
+      }
+    }catch(e){}
+    if(fuente === 'oficio'){   // lo que dice el propio oficio manda
+      const n = parseNum(val('ofSuperficie')); if(n > 0) d.m2 = n;
+      if(val('ofModoAdq')){ d.modo = val('ofModoAdq'); d.modoTxt = textoOpcion('ofModoAdq'); }
+    }
+    return d;
+  }
+
+  /* ---- Regla del Memorándum N°1-2024 ---- */
+  function evaluar(d, opc){
+    const no = [], rev = [], ok = [], info = [];
+    if(d.m2 > 0){
+      if(d.m2 >= 5000) no.push('Superficie de ' + numeroALocal(d.m2, 2) + ' m²: es de <b>5.000 m² o más</b>.');
+      else ok.push('Superficie de ' + numeroALocal(d.m2, 2) + ' m² (menor a 5.000 m²).');
+    } else rev.push('Falta la <b>superficie</b>: no se puede saber si es menor a 5.000 m².');
+    if(d.tipo === 'Urbano') no.push('El inmueble es <b>urbano</b>: sólo se oficia por inmuebles rurales.');
+    else if(d.tipo === 'Rural') ok.push('Inmueble rural.');
+    else rev.push('No se sabe si el inmueble es <b>rural o urbano</b>.');
+    const herencia = /^herencia/.test(d.modo || '') || /herenc|posesi[oó]n efectiva|sucesi[oó]n/i.test(d.modoTxt || '');
+    if(herencia) no.push('La posesión puede venir de <b>herencia</b> (' + escH(d.modoTxt || 'herencia') + '): en ese caso no se oficia.');
+    else if(!d.modo) rev.push('Falta la <b>forma de adquisición</b> (cesión, compra de derechos, herencia…).');
+    else if(MODOS_OFICIO_DOM[d.modo]) ok.push('Forma de adquisición: ' + escH(d.modoTxt || d.modo) + '.');
+    else rev.push('«' + escH(d.modoTxt || d.modo) + '» no es cesión ni compra de derechos: revisa si es similar.');
+    let ya = [];
+    try{ ya = state.bitacora.filter(t => t.exp === d.exp && /^oficio (dom|minvu|serviu)/i.test(t.nombre || '')); }catch(e){}
+    if(ya.length && opc.ya && !(q('ofReitera') && q('ofReitera').checked))
+      info.push('Ya está anotado en la Bitácora: ' + escH(ya.map(t => t.nombre + (t.fecha ? ' (' + t.fecha.split('-').reverse().join('-') + ')' : '')).join(' · ')) + '.');
+    if(d.delFormulario){
+      try{ evaluarOficios().extra.filter(x => /campamento|comit/i.test(x)).forEach(x => info.push(escH(x))); }catch(e){}
+    }
+    const ver = no.length ? 'no' : (rev.length && opc.revisar) ? 'revisar' : info.some(x => /^Ya está anotado/.test(x)) ? 'ya' : 'si';
+    return {ver, no, rev, ok, info};
+  }
+
+  /* ---- Ventana ---- */
+  let resolver = null;
+  function cerrar(valor){ modal.hidden = true; const r = resolver; resolver = null; if(r) r(valor); }
+  function mostrar(d, e, accionTxt){
+    const titulos = {no: '⛔ No corresponde oficiar', revisar: '⚠️ Revisa antes de oficiar', ya: '⚠️ Este expediente ya fue oficiado'};
+    modal.className = e.ver === 'no' ? '' : 'revisar';
+    q('noOficiarTit').textContent = titulos[e.ver];
+    q('noOficiarSub').textContent = 'Regularito te avisa' + (d.exp ? ' · Expediente N° ' + d.exp : '') + (accionTxt ? ' · ' + accionTxt : '');
+    const li = (cl, ic, xs) => xs.map(x => `<li class="${cl}"><span class="ic">${ic}</span><span>${x}</span></li>`).join('');
+    const porque = e.ver === 'no' ? 'No corresponde oficiar a la DOM, SERVIU ni MINVU por cuanto:'
+      : e.ver === 'revisar' ? 'Con los datos ingresados no se puede confirmar que corresponda oficiar:' : 'Antes de oficiar de nuevo, revisa:';
+    q('noOficiarCuerpo').innerHTML = `<p class="no-porque">${porque}</p><ul>`
+      + li('no', '✕', e.no) + li('rev', '?', e.rev) + li('info', 'ℹ', e.info) + li('ok', '✓', e.ok) + `</ul>`
+      + `<p class="no-regla">📚 <b>Memorándum N°1-2024:</b> sólo se oficia si el inmueble es <b>menor a 5.000 m²</b>, <b>rural</b> y la posesión viene de cesiones de derechos, compra de cuotas o derechos, documento privado, promesa o simple posesión. No se oficia si viene de herencia o herencia remota.</p>`;
+    const primario = e.ver === 'no' ? 'No oficiar' : e.ver === 'revisar' ? (d.delFormulario ? 'Revisar los datos' : 'Cancelar') : 'No oficiar de nuevo';
+    const segundo = e.ver === 'no' ? 'Oficiar de todos modos' : e.ver === 'revisar' ? 'Continuar igual' : 'Oficiar igual';
+    q('noOficiarPie').innerHTML = `<button type="button" class="btn btn-outline no-igual" data-v="1">${segundo}</button>`
+      + `<button type="button" class="btn btn-primary" data-v="0">${primario}</button>`;
+    modal.hidden = false;
+    setTimeout(() => { const b = modal.querySelector('[data-v="0"]'); if(b) b.focus(); }, 30);
+    return new Promise(ok => { resolver = ok; });
+  }
+  modal.addEventListener('click', ev => {
+    if(ev.target === modal) return cerrar(false);
+    const b = ev.target.closest('[data-v]'); if(b) cerrar(b.dataset.v === '1');
+  });
+  document.addEventListener('keydown', ev => { if(!modal.hidden && ev.key === 'Escape'){ ev.stopPropagation(); cerrar(false); } }, true);
+
+  /* Devuelve una promesa: true = seguir con el oficio; false = no oficiar. */
+  async function controlar(exp, fuente, opc, accionTxt){
+    opc = Object.assign({revisar: false, ya: true}, opc || {});
+    const d = datosDe(exp, fuente);
+    if(!d.exp && fuente !== 'form') return true;
+    const e = evaluar(d, opc);
+    if(e.ver === 'si') return true;
+    const clave = d.exp + '|' + e.ver + '|' + e.no.concat(e.rev, e.info).join('|');
+    if(confirmados.has(clave)) return true;
+    const seguir = await mostrar(d, e, accionTxt);
+    if(seguir) confirmados.add(clave);
+    else if(e.ver === 'revisar' && d.delFormulario){
+      const id = !d.m2 ? 'superficie' : !d.modo ? 'modoAdq' : '';
+      if(id && q(id)){ try{ q(id).scrollIntoView({block: 'center'}); q(id).focus(); }catch(err){} }
+    }
+    return seguir;
+  }
+  window.controlOficio = controlar;
+  window.evaluarOficioDe = (exp, fuente) => evaluar(datosDe(exp, fuente), {revisar: true, ya: true});
+
+  const envolver = (nombre, fn) => { const orig = window[nombre]; if(typeof orig !== 'function') return; window[nombre] = function(){ return fn.call(this, orig, arguments); }; };
+  const aviso = (id, t) => { const el = q(id); if(el) el.textContent = t; };
+  const motivoCorto = exp => { const e = evaluar(datosDe(exp), {revisar: false, ya: false}); return e.no.map(x => x.replace(/<[^>]+>/g, '')).join(' '); };
+
+  /* 1) Casilla «Oficiar a la DOM, SERVIU y MINVU» del Informe Jurídico */
+  const chk = q('obs-oficios');
+  if(chk) chk.addEventListener('change', async () => {
+    if(!chk.checked) return;
+    const ok = await controlar(null, 'form', {revisar: true}, 'Casilla «Oficiar» del Informe');
+    if(!ok){ chk.checked = false; toggleClass('row-obs-oficios', 'checked', false); generar(); }
+  });
+
+  /* 2) «Generar Oficios (Word) con estos datos» y «Ir al oficio DOM» */
+  ['irAOficios', 'irAOficioDom'].forEach(n => envolver(n, async (orig, args) => {
+    if(await controlar(null, 'form', {revisar: true}, 'Generar el oficio')) return orig.apply(null, args);
+  }));
+
+  /* 3) Oficio masivo: desde el documento, la Bitácora o el padrón */
+  envolver('masivoAgregarExpediente', async (orig, args) => {
+    const exp = String(val(args[0]) || '').trim();
+    const ya = exp && (state.masivoFilas || []).some(f => String(f.exp).trim() === exp);
+    if(!exp || ya) return orig.apply(null, args);
+    const mismo = exp === String(val('expN') || '').trim();
+    if(await controlar(exp, mismo ? 'form' : 'otro', {revisar: mismo}, 'Agregar al oficio masivo')) return orig.apply(null, args);
+    aviso(args[1], 'El expediente ' + exp + ' no se agregó al oficio masivo: no corresponde oficiar. ' + motivoCorto(exp));
+  });
+  envolver('masivoAgregarDesdePadron', async (orig, args) => {
+    const exp = String(val('ofMasExpPadron') || '').trim();
+    if(!exp) return orig.apply(null, args);
+    if(await controlar(exp, 'otro', {}, 'Agregar al oficio masivo')) return orig.apply(null, args);
+    aviso('ofStatus', 'El expediente ' + exp + ' no se agregó al oficio masivo: no corresponde oficiar. ' + motivoCorto(exp));
+  });
+
+  /* 4) Pestaña Oficios: elegir el expediente, autocompletar y exportar (DOM, MINVU o SERVIU) */
+  envolver('oficioDesdePadron', async (orig, args) => {
+    const exp = String(args[0] || '').trim();
+    if(!exp || !URBANISTICOS.includes(val('ofTipo'))) return orig.apply(null, args);
+    if(await controlar(exp, 'otro', {}, 'Traer al oficio')) return orig.apply(null, args);
+    const sel = q('ofPadronSelect'); if(sel) sel.value = '';
+    aviso('ofStatus', 'No se trajo el expediente ' + exp + ': no corresponde oficiar. ' + motivoCorto(exp));
+  });
+  envolver('autocompletarOficios', async (orig, args) => {
+    if(!URBANISTICOS.includes(val('ofTipo'))) return orig.apply(null, args);
+    if(await controlar(null, 'form', {revisar: true}, 'Autocompletar el oficio')) return orig.apply(null, args);
+    aviso('ofStatus', 'No se completó el oficio: no corresponde oficiar este expediente.');
+  });
+  envolver('exportarOficioElegido', async (orig, args) => {
+    if(!URBANISTICOS.includes(val('ofTipo'))) return orig.apply(null, args);
+    if(await controlar(val('ofExpediente'), 'oficio', {}, 'Exportar el oficio')) return orig.apply(null, args);
+    aviso('ofStatus', 'No se exportó el oficio: no corresponde oficiar el expediente ' + val('ofExpediente') + '.');
+  });
+
+  /* 5) Bitácora: anotar «Oficio DOM / MINVU / SERVIU» */
+  envolver('bitacoraAgregar', async (orig, args) => {
+    const exp = String(val('bitExp') || '').trim();
+    if(!exp || !/^oficio (dom|minvu|serviu)/i.test(val('bitNombre') || '')) return orig.apply(null, args);
+    if(await controlar(exp, 'otro', {ya: false}, 'Anotar en la Bitácora')) return orig.apply(null, args);
+    aviso('bitStatus', 'No se anotó «' + val('bitNombre') + '»: no corresponde oficiar el expediente ' + exp + '. ' + motivoCorto(exp));
+  });
+  envolver('bitacoraAgregarDesdeOficio', async (orig, args) => {
+    if(!URBANISTICOS.includes(val('ofTipo')) || !val('ofExpediente')) return orig.apply(null, args);
+    if(await controlar(val('ofExpediente'), 'oficio', {ya: false}, 'Anotar en la Bitácora')) return orig.apply(null, args);
+    aviso('ofStatus', 'No se anotó en la Bitácora: no corresponde oficiar el expediente ' + val('ofExpediente') + '.');
+  });
 })();
 </script>
 
