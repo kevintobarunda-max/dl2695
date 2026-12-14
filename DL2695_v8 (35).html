@@ -1168,6 +1168,135 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
 </style>
 </head>
 <body>
+<style>
+  /* ===== Ventanas emergentes de Regularito (reemplazan alert / confirm / prompt) ===== */
+  dialog.rg-dlg{border:0;padding:0;border-radius:16px;width:min(520px, calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;
+    color:#1d2b3e;background:#fff;box-shadow:0 24px 60px rgba(10,22,40,.42);border-top:6px solid #2a5b9c;font-family:var(--sans, system-ui, sans-serif);}
+  dialog.rg-dlg.peligro{border-top-color:#c0392b;}
+  dialog.rg-dlg.aviso{border-top-color:#d4a017;}
+  dialog.rg-dlg::backdrop{background:rgba(10,22,40,.62);}
+  .rg-dlg .rgd-cab{display:flex;align-items:center;gap:12px;padding:18px 22px 6px;}
+  .rg-dlg .rgd-cab svg{width:46px;height:50px;flex:none;}
+  .rg-dlg .rgd-tit{margin:0;font-size:18.5px;line-height:1.25;color:#123a6b;}
+  .rg-dlg.peligro .rgd-tit{color:#a8231a;}
+  .rg-dlg .rgd-firma{margin:2px 0 0;font-size:12.5px;color:#5d6b7e;}
+  .rg-dlg .rgd-cuerpo{padding:8px 22px 4px;font-size:14.5px;line-height:1.55;}
+  .rg-dlg .rgd-cuerpo p{margin:0 0 10px;}
+  .rg-dlg .rgd-campo{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:9px 11px;border:1px solid #c5d1e2;border-radius:10px;margin:2px 0 8px;}
+  .rg-dlg textarea.rgd-campo{min-height:150px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;white-space:pre;}
+  .rg-dlg .rgd-campo:focus{outline:2px solid #2a5b9c;outline-offset:1px;}
+  .rg-dlg .rgd-pie{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;padding:10px 22px 18px;}
+  .rg-dlg .rgd-pie button{min-height:38px;border-radius:10px;padding:8px 16px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;}
+  .rg-dlg .rgd-no{background:#fff;border:1px solid #b9c6d8;color:#123a6b;}
+  .rg-dlg .rgd-no:hover{background:#f2f6fc;}
+  .rg-dlg .rgd-si{background:#123a6b;border:1px solid #123a6b;color:#fff;}
+  .rg-dlg .rgd-si:hover{background:#0d2c54;}
+  .rg-dlg.peligro .rgd-si{background:#c0392b;border-color:#c0392b;}
+  .rg-dlg.peligro .rgd-si:hover{background:#a5301f;}
+  body[data-tema="rosa"] dialog.rg-dlg{border-top-color:#c2557f;}
+  body[data-tema="rosa"] .rg-dlg .rgd-si{background:#c2557f;border-color:#c2557f;}
+  /* Firma de Regularito en las demás ventanas del generador */
+  .rg-firma{display:flex;align-items:center;gap:8px;margin:-2px 0 10px;font-size:12px;font-weight:700;color:#2a5b9c;letter-spacing:.2px;}
+  .rg-firma svg{width:30px;height:33px;flex:none;}
+  .rg-firmada{border-top:6px solid #2a5b9c !important;}
+</style>
+<script>
+/* ============================================================
+   VENTANAS DE REGULARITO
+   Todas las ventanas emergentes del generador las «hace» Regularito: en vez de
+   los cuadros grises del navegador (alert, confirm, prompt) se usa esta ventana,
+   con su cara, un título y botones con nombre claro. Devuelven una promesa:
+     await rgConfirmar(texto, {titulo, si, no, peligro})  → true / false
+     await rgAlerta(texto, {titulo})                      → (se cierra con Entendido)
+     await rgPedir(texto, {titulo, valor, multilinea})     → texto o null
+   ============================================================ */
+(function(){
+  const MINI = '<svg viewBox="10 10 100 110" aria-hidden="true"><use href="#rgMiniSimbolo"/></svg>';
+  const esc = t => String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const parrafos = t => String(t || '').split(/\n{2,}/).map(p => '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>').join('');
+
+  function abrir(tipo, texto, o){
+    o = o || {};
+    return new Promise(listo => {
+      const dlg = document.createElement('dialog');
+      dlg.className = 'rg-dlg' + (o.peligro ? ' peligro' : o.aviso ? ' aviso' : '');
+      const titulo = o.titulo || (tipo === 'confirmar' ? '¿Seguimos?' : tipo === 'pedir' ? 'Necesito un dato' : 'Aviso');
+      const firma = tipo === 'confirmar' ? 'Regularito te pregunta' : tipo === 'pedir' ? 'Regularito te pide' : 'Regularito te avisa';
+      const campo = tipo !== 'pedir' ? ''
+        : o.multilinea ? `<textarea class="rgd-campo" spellcheck="false" placeholder="${esc(o.placeholder || '')}">${esc(o.valor || '')}</textarea>`
+        : `<input class="rgd-campo" type="text" value="${esc(o.valor || '')}" placeholder="${esc(o.placeholder || '')}">`;
+      const si = o.si || (tipo === 'alerta' ? 'Entendido' : tipo === 'pedir' ? 'Aceptar' : 'Sí, continuar');
+      const no = o.no || 'Cancelar';
+      dlg.innerHTML = `<div class="rgd-cab">${MINI}<div><h3 class="rgd-tit">${esc(titulo)}</h3><p class="rgd-firma">${firma}</p></div></div>`
+        + `<div class="rgd-cuerpo">${o.html || parrafos(texto)}${campo}</div>`
+        + `<div class="rgd-pie">${tipo === 'alerta' ? '' : `<button type="button" class="rgd-no">${esc(no)}</button>`}<button type="button" class="rgd-si">${esc(si)}</button></div>`;
+      let hecho = false;
+      const fin = v => { if(hecho) return; hecho = true; try{ dlg.close(); }catch(e){} dlg.remove(); listo(v); };
+      const valor = () => { const c = dlg.querySelector('.rgd-campo'); return c ? c.value : true; };
+      dlg.querySelector('.rgd-si').onclick = () => fin(tipo === 'pedir' ? valor() : tipo === 'confirmar' ? true : undefined);
+      const bNo = dlg.querySelector('.rgd-no'); if(bNo) bNo.onclick = () => fin(tipo === 'pedir' ? null : false);
+      dlg.addEventListener('cancel', e => { e.preventDefault(); fin(tipo === 'pedir' ? null : tipo === 'confirmar' ? false : undefined); });
+      dlg.addEventListener('keydown', e => {
+        if(e.key === 'Enter' && tipo === 'pedir' && !o.multilinea && e.target.classList.contains('rgd-campo')){ e.preventDefault(); fin(valor()); }
+      });
+      dlg.addEventListener('click', e => { if(e.target === dlg && tipo !== 'pedir'){ const r = dlg.getBoundingClientRect();
+        if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fin(tipo === 'confirmar' ? false : undefined); } });
+      (document.body || document.documentElement).appendChild(dlg);
+      try{ dlg.showModal(); }catch(e){ dlg.setAttribute('open', ''); }
+      setTimeout(() => { const c = dlg.querySelector('.rgd-campo'); (c || dlg.querySelector(o.peligro && bNo ? '.rgd-no' : '.rgd-si')).focus(); if(c && c.select) c.select(); }, 20);
+    });
+  }
+  window.rgAlerta = (texto, o) => abrir('alerta', texto, o);
+  window.rgConfirmar = (texto, o) => abrir('confirmar', texto, o);
+  window.rgPedir = (texto, o) => abrir('pedir', texto, o);
+  /* Por si queda algún alert() suelto: también lo muestra Regularito. */
+  window.alert = texto => { abrir('alerta', texto); };
+
+  /* ---- Firma de Regularito en las otras ventanas del generador ---- */
+  function firmar(caja, verbo){
+    if(!caja || caja.querySelector(':scope > .rg-firma')) return;
+    const f = document.createElement('div');
+    f.className = 'rg-firma'; f.innerHTML = MINI + '<span>' + (verbo || 'Regularito te avisa') + '</span>';
+    caja.insertBefore(f, caja.firstChild);
+    caja.classList.add('rg-firmada');
+  }
+  window.rgFirmarVentana = firmar;
+  const VENTANAS = [['#perfilOverlay .perfil-box', 'Regularito te pregunta'], ['#modalRevisionC .modal-box', 'Regularito revisa contigo'],
+    ['#modalErrores .modal-box', 'Regularito revisó el documento'], ['#cpAviso .cp-box', 'Regularito te avisa']];
+  function firmarTodas(){
+    VENTANAS.forEach(([sel, v]) => firmar(document.querySelector(sel), v));
+    document.querySelectorAll('dialog:not(.rg-dlg)').forEach(d => firmar(d, 'Regularito te ayuda'));
+  }
+  function iniciar(){
+    firmarTodas();
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+      if(n.nodeType === 1 && n.tagName === 'DIALOG' && !n.classList.contains('rg-dlg')) firmar(n, 'Regularito te ayuda');
+    }))).observe(document.body, {childList: true});
+    /* Ventanas dentro de Asignaciones y Reloj Control (marcos de la misma página) */
+    ['asignacionesFrame', 'relojFrame'].forEach(id => {
+      const fr = document.getElementById(id); if(!fr) return;
+      const conectar = () => { try{
+        const w = fr.contentWindow, d = fr.contentDocument; if(!w || !d || !d.body || w.__rgDialogos) return;
+        w.__rgDialogos = true;
+        w.alert = t => { window.rgAlerta(t); };
+        w.rgConfirmar = window.rgConfirmar; w.rgAlerta = window.rgAlerta; w.rgPedir = window.rgPedir;
+        const est = d.createElement('style');
+        est.textContent = '.rg-firma{display:flex;align-items:center;gap:8px;margin:0 0 8px;font:700 12px system-ui,sans-serif;color:#2a5b9c;}.rg-firma svg{width:30px;height:33px;flex:none;}dialog.rg-firmada{border-top:6px solid #2a5b9c;border-radius:12px;}';
+        d.head.appendChild(est);
+        const simbolo = document.getElementById('rgMiniSimbolo');
+        const svg = simbolo ? '<svg viewBox="10 10 100 110" aria-hidden="true">' + simbolo.innerHTML + '</svg>' : '🏠';
+        const firmarDlg = n => { if(n.querySelector(':scope .rg-firma')) return; const f = d.createElement('div'); f.className = 'rg-firma'; f.innerHTML = svg + '<span>Regularito te ayuda</span>';
+          const destino = n.querySelector('form') || n; destino.insertBefore(f, destino.firstChild); n.classList.add('rg-firmada'); };
+        new w.MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if(n.nodeType === 1 && n.tagName === 'DIALOG') setTimeout(() => firmarDlg(n), 0); })))
+          .observe(d.body, {childList: true});
+      }catch(e){} };
+      fr.addEventListener('load', conectar); conectar();
+    });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();
+</script>
+
 <!-- Gatito blanco del tema rosado (sólo se ve con ese tema; no recibe clics) -->
 <svg id="gatoRosa" viewBox="0 0 110 110" aria-hidden="true">
   <g class="cola"><path d="M72 92 C 96 92, 104 74, 96 60 C 92 54, 86 58, 90 63 C 95 71, 90 84, 72 86 Z" fill="#fff" stroke="#e7c3d1" stroke-width="1.5"/></g>
@@ -1456,7 +1585,7 @@ function bgIrPestana(tab){ const b = document.querySelector('#mainTabs button[da
 async function bgCerrarExpediente(i){
   const r = BG.items[i]; if(!r || !r.exp) return;
   const marcar = !r.cerrada;
-  if(!marcar && !confirm('¿Quitar «enviada a firma» del Exp. ' + r.exp + '? Se desmarca en la Bitácora y en Asignaciones.')) return;
+  if(!marcar && !(await rgConfirmar('Se desmarca en la Bitácora y en Asignaciones.', {titulo: '¿Quitar «enviada a firma» del Exp. ' + r.exp + '?', si: 'Quitar la marca', no: 'Dejarla'}))) return;
   await marcarEnviadaFirma(r.exp, marcar, r.asig[0]);
   try{ const fr = document.getElementById('asignacionesFrame'); fr && fr.contentWindow && fr.contentWindow.renderEntregas && fr.contentWindow.renderEntregas(); }catch(e){}
   flashStatus(marcar ? '✔ Exp. ' + r.exp + ' enviado a firma: marcado en la Bitácora y en Asignaciones' : 'Exp. ' + r.exp + ' ya no figura como enviado a firma');
@@ -4024,13 +4153,13 @@ window.addEventListener('load', () => {
             showToast(&#x27;Registro eliminado&#x27;);
         }
 
-        function confirmResetWeek() {
+        async function confirmResetWeek() {
             const records = getUserRecords();
             if (records.length === 0) {
                 showToast(&#x27;No existen registros para reiniciar&#x27;, &#x27;info&#x27;);
                 return;
             }
-            if (confirm(`¿Reiniciar registros de la semana para ${USERS[currentUserKey].name}?`)) {
+            if (await (window.parent.rgConfirmar || (t =&gt; Promise.resolve(confirm(t))))(`¿Reiniciar registros de la semana para ${USERS[currentUserKey].name}?`)) {
                 userRecords[currentUserKey] = records.filter(r =&gt; !isDateInCurrentWeek(r.date));
                 saveToStorage();
                 renderUI();
@@ -16873,11 +17002,11 @@ function actualizarStatus(tab, bloques){
 }
 
 /* Descarta TODAS las ediciones manuales de la pestaña actual. */
-function regenerarDesdeFormulario(){
+async function regenerarDesdeFormulario(){
   const tab = activeMainTab();
   if(tab === 'oficios') return;
   const ed0 = edicionesDe(tab);
-  if((Object.keys(ed0.edits).length || ed0.extras.length) && !confirm('Esto descarta TODAS tus ediciones manuales de este documento. ¿Continuar?')) return;
+  if((Object.keys(ed0.edits).length || ed0.extras.length) && !(await rgConfirmar('Esto descarta TODAS tus ediciones manuales de este documento y lo vuelve a armar desde el formulario.', {titulo: '¿Regenerar todo el documento?', si: 'Sí, regenerar', no: 'Conservar mis ediciones', peligro: true}))) return;
   state.docEdits[claveEdicionDocumento(tab)] = {edits:{}, extras:[]};
   generar();
   flashStatus('Documento regenerado completo desde el formulario ✓');
@@ -18368,12 +18497,12 @@ function renderMasivoFilas(){
   cont.querySelectorAll('select[data-mas-campo]').forEach(el=>{
     const i = Number(el.dataset.masIdx);
     const k = el.dataset.masCampo;
-    el.addEventListener('change', ()=>{
+    el.addEventListener('change', async ()=>{
       const f = state.masivoFilas[i];
       if(f){
         if(k === 'insCbr'){
           let v = el.value;
-          if(v === '__otro') v = (prompt('Escribe el Conservador de Bienes Raíces:') || '').trim();
+          if(v === '__otro') v = ((await rgPedir('Escribe el nombre del Conservador de Bienes Raíces que no está en la lista.', {titulo: 'Otro Conservador', placeholder: 'Ej.: Parral'})) || '').trim();
           if(v && v !== '__otro'){ f.insCbr = cbrCanon(v); f.insCbrAuto = false; }
           else { f.insCbrAuto = true; }
         } else f[k] = el.value;
@@ -18419,8 +18548,8 @@ function masivoMover(i, dir){
   generarOficioPreview();
 }
 
-function masivoVaciar(){
-  if(state.masivoFilas.length && !confirm('¿Quitar los ' + state.masivoFilas.length + ' expedientes de la lista?')) return;
+async function masivoVaciar(){
+  if(state.masivoFilas.length && !(await rgConfirmar('Se vacía la lista del oficio masivo.', {titulo: '¿Quitar los ' + state.masivoFilas.length + ' expedientes de la lista?', si: 'Quitar todos', peligro: true}))) return;
   state.masivoFilas = [];
   renderMasivoFilas();
   guardarTodo();
@@ -18469,11 +18598,11 @@ function masivoAgregarDesdeInforme(){
 
 // Permite pegar varias filas copiadas desde Excel (columnas separadas por
 // tabulación, en el mismo orden de la tabla del oficio).
-function masivoPegar(){
-  const txt = prompt(
-    'Pega aquí las filas copiadas desde Excel.\n' +
-    'Una línea por expediente, columnas en este orden:\n' +
-    'EXP.  RUT  SOLICITANTE  UBICACIÓN  ROL  INSCRIPCIÓN  COMUNA (opcional, para «Oficios DOM por comuna»)'
+async function masivoPegar(){
+  const txt = await rgPedir(
+    'Pega aquí las filas copiadas desde Excel. Una línea por expediente, columnas en este orden:\n' +
+    'EXP.  RUT  SOLICITANTE  UBICACIÓN  ROL  INSCRIPCIÓN  COMUNA (opcional, para «Oficios DOM por comuna»)',
+    {titulo: 'Pegar filas desde Excel', multilinea: true, si: 'Agregar filas'}
   );
   if(!txt) return;
   let n = 0;
@@ -20584,9 +20713,9 @@ document.addEventListener('keydown', ev => { if(ev.key === 'Escape' && q('modalE
    NUEVO EXPEDIENTE: vacía los datos del anterior y conserva la configuración
    (firmas), la bitácora, el padrón y el oficio masivo.
    ============================================================ */
-function nuevoExpediente(){
-  if(!confirm('Se vaciarán los datos del expediente actual (solicitantes, ubicación, inscripción, origen de la posesión, observaciones y los párrafos que hayas editado a mano) para empezar uno nuevo.\n\n'
-    + 'Se conservan las firmas (SEREMI, abogado, postulante), la bitácora, el padrón y el oficio masivo.\n\nTe conviene guardar un respaldo antes. ¿Continuar?')) return;
+async function nuevoExpediente(){
+  if(!(await rgConfirmar('Se vaciarán los datos del expediente actual (solicitantes, ubicación, inscripción, origen de la posesión, observaciones y los párrafos que hayas editado a mano) para empezar uno nuevo.\n\n'
+    + 'Se conservan las firmas (SEREMI, abogado, postulante), la bitácora, el padrón y el oficio masivo.\n\nTe conviene guardar un respaldo antes.', {titulo: '¿Empezar un expediente nuevo?', si: 'Sí, empezar uno nuevo'}))) return;
   _restaurando = true;   // evita guardar y regenerar a medio vaciar
   try{
     state.solicitantes = [solicitanteVacio()];
@@ -21766,8 +21895,8 @@ const RP = (()=>{
       if(h){ const f = filas()[+h.dataset.rpHoy]; if(f){ f.envio = 'enviada ' + ddmm(hoyISO()); render(); guardar(); } }
     });
   }
-  function vaciar(){
-    if(!filas().length || !confirm('¿Borrar todas las filas del reporte?')) return;
+  async function vaciar(){
+    if(!filas().length || !(await rgConfirmar('Se borran todas las filas del reporte.', {titulo: '¿Vaciar el reporte?', si: 'Borrar todas', peligro: true}))) return;
     state.reporte = []; render(); guardar();
   }
 
@@ -22029,7 +22158,7 @@ function datosReposicionParaMinuta(){
 
 /* Botón manual: pasa ahora mismo los datos de Reposición a la Minuta, aunque la
    reposición no esté marcada como rechazada con jerárquico en subsidio. */
-function pasarReposicionAMinuta(){
+async function pasarReposicionAMinuta(){
   try{
     const d = datosReposicionParaMinuta();
     Object.entries(d.compartidos).forEach(([id, valor]) => { const c = q(id); if(c) c.value = valor; });
@@ -22038,8 +22167,8 @@ function pasarReposicionAMinuta(){
     const aMano = ['arg','desc'].some(k => String(primera[k] || '').trim() && primera[k] !== primera['_auto_' + k]
       && primera[k] !== (k === 'arg' ? d.arg : d.desc));
     let tabla = true;
-    if(aMano) tabla = confirm('La primera fila de la tabla de la minuta tiene cambios hechos a mano.\n\n'
-      + 'Aceptar: reemplazarla con los datos de Reposición.\nCancelar: dejar la tabla como está (los demás datos se pasan igual).');
+    if(aMano) tabla = await rgConfirmar('La primera fila de la tabla de la minuta tiene cambios hechos a mano. Los demás datos se pasan igual.',
+      {titulo: '¿Reemplazar la primera fila de la tabla?', si: 'Reemplazar con Reposición', no: 'Dejar la tabla como está'});
     if(tabla){
       primera.arg = d.arg; primera.desc = d.desc;
       primera._auto_arg = d.arg; primera._auto_desc = d.desc;
@@ -23563,9 +23692,9 @@ function ldDescargarTodo(){
   const listos = LD.docs.filter(x => x.estado === 'listo');
   ldBajar(ldTextoTodo(), listos.length === 1 ? listos[0].nombre.replace(/\.[^.]+$/, '') + '.txt' : 'documentos_leidos.txt');
 }
-function ldLimpiar(){
+async function ldLimpiar(){
   if(LD.ocupado) return;
-  if(LD.docs.length && !confirm('¿Quitar todos los documentos y su texto?')) return;
+  if(LD.docs.length && !(await rgConfirmar('Se quitan del lector todos los documentos y el texto leído.', {titulo: '¿Quitar todos los documentos?', si: 'Quitar todos', peligro: true}))) return;
   LD.docs = []; ldDecir(''); ldRender();
 }
 function ldImagenesDe(dt){
@@ -25002,8 +25131,8 @@ function padronRecalcular(){
   q('padronStatus').textContent = msg + (resumen ? ' Bitácora: ' + resumen : '');
 }
 
-function padronVaciar(){
-  if(state.padron.length && !confirm('¿Quitar los ' + state.padron.length + ' expedientes del padrón?')) return;
+async function padronVaciar(){
+  if(state.padron.length && !(await rgConfirmar('El padrón queda vacío; la bitácora no se toca.', {titulo: '¿Quitar los ' + state.padron.length + ' expedientes del padrón?', si: 'Vaciar padrón', peligro: true}))) return;
   state.padron = [];
   state.padronTabla = null;
   state.padronArchivo = '';
@@ -25452,7 +25581,7 @@ async function descargarAdjuntoAsignado(id,nombre){
     const a=document.createElement('a');
     a.href=URL.createObjectURL(item.archivo);a.download=nombre;a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-  }catch(e){alert('El adjunto no está disponible en este navegador.');}
+  }catch(e){rgAlerta('El adjunto no está disponible en este navegador.', {titulo: 'No pude abrir el adjunto', aviso: true});}
 }
 function mostrarResumenReloj(r){
   q('relojHora').textContent=r.hora;
@@ -25500,7 +25629,7 @@ async function exportarAsignacionesExcel(filas,nombre){
     enlace.download = nombre;
     enlace.click();
     setTimeout(()=>URL.revokeObjectURL(enlace.href),4000);
-  }catch(err){alert('No se pudo exportar la planilla: '+err.message);}
+  }catch(err){rgAlerta('No se pudo exportar la planilla: '+err.message, {titulo: 'No pude exportar', aviso: true});}
 }
 
 function cerrarProductosTarea(){
@@ -25625,7 +25754,7 @@ async function alternarCerradaDocumento(){
   const exp = String(val('expN') || '').trim();
   if(!exp){ q('statusLine').textContent = 'Ingresa el número de expediente para marcarlo como cerrado (enviado a firma).'; return; }
   const marcar = !cerradaDe(exp);
-  if(!marcar && !confirm('¿Quitar «enviada a firma» del Exp. ' + exp + '? Se desmarca en la Bitácora y en Asignaciones.')) return;
+  if(!marcar && !(await rgConfirmar('Se desmarca en la Bitácora y en Asignaciones.', {titulo: '¿Quitar «enviada a firma» del Exp. ' + exp + '?', si: 'Quitar la marca', no: 'Dejarla'}))) return;
   let fila = null;
   try{ fila = bgFilasAsignaciones(await bgFrameAsignaciones()).find(f => f.exp === exp) || null; }catch(e){}
   await marcarEnviadaFirma(exp, marcar, fila || asignacionGuardadaDe(exp));
@@ -26865,16 +26994,16 @@ async function respaldoAplicarArchivo(archivo, confirmar){
   const texto = await archivo.text();
   let datos;
   try{ datos = JSON.parse(texto); }
-  catch(err){ alert('Ese archivo no es un respaldo válido: no se pudo leer su contenido.'); return false; }
-  if(!datos || !datos.campos){ alert('Ese archivo no parece un respaldo del generador.'); return false; }
+  catch(err){ rgAlerta('No se pudo leer su contenido.', {titulo: 'Ese archivo no es un respaldo válido', aviso: true}); return false; }
+  if(!datos || !datos.campos){ rgAlerta('Elige el archivo .json que se creó con «💾 Guardar».', {titulo: 'Ese archivo no parece un respaldo del generador', aviso: true}); return false; }
 
   if(confirmar){
     const cuando = datos.guardadoEn ? new Date(datos.guardadoEn).toLocaleString() : 'sin fecha';
     const cuantos = (datos.estado && datos.estado.padron) ? datos.estado.padron.length : 0;
     const tareas = (datos.estado && datos.estado.bitacora) ? datos.estado.bitacora.length : 0;
-    if(!confirm('Se va a cargar el respaldo del ' + cuando + '.\n\n'
+    if(!(await rgConfirmar('Se va a cargar el respaldo del ' + cuando + '.\n\n'
       + 'Contiene ' + cuantos + ' expediente(s) en el padrón y ' + tareas + ' tarea(s) de bitácora.\n\n'
-      + 'Reemplazará lo que tengas ahora en este navegador. ¿Continuar?')) return false;
+      + 'Reemplazará lo que tengas ahora en este navegador.', {titulo: '¿Cargar este respaldo?', si: 'Sí, cargarlo'}))) return false;
   }
   respaldoInstalarYRecargar(datos);
   return true;
@@ -26914,8 +27043,8 @@ async function respaldoRevisarAlAbrir(){
     const delArchivo = datos.guardadoEn || '';
     const deAqui = (local && local.guardadoEn) || '';
     if(delArchivo && delArchivo > deAqui){
-      if(confirm('El archivo ' + h.name + ' tiene cambios más recientes ('
-        + new Date(delArchivo).toLocaleString() + ') que los de este navegador.\n\n¿Cargarlos?')){
+      if(await rgConfirmar('El archivo ' + h.name + ' tiene cambios más recientes ('
+        + new Date(delArchivo).toLocaleString() + ') que los de este navegador.', {titulo: '¿Cargar los cambios del archivo?', si: 'Sí, cargarlos', no: 'Seguir con lo de aquí'})){
         respaldoInstalarYRecargar(datos);
       }
     }
@@ -27213,12 +27342,12 @@ function aplicarCamposGuardadosEn(selectorZona){
 let _borrando = false;
 
 async function borrarGuardado(){
-  if(!confirm('Se borrará TODO: solicitantes, datos del expediente, observaciones, motivos, '
+  if(!(await rgConfirmar('Se borrará TODO: solicitantes, datos del expediente, observaciones, motivos, '
     + 'los párrafos que hayas editado a mano, las filas del oficio masivo, el padrón de '
     + 'expedientes y la bitácora.\n\n'
     + 'También se dejará de usar el archivo de respaldo, aunque el archivo en sí NO se borra: '
     + 'puedes volver a cargarlo con «Abrir».\n\n'
-    + 'La herramienta quedará como recién abierta.\n\n¿Continuar?')) return;
+    + 'La herramienta quedará como recién abierta.', {titulo: '¿Borrar todo lo guardado?', si: 'Sí, borrar todo', no: 'No, conservar', peligro: true}))) return;
 
   _borrando = true;
   clearTimeout(_guardarTimer);
