@@ -4567,7 +4567,28 @@ window.addEventListener('load', () => {
   .stat-card.card-modificar:hover{box-shadow:0 0 0 2px #fbd3b6;}
   .stat-card.card-modificar.activa{box-shadow:0 0 0 2px #e8590c;}
   .stat-card.card-modificar .stat-sub b{color:#c2410c;}
-  table.solo-modificar tbody tr:not(.fila-modificar){display:none !important;}
+  /* «Ver»: mostrar aparte las pendientes, las sin cerrar, las por modificar o las listas. */
+  table[data-ver=&quot;pend&quot;] tbody tr.fila-lista, table[data-ver=&quot;pend&quot;] tbody tr.fila-modificar,
+  table[data-ver=&quot;pend&quot;] tbody tr.fila-positiva, table[data-ver=&quot;pend&quot;] tbody tr.fila-negativa,
+  table[data-ver=&quot;eval&quot;] tbody tr.fila-lista, table[data-ver=&quot;eval&quot;] tbody tr.fila-modificar,
+  table[data-ver=&quot;eval&quot;] tbody tr:not(.fila-positiva):not(.fila-negativa),
+  table[data-ver=&quot;mod&quot;] tbody tr:not(.fila-modificar), table[data-ver=&quot;mod&quot;] tbody tr.fila-lista,
+  table[data-ver=&quot;listos&quot;] tbody tr:not(.fila-lista){display:none !important;}
+  .ver-filtro{display:inline-flex;align-items:center;gap:0;border:1px solid #c9d1db;border-radius:8px;overflow:hidden;background:#fff;}
+  .ver-filtro .ver-lbl{padding:0 10px;font-size:11.5px;font-weight:700;color:#5b6775;}
+  .ver-filtro button{border:none;border-left:1px solid #e1e6ec;background:#fff;color:#2c3e50;padding:6px 11px;font-size:12px;cursor:pointer;white-space:nowrap;}
+  .ver-filtro button:hover{background:#f1f5f9;}
+  .ver-filtro button .n{display:inline-block;min-width:18px;margin-left:5px;padding:0 5px;border-radius:9px;background:#eef1f5;font-size:11px;font-weight:700;}
+  .ver-filtro button.on{background:#2c3e50;color:#fff;font-weight:700;}
+  .ver-filtro button.on .n{background:rgba(255,255,255,.22);color:#fff;}
+  .ver-filtro button[data-ver=&quot;pend&quot;] .n{background:#ffe1e4;color:#b02a37;}
+  .ver-filtro button[data-ver=&quot;mod&quot;] .n{background:#ffe2cc;color:#c2410c;}
+  .ver-filtro button[data-ver=&quot;eval&quot;] .n{background:#fff3c4;color:#8a6d1f;}
+  .ver-filtro button[data-ver=&quot;listos&quot;] .n{background:#dcf3e3;color:#1e7b3d;}
+  .ver-aviso{margin:0 0 8px;padding:7px 12px;border-radius:6px;background:#eef3fb;border:1px solid #c9d8ee;font-size:12.5px;color:#1f3a5f;}
+  .ver-aviso button{margin-left:8px;border:1px solid #9fb6d6;background:#fff;border-radius:5px;padding:2px 9px;font-size:11.5px;cursor:pointer;}
+  .stats-panel .stat-card{cursor:pointer;}
+  .stats-panel .stat-card.activa{box-shadow:0 0 0 2px #2c3e50;}
   @media (max-width:1100px){ #statsTramitacion{grid-template-columns:repeat(2,minmax(0,1fr));} }
   tr.fila-modificar td.col-modificar{background:#fff1d6 !important;}
   tr.fila-modificar td:nth-child(3){color:#b45309;font-weight:700;}
@@ -4614,7 +4635,7 @@ window.addEventListener('load', () => {
                 &lt;div class=&quot;stat-value&quot; id=&quot;t-sin-cerrar-val&quot;&gt;0 (0%)&lt;/div&gt;
                 &lt;div class=&quot;stat-sub&quot;&gt;Evaluados (+/-) sin check&lt;/div&gt;
             &lt;/div&gt;
-            &lt;div class=&quot;stat-card card-modificar&quot; id=&quot;t-modificar-card&quot; onclick=&quot;verSoloModificar()&quot; title=&quot;Ver solo los expedientes con modificaciones pendientes (clic otra vez para ver todos)&quot;&gt;
+            &lt;div class=&quot;stat-card card-modificar&quot; id=&quot;t-modificar-card&quot; onclick=&quot;verSoloModificar()&quot; title=&quot;Ver aparte los expedientes con modificaciones pendientes (clic otra vez para ver todos)&quot;&gt;
                 &lt;div class=&quot;stat-title&quot;&gt;No se pueden cerrar · modificaciones pendientes&lt;/div&gt;
                 &lt;div class=&quot;stat-value&quot; id=&quot;t-modificar-val&quot;&gt;0 (0%)&lt;/div&gt;
                 &lt;div class=&quot;stat-sub&quot; id=&quot;t-modificar-sub&quot;&gt;Marcados «¿Modificar?» sin cerrar&lt;/div&gt;
@@ -10225,12 +10246,66 @@ window.addEventListener('load', () => {
         });
     }
     /* Clic en la tarjeta: muestra solo las B con modificaciones pendientes (otro clic, todas). */
-    function verSoloModificar(){
-        const t = document.getElementById(&quot;tablaTramitaciones&quot;), c = document.getElementById(&quot;t-modificar-card&quot;);
-        const on = !t.classList.contains(&quot;solo-modificar&quot;);
-        t.classList.toggle(&quot;solo-modificar&quot;, on);
-        if(c) c.classList.toggle(&quot;activa&quot;, on);
-        if(on) t.scrollIntoView({behavior: &quot;smooth&quot;, block: &quot;start&quot;});
+    function verSoloModificar(){ verEstado(&quot;tablaTramitaciones&quot;, &quot;mod&quot;, true); }
+
+    /* ---- «Ver»: pendientes, sin cerrar, por modificar o listas, aparte ---- */
+    const VER_OPC = [
+        {k: &quot;&quot;, t: &quot;Todas&quot;},
+        {k: &quot;pend&quot;, t: &quot;Pendientes&quot;, card: &quot;card-pendientes&quot;, aviso: &quot;pendientes de evaluación&quot;},
+        {k: &quot;eval&quot;, t: &quot;Sin cerrar&quot;, card: &quot;card-evaluados&quot;, aviso: &quot;evaluadas (+/−) sin cerrar&quot;},
+        {k: &quot;mod&quot;, t: &quot;Modificar&quot;, card: &quot;card-modificar&quot;, aviso: &quot;con modificaciones pendientes&quot;, soloB: true},
+        {k: &quot;listos&quot;, t: &quot;Listas&quot;, card: &quot;card-listos&quot;, aviso: &quot;cerradas / listas&quot;}
+    ];
+    function categoriaFila(f){
+        if(f.querySelector(&quot;.autocheck&quot;) &amp;&amp; f.querySelector(&quot;.autocheck&quot;).checked) return &quot;listos&quot;;
+        const m = f.querySelector(&quot;.modificarcheck&quot;); if(m &amp;&amp; m.checked) return &quot;mod&quot;;
+        const ev = f.querySelector(&quot;.autoselect&quot;) ? f.querySelector(&quot;.autoselect&quot;).value : &quot;&quot;;
+        return ev === &quot;Positiva&quot; || ev === &quot;Negativa&quot; ? &quot;eval&quot; : &quot;pend&quot;;
+    }
+    function ponerFiltrosVer(){
+        document.querySelectorAll(&quot;table[data-table-id]&quot;).forEach(t =&gt; {
+            const cont = t.closest(&quot;.tab-content&quot;); if(!cont || cont.querySelector(&quot;.ver-filtro&quot;)) return;
+            const esB = t.id === &quot;tablaTramitaciones&quot;;
+            const barra = document.createElement(&quot;div&quot;); barra.className = &quot;ver-filtro&quot;; barra.dataset.tabla = t.id;
+            barra.innerHTML = &#x27;&lt;span class=&quot;ver-lbl&quot;&gt;Ver:&lt;/span&gt;&#x27; + VER_OPC.filter(o =&gt; esB || !o.soloB)
+                .map(o =&gt; &#x27;&lt;button type=&quot;button&quot; data-ver=&quot;&#x27; + o.k + &#x27;&quot;&#x27; + (o.k ? &#x27;&#x27; : &#x27; class=&quot;on&quot;&#x27;) + &#x27; title=&quot;&#x27; + (o.k ? &#x27;Ver aparte solo las &#x27; + o.aviso : &#x27;Ver todas&#x27;) + &#x27;&quot;&gt;&#x27; + o.t + &#x27;&lt;span class=&quot;n&quot;&gt;0&lt;/span&gt;&lt;/button&gt;&#x27;).join(&#x27;&#x27;);
+            barra.addEventListener(&quot;click&quot;, e =&gt; { const b = e.target.closest(&quot;button[data-ver]&quot;); if(b) verEstado(t.id, b.dataset.ver); });
+            const ab = cont.querySelector(&quot;.action-bar&quot;); const exp = ab &amp;&amp; ab.querySelector(&quot;.btn-export&quot;);
+            if(exp) exp.after(barra); else if(ab) ab.prepend(barra);
+            const aviso = document.createElement(&quot;div&quot;); aviso.className = &quot;ver-aviso&quot;; aviso.hidden = true; aviso.dataset.tabla = t.id;
+            const tr = t.closest(&quot;.table-responsive&quot;) || t; tr.before(aviso);
+            /* Las tarjetas de arriba también filtran. */
+            const panel = cont.querySelector(&quot;.stats-panel&quot;);
+            if(panel) VER_OPC.forEach(o =&gt; { const c = o.card &amp;&amp; panel.querySelector(&quot;.&quot; + o.card); if(c &amp;&amp; !c.dataset.ver){ c.dataset.ver = o.k; if(o.k !== &quot;mod&quot;) c.addEventListener(&quot;click&quot;, () =&gt; verEstado(t.id, o.k, true)); if(!c.title) c.title = &quot;Ver aparte solo las &quot; + o.aviso + &quot; (clic otra vez para ver todas)&quot;; } });
+        });
+    }
+    function verEstado(tablaId, k, alternar, sinScroll){
+        const t = document.getElementById(tablaId); if(!t) return;
+        if(alternar &amp;&amp; (t.dataset.ver || &quot;&quot;) === k) k = &quot;&quot;;
+        if(k) t.dataset.ver = k; else delete t.dataset.ver;
+        const cont = t.closest(&quot;.tab-content&quot;);
+        if(cont){
+            cont.querySelectorAll(&quot;.ver-filtro button&quot;).forEach(b =&gt; b.classList.toggle(&quot;on&quot;, b.dataset.ver === k));
+            cont.querySelectorAll(&quot;.stats-panel .stat-card&quot;).forEach(c =&gt; c.classList.toggle(&quot;activa&quot;, !!k &amp;&amp; c.dataset.ver === k));
+        }
+        try { localStorage.setItem(&quot;asig_ver_&quot; + tablaId, k); } catch(e) {}
+        actualizarFiltrosVer();
+        if(k &amp;&amp; !sinScroll) (t.closest(&quot;.table-responsive&quot;) || t).scrollIntoView({behavior: &quot;smooth&quot;, block: &quot;start&quot;});
+    }
+    function actualizarFiltrosVer(){
+        document.querySelectorAll(&quot;.ver-filtro&quot;).forEach(barra =&gt; {
+            const t = document.getElementById(barra.dataset.tabla); if(!t) return;
+            const filas = Array.from(t.querySelectorAll(&quot;tbody tr&quot;)).filter(f =&gt; { try { return esMia(f) &amp;&amp; (t.id !== &quot;tablaTramitaciones&quot; || enPlazoFiltrado(f)); } catch(e) { return true; } });
+            const n = {&quot;&quot;: filas.length, pend: 0, eval: 0, mod: 0, listos: 0};
+            filas.forEach(f =&gt; n[categoriaFila(f)]++);
+            barra.querySelectorAll(&quot;button[data-ver]&quot;).forEach(b =&gt; { b.querySelector(&quot;.n&quot;).textContent = n[b.dataset.ver]; });
+            const k = t.dataset.ver || &quot;&quot;, aviso = document.querySelector(&#x27;.ver-aviso[data-tabla=&quot;&#x27; + t.id + &#x27;&quot;]&#x27;);
+            if(aviso){
+                const o = VER_OPC.find(x =&gt; x.k === k);
+                aviso.hidden = !k;
+                if(k){ aviso.innerHTML = &#x27;Mostrando aparte &lt;b&gt;&#x27; + n[k] + &#x27;&lt;/b&gt; expediente&#x27; + (n[k] === 1 ? &#x27;&#x27; : &#x27;s&#x27;) + &#x27; &#x27; + o.aviso + &#x27;.&#x27;; const b = document.createElement(&quot;button&quot;); b.type = &quot;button&quot;; b.textContent = &quot;Ver todas&quot;; b.onclick = () =&gt; verEstado(t.id, &quot;&quot;); aviso.append(b); }
+            }
+        });
     }
     function pintarModificar(fila){
         const chk = fila.querySelector(&quot;.modificarcheck&quot;);
@@ -10378,6 +10453,7 @@ window.addEventListener('load', () => {
         document.getElementById(&quot;t-listos-val&quot;).innerText = `${listosB} / ${totalB} (${pctListosB}%)`;
         document.getElementById(&quot;t-sin-cerrar-val&quot;).innerText = `${sinCerrarB} (${pctSinCerrarB}%)`;
         document.getElementById(&quot;t-pendientes-val&quot;).innerText = `${pendientesB} (${pctPendientesB}%)`;
+        try { ponerFiltrosVer(); actualizarFiltrosVer(); } catch(e) {}
         const pctModB = totalB &gt; 0 ? ((modificarB / totalB) * 100).toFixed(1) : 0;
         const modVal = document.getElementById(&quot;t-modificar-val&quot;);
         if (modVal) {
@@ -10739,6 +10815,7 @@ function prepararImportacion(tabla){
         });
 
         ajustarObs();
+        try { ponerFiltrosVer(); document.querySelectorAll(&quot;table[data-table-id]&quot;).forEach(t =&gt; { const k = localStorage.getItem(&quot;asig_ver_&quot; + t.id); if(k) verEstado(t.id, k, false, true); }); } catch(e) {}
         try { parent.localStorage.setItem(&quot;dl2695_plazo_1412&quot;, &quot;1&quot;); } catch(e) {}
         if (huboMigracion1412) guardarDatos();
         calcularEstadisticas();
