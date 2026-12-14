@@ -1854,6 +1854,7 @@ window.addEventListener('load', () => {
           <div data-lateral="tipo" class="field rep-solo-fundamentos-auto">
             <label>Tipo de bien</label>
             <select id="tipoBien">
+              <option value="">— Selecciona —</option>
               <option value="Rural">Rural</option>
               <option value="Urbano">Urbano</option>
             </select>
@@ -1861,6 +1862,7 @@ window.addEventListener('load', () => {
           <div data-lateral="calidad" class="field rep-solo-fundamentos-auto">
             <label>Calidad del inmueble</label>
             <select id="calidadBien">
+              <option value="">— Selecciona —</option>
               <option value="Personal">Personal</option>
               <option value="particular">Particular</option>
             </select>
@@ -1904,6 +1906,7 @@ window.addEventListener('load', () => {
         <div data-lateral="ampara" class="field">
           <label>El título ampara en forma</label>
           <select id="ampara">
+            <option value="">— Selecciona —</option>
             <option value="parcial">Parcial</option>
             <option value="total">Total</option>
           </select>
@@ -2106,6 +2109,7 @@ window.addEventListener('load', () => {
         <p class="hint" style="margin:0 0 8px;"><span class="h-inf">Se usa en la letra <b>a)</b> del punto 4 del Informe Jurídico (con el detalle del instrumento) y en el punto 4 de la Verificación de la posesión (solo el título). Es el mismo dato en ambos documentos.</span><span class="h-ver">Aquí solo se elige el origen (sale como título en el punto 4). Los detalles del instrumento se completan en el Informe Jurídico 1.</span></p>
           <div class="field">
             <select id="modoAdq" onchange="renderModoSub(); generar();">
+              <option value="">— Selecciona la forma de adquisición —</option>
               <option value="comite">Compraventa de derechos a comité / loteo</option>
               <option value="compraventa">Escritura pública de compraventa</option>
               <option value="compraventaCuota">Compraventa de cuota de dominio / derechos y acciones</option>
@@ -2130,7 +2134,7 @@ window.addEventListener('load', () => {
           <legend>Posesión</legend>
           <div class="field">
             <label>Años de posesión material continua y exclusiva</label>
-            <input type="text" id="aniosPosesion" value="10">
+            <input type="text" id="aniosPosesion" value="" inputmode="numeric" placeholder="Ej.: 10">
           </div>
         </fieldset>
       </div>
@@ -13536,6 +13540,8 @@ function renderModoSub(){
       <div class="field"><label>Medios de acreditación</label><input type="text" id="modoActosSimple" placeholder=""></div>
     </div>
     <div class="field"><label>Actos posesorios concretos</label><input type="text" id="modoActosSimpleDetalle" placeholder=""></div>`;
+  } else if(!modo){
+    html = `<p class="hint">Elige arriba cómo adquirió la posesión (título aparente) para que se completen los datos del instrumento.</p>`;
   } else {
     html = `<p class="hint">Redacta el modo de adquisición directamente en el campo "Observaciones adicionales" o edita el texto generado en la vista previa.</p>`;
   }
@@ -14025,8 +14031,8 @@ function encabezadoComun(){
        agrega entre paréntesis el equivalente en mt2, para que el documento no
        quede ambiguo. */
     superficieTexto: superficieRedactada(),
-    tipoBien: val('tipoBien') || 'Rural',
-    calidadBien: val('calidadBien') || 'Personal',
+    tipoBien: val('tipoBien') || '________',
+    calidadBien: val('calidadBien') || '________',
     rolAvaluo: val('rolAvaluo') || '______',
     avaluoTotal: val('avaluoTotal'),
     avaluoProporcional: val('avaluoProporcional'),
@@ -14034,7 +14040,7 @@ function encabezadoComun(){
     numInsc: val('numInsc') || '____',
     anioInsc: val('anioInsc') || '____',
     cbr: val('cbr') || '____________',
-    ampara: val('ampara') || 'parcial',
+    ampara: val('ampara') || '________',
     postulante: val('postulante') || 'Kevin Tobar Unda',
     abogado: val('abogado') || 'Mario Brevis Morales',
     seremi: seremiFirmante(),
@@ -14321,7 +14327,7 @@ function evaluarOficios(){
   const f = [];
   f.push(!m2 ? {e: 'duda', t: 'Superficie: falta'}
     : {e: m2 < 5000 ? 'ok' : 'mal', t: 'Superficie ' + numeroALocal(m2, 2) + ' m² · ' + (m2 < 5000 ? 'menor a 5.000 m²' : '5.000 m² o más')});
-  f.push(tipo === 'Urbano' ? {e: 'mal', t: 'Urbano'} : {e: 'ok', t: 'Rural'});
+  f.push(tipo === 'Urbano' ? {e: 'mal', t: 'Urbano'} : tipo ? {e: 'ok', t: 'Rural'} : {e: 'duda', t: 'Tipo de bien: falta'});
   f.push(!modo ? {e: 'duda', t: 'Forma de adquisición: falta'}
     : {e: herencia ? 'mal' : similar ? 'ok' : 'duda', t: (modoTxt || modo) + (herencia && !/herencia/i.test(modoTxt) ? ' · herencia' : '')});
   let ver, motivo;
@@ -14330,6 +14336,7 @@ function evaluarOficios(){
   else if(herencia){ ver = 'no'; motivo = 'No se oficia a la DOM: la posesión viene de herencia (Memorándum N°1-2024).'; }
   else if(!m2){ ver = 'revisar'; motivo = 'Falta la superficie para saber si corresponde oficiar a la DOM.'; }
   else if(!modo){ ver = 'revisar'; motivo = 'Falta la forma de adquisición para saber si corresponde oficiar a la DOM.'; }
+  else if(!tipo){ ver = 'revisar'; motivo = 'Falta indicar si el inmueble es rural o urbano para saber si corresponde oficiar a la DOM.'; }
   else if(similar){ ver = 'si'; motivo = 'Corresponde oficiar a la DOM' + (val('comuna') ? ' de ' + val('comuna') : '') + ': menor a 5.000 m², rural y ' + MODOS_OFICIO_DOM[modo] + '.'; }
   else { ver = 'revisar'; motivo = 'Revisa si «' + (modoTxt || modo) + '» es similar a una cesión o compra de derechos: si lo es, se oficia a la DOM.'; }
   const extra = [];
@@ -23662,7 +23669,7 @@ function filasOcrGeneralBase(d){
   if(d.avaluoProporcional) f.push({k: 'avaluoProporcional', t: 'Avalúo fiscal proporcional', v: '$' + d.avaluoProporcional, actual: val('avaluoProporcional')});
   if(d.hechosTexto || (d.hechos && d.hechos.length)) f.push({k: 'hechos', t: 'Actos posesorios (hechos de la verificación)', v: d.hechosTexto ? cap(d.hechosTexto) : cap(unir(d.hechos)), actual: val('vpmHechos')});
   if(d.supRol) f.push({k: 'supRol', t: 'Superficie total del rol', v: d.supRol.valor, unidad: d.supRol.unidad, actual: val('calcSupTotales') ? val('calcSupTotales') + ' ' + (unidadCalc() === 'ha' ? 'ha' : 'm²') : ''});
-  if(d.anios) f.push({k: 'anios', t: 'Años de posesión', v: d.anios, actual: val('aniosPosesion') !== '10' ? val('aniosPosesion') : ''});
+  if(d.anios) f.push({k: 'anios', t: 'Años de posesión', v: d.anios, actual: val('aniosPosesion')});
   if(d.suma) f.push({k: 'suma', t: 'Agrega la posesión de sus antecesores', v: d.suma === 'si' ? 'Sí' : 'No (por sí)', actual: ''});
   if(d.titulo) f.push({k: 'titulo', t: 'Título (forma de adquisición)', v: d.titulo.modo ? TITULO_APARENTE_BC[d.titulo.modo] : d.titulo.texto, modo: d.titulo.modo, actual: ''});
   if(d.solicitante) f.push({k: 'solicitante', t: 'Solicitante' + (d.genero ? ' · ' + TRATO_TXT[d.genero] + ' (según ' + ({tratamiento: '«don/doña» del documento', 'redacción': 'la redacción del documento', nombre: 'el nombre', 'razón social': 'la razón social'}[d.generoPor] || 'el documento') + ')' : d.generoDuda ? ' · ⚠ revisa don/doña' : ''), v: d.solicitante, actual: (sols()[0] || {}).nombre || ''});
