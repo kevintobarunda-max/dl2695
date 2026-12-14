@@ -27603,6 +27603,7 @@ try{
   .rg-msg.yo{justify-content:flex-end;}
   .rg-msg.yo .rg-burbuja{background:#123a6b;color:#fff;border-color:#123a6b;border-radius:14px 4px 14px 14px;max-width:85%;}
   body[data-tema="rosa"] .rg-msg.yo .rg-burbuja{background:#b04a74;border-color:#b04a74;}
+  .rg-ctx{font-size:11.5px;color:#6a7a92;font-style:italic;margin:0 0 6px !important;}
   .rg-burbuja h4{margin:0 0 8px;font-size:13px;color:#123a6b;}
   .rg-burbuja p{margin:0 0 10px;}
   .rg-burbuja p:last-child{margin-bottom:0;}
@@ -28046,7 +28047,7 @@ const FAQ = [
  f:'Funcionamiento del generador', t:['reloj']},
 {id:'uFirma', cat:'Uso', q:'¿Cómo cambio la firma y las siglas de distribución?',
  k:'firma siglas distribucion perfil abogado postulante fbp mbm',
- a:`<p>Con el botón de <b>perfil</b> (👤 en la barra superior) eliges si eres postulante o abogado/a. De eso dependen la firma y las siglas de distribución, por ejemplo FBP/MBM/sigla del abogado que redacta.</p>`,
+ a:`<p>Con el botón de <b>perfil</b> (👤 en la barra superior) eliges si eres postulante o abogado/a. De eso dependen quién prepara el documento y las siglas de distribución, por ejemplo FBP/MBM/sigla de quien redacta. El <b>abogado/a tutor/a de la Unidad</b> queda siempre en <b>Mario Brevis Morales</b>; para otro, cámbialo a mano en «Firmas».</p>`,
  f:'Funcionamiento del generador', t:[]},
 {id:'uChecklist', cat:'Uso', q:'¿Qué son los Checklist?',
  k:'checklist revision revisar control calidad etapa b resolucion c',
@@ -28253,7 +28254,185 @@ const FAQ = [
 {id:'uTodas', cat:'Uso', q:'¿Qué le puedo preguntar a Regularito?',
  k:'que puedo preguntar ayuda temas lista todas preguntas menu indice',
  a:`<p>Puedo responder sobre <b>requisitos</b>, <b>situaciones</b> especiales, <b>procedimiento</b> y plazos, <b>terceros</b> y oposición, <b>recursos</b>, <b>oficios</b> y el <b>uso del generador</b>.</p><p>Escribe con tus palabras (por ejemplo: «se murió el solicitante», «cuánto plazo para reponer», «no sé dónde vive el dueño») o toca <b>📚 Ver todas las preguntas</b> al inicio del chat.</p><p>Si no la tengo en mi lista, <b>reviso el texto completo de los 5 documentos</b> y te muestro los pasajes que responden, con su artículo o punto. También puedes pedir un artículo directo: «qué dice el art. 17 del D.L.», «punto 3.7 de la Circular».</p>`,
- f:'Regularito', t:[]}
+ f:'Regularito', t:[]},
+/* ---------- Ampliación: más respuestas desde las fuentes ---------- */
+{id:'motivosRechazo', cat:'Requisitos', q:'¿Por qué motivos se rechaza una solicitud?',
+ k:'motivos rechazo rechazan deniegan causales improcedente no procede razones negativa',
+ a:`<p>Los motivos más comunes, según el D.L. y la Circular:</p><ul><li><b>Exceso de avalúo fiscal</b> (sobre 800 UTM rural o 380 UTM urbano, a la fecha de la solicitud).</li><li><b>Posesión insuficiente</b>: menos de 5 años, no continua o no exclusiva, o con violencia o clandestinidad.</li><li><b>Juicio pendiente</b> sobre el dominio o la posesión, iniciado antes de la solicitud.</li><li>El solicitante es <b>arrendatario o mero tenedor</b>, o reconoció dominio ajeno por escrito.</li><li>Inmueble <b>excluido</b>: fiscal, municipal, de servicios públicos, tierras indígenas, Isla de Pascua, entre otros.</li><li>Falta de documentos obligatorios que no se subsanan en el plazo dado.</li></ul><p>El rechazo debe <b>motivarse</b> con hechos y derecho, e informar los recursos. ${APP}</p>`,
+ f:fu(F.DL+' arts. 1°, 2°, 8° y 9°', F.C3+' puntos 3.1 y 4'), t:['informe','resolucion','informeB','resolucionB']},
+{id:'poseedorRegular', cat:'Requisitos', q:'¿Qué diferencia hay entre poseedor material, poseedor regular y dueño?',
+ k:'diferencia poseedor material regular dueño dominio propietario calidad significa',
+ a:`<ul><li><b>Poseedor material:</b> quien ocupa el inmueble como dueño, sin título inscrito (o con uno imperfecto). Es quien puede postular.</li><li><b>Poseedor regular:</b> lo es desde que se <b>inscribe la resolución</b> del Ministerio, que vale como <b>justo título</b>, aunque existan otras inscripciones no canceladas.</li><li><b>Dueño:</b> lo es por <b>prescripción</b> cuando cumple el plazo de posesión inscrita no interrumpida desde la inscripción (dos años según el texto vigente que cita la CGR).</li></ul>`,
+ f:fu(F.DL+' arts. 1° y 15', F.CGR), t:['informe','resolucionC']},
+{id:'contribuciones', cat:'Requisitos', q:'¿Pagar las contribuciones prueba la posesión?',
+ k:'contribuciones impuesto territorial pago prueba plena recibos tesoreria',
+ a:`<p>Sí, puede ser <b>plena prueba</b> de la posesión material cuando el pago, por su <b>regularidad, continuidad y duración</b>, reúne los requisitos del art. 426 inc. 2° del Código de Procedimiento Civil (presunción grave y precisa).</p><p>Si no es regular, igual sirve como un antecedente más junto con otros hechos positivos (cercos, construcciones, plantaciones). Para <b>inscribir</b> en el Conservador no se exige estar al día en contribuciones.</p>`,
+ f:fu(F.DL+' arts. 4° y 14'), t:['informe','informeB','posesion']},
+{id:'declaracionQue', cat:'Requisitos', q:'¿Qué debe decir la declaración jurada?',
+ k:'declaracion jurada contenido que debe decir declarar origen poseedores anteriores juicio pendiente inscripciones',
+ a:`<p>Debe declarar, bajo juramento:</p><ol><li>Que cumple la posesión del art. 2° N°1: <b>5 años</b>, continua, exclusiva, sin violencia ni clandestinidad.</li><li>El <b>origen</b> de su posesión.</li><li>Los antecedentes de los <b>poseedores anteriores</b>, si los conoce.</li><li>Las <b>inscripciones</b> que conozca sobre el inmueble y otras personas que puedan tener derechos.</li><li>Que <b>no existe juicio pendiente</b> en su contra sobre el dominio o la posesión (se presta junto con la anterior).</li></ol>`,
+ f:fu(F.DL+' arts. 5° y 6°', F.DS+' art. 4°'), t:['informe']},
+{id:'patrocinio', cat:'Terceros', q:'¿El Ministerio puede defender al solicitante si alguien se opone?',
+ k:'patrocinio representacion defender abogado escasos recursos oposicion juicio tribunal defensa',
+ a:`<p>Sí, <b>por excepción</b>. El Servicio puede asumir el <b>patrocinio y representación</b> del peticionario de <b>escasos recursos</b> contra quien se dirige la oposición, ante el juez de letras que conoce de ella.</p>`,
+ f:F.DL+' art. 21', t:['oficios']},
+{id:'asesoria', cat:'Procedimiento', q:'¿El Ministerio asesora al propietario después de inscribir?',
+ k:'asesoria asesorar despues inscrito propietario ayuda juridica dominio orientacion',
+ a:`<p>Sí. Entre sus atribuciones está <b>asesorar jurídicamente</b> a los propietarios que obtuvieron la inscripción por este procedimiento, en materias relativas al dominio del inmueble.</p><p>También puede requerir documentos a conservadores, notarios y oficinas públicas <b>sin costo</b>, y pedir y firmar inscripciones, subinscripciones y anotaciones.</p>`,
+ f:F.DL+' art. 42', t:['resolucionC','notificacionC']},
+{id:'avisosCbr', cat:'Procedimiento', q:'¿Hay que publicar avisos para la primera inscripción en el Conservador (arts. 58 y 101)?',
+ k:'avisos articulo 58 101 reglamento conservador primera inscripcion publicar edictos',
+ a:`<p><b>No.</b> Los arts. 58 y 101 del Reglamento del Registro Conservatorio <b>no se aplican</b> a estos inmuebles, salvo que la inscripción la pida el Fisco. Las publicaciones que valen son las del <b>art. 11</b> del D.L. (dos avisos y carteles).</p>`,
+ f:F.DL+' art. 39', t:['resolucionC']},
+{id:'particular', cat:'Procedimiento', q:'¿Puede el solicitante contratar por su cuenta al topógrafo o al abogado?',
+ k:'contratar particular topografo abogado privado propio consultora registro nacional trabajos topograficos juridicos',
+ a:`<p>Sí. Los <b>trabajos topográficos y jurídicos</b> necesarios pueden contratarlos los propios interesados con personas naturales o jurídicas inscritas en el <b>Registro Nacional</b> que lleva el Ministerio. Aparte, el Servicio puede contratar personal propio o encargar apoyo a <b>ejecutores externos</b>, pero las potestades (admitir, aceptar, rechazar) siguen siendo del Ministerio.</p>`,
+ f:fu(F.DL+' art. 40', F.DS+' arts. 9° y 10'), t:[]},
+{id:'zonas', cat:'Procedimiento', q:'¿Qué son las zonas de aplicación preferente?',
+ k:'zonas areas regiones aplicacion preferente prioridad decreto planes trabajo',
+ a:`<p>Por decreto supremo pueden fijarse <b>zonas, áreas o regiones</b> donde la ley se aplica de forma preferente. Quienes en esos casos no pidan el beneficio pueden hacerlo después, cuando las disponibilidades y planes de trabajo del Servicio lo permitan.</p>`,
+ f:F.DL+' art. 33', t:[]},
+{id:'subsidioDosVeces', cat:'Requisitos', q:'¿Se puede recibir el subsidio dos veces?',
+ k:'subsidio segunda vez dos veces nuevamente otra vez recibio antes beneficio repetir',
+ a:`<p><b>No.</b> Quien ya recibió subsidio del Ministerio para financiar una regularización <b>no puede recibirlo por segunda vez</b>, aunque cumpla los requisitos.</p>`,
+ f:F.DS+' art. 25', t:['informe']},
+{id:'subsidioCuando', cat:'Requisitos', q:'¿Cuándo y cómo se pide el subsidio?',
+ k:'pedir subsidio cuando como postular tramo simulacion costo formulario postulacion financiamiento',
+ a:`<ul><li>Se pide <b>junto con la postulación</b> al saneamiento, indicando el <b>tramo</b> al que postula.</li><li>Puede postular a un tramo <b>inferior</b> al que le correspondería; se obliga a pagar la diferencia, pero queda en ese tramo.</li><li>Al postular, el Ministerio le entrega una <b>simulación del costo</b> y del monto del subsidio y de lo que debe pagar.</li><li>La resolución del subsidio se notifica según la Ley 19.880 (se le invita a notificarse personalmente).</li></ul>`,
+ f:F.DS+' arts. 30, 31 y 37', t:['informe']},
+{id:'subsidioRenuncia', cat:'Requisitos', q:'¿Se puede renunciar al subsidio asignado?',
+ k:'renunciar subsidio devolver renuncia voluntaria monto enterar',
+ a:`<p>Sí. El beneficiario puede <b>renunciar voluntariamente</b> a todo o parte del subsidio, enterando en la SEREMI u Oficina Provincial la suma equivalente a lo renunciado.</p>`,
+ f:F.DS+' art. 38', t:[]},
+{id:'propiedadExp', cat:'Procedimiento', q:'¿De quién son los planos e informes del expediente?',
+ k:'propiedad expediente planos informes documentos ministerio copia ejecutor externo quien es dueño',
+ a:`<p>Los documentos del expediente, como <b>planos e informes</b>, son <b>propiedad del Ministerio</b>. El expediente debe quedar <b>siempre en poder del Ministerio</b>; los ejecutores externos obtienen copias, a su costo, para trabajar.</p>`,
+ f:F.DS+' art. 11', t:[]},
+{id:'abstencion', cat:'Procedimiento', q:'¿Cuándo un funcionario debe abstenerse de intervenir en un expediente?',
+ k:'abstencion abstenerse inhabilidad conflicto interes pariente amistad enemistad funcionario implicancia',
+ a:`<p>Debe abstenerse y comunicarlo a su superior, entre otros casos, si:</p><ul><li>tiene <b>interés personal</b> en el asunto o un litigio pendiente con un interesado;</li><li>es <b>pariente</b> de un interesado (consanguinidad hasta el 4° grado o afinidad hasta el 2°);</li><li>tiene <b>amistad íntima o enemistad manifiesta</b> con un interesado;</li><li>intervino como perito o testigo, o le prestó servicios profesionales.</li></ul><p>Actuar con causal de abstención no invalida por sí solo el acto, pero acarrea responsabilidad.</p>`,
+ f:F.L+' art. 12', t:[]},
+{id:'vicioForma', cat:'Recursos', q:'¿Un error de forma anula la resolución?',
+ k:'vicio forma error formal anula nulidad invalida requisito esencial perjuicio no formalizacion',
+ a:`<p>No necesariamente. Por el principio de <b>no formalización</b>, un vicio de procedimiento o de forma sólo afecta la validez del acto cuando recae en un <b>requisito esencial</b> (por su naturaleza o por ley) y causa <b>perjuicio</b> al interesado.</p><p>La autoridad ordena <b>corregir los vicios</b> que advierta, fijando plazo. Un error de copia o de cálculo se corrige con <b>rectificación</b>.</p>`,
+ f:fu(F.L+' arts. 13, 56 y 62'), t:['resolucionRectificatoria']},
+{id:'inexcusabilidad', cat:'Procedimiento', q:'¿El Servicio está obligado a responder todas las solicitudes?',
+ k:'obligado responder resolver todas solicitudes inexcusabilidad resolucion expresa incompetente derivar',
+ a:`<p>Sí. Debe dictar <b>resolución expresa</b> y notificarla en todos los procedimientos. Si el asunto no es de su competencia, envía de inmediato los antecedentes al órgano competente e informa al interesado.</p><p>En casos de desistimiento, abandono, renuncia o desaparición del objeto, la resolución declara esa circunstancia.</p>`,
+ f:F.L+' art. 14', t:[]},
+{id:'mereTramite', cat:'Recursos', q:'¿Se pueden impugnar los actos de mero trámite?',
+ k:'mero tramite impugnar recurrir providencia actos tramite indefension imposibilidad continuar',
+ a:`<p>Sólo cuando <b>impiden continuar</b> el procedimiento o producen <b>indefensión</b>. Los demás se discuten al recurrir contra la resolución final.</p><p>Quien acoge un recurso puede dictar por sí mismo el <b>acto de reemplazo</b>.</p>`,
+ f:F.L+' art. 15', t:['resolucionRep','jerarquico']},
+{id:'publicidad', cat:'Procedimiento', q:'¿Los expedientes y resoluciones son públicos?',
+ k:'publico publicidad transparencia acceso informacion expediente reservado ver copia',
+ a:`<p>Por regla general <b>sí</b>: son públicos los actos y resoluciones, sus fundamentos y los documentos en que se contienen, salvo las excepciones de la Ley de Transparencia y otras leyes de quórum calificado.</p><p>Además, el <b>interesado</b> puede conocer en cualquier momento el estado de su trámite y pedir copia autorizada de los documentos.</p>`,
+ f:F.L+' arts. 16 y 17', t:[]},
+{id:'interesados', cat:'Terceros', q:'¿Quién se considera «interesado» en el procedimiento?',
+ k:'interesado interesados quien es parte tercero afectado apersonarse',
+ a:`<ol><li>Quien <b>promueve</b> el procedimiento (el solicitante).</li><li>Quien, sin haberlo iniciado, tiene <b>derechos que pueden verse afectados</b> (por ejemplo, el presunto dueño inscrito).</li><li>Quien tiene <b>intereses</b> que pueden afectarse y se <b>apersona</b> antes de la resolución definitiva.</li></ol>`,
+ f:F.L+' art. 21', t:['notificacionPresunto']},
+{id:'apoderado', cat:'Procedimiento', q:'¿Puede tramitar otra persona en nombre del solicitante?',
+ k:'apoderado poder representante mandato otra persona nombre tramitar hijo familiar firma',
+ a:`<p>Sí, mediante <b>apoderado</b>, que tiene todas las facultades para el trámite salvo que se diga lo contrario.</p><p>El poder puede constar en documento con <b>firma electrónica simple o avanzada</b>, <b>escritura pública</b> o documento privado <b>ante notario</b>. Si el acto exige solemnidad de escritura pública, se requiere firma electrónica avanzada o escritura pública.</p>`,
+ f:F.L+' art. 22', t:['informe']},
+{id:'solicitudContenido', cat:'Procedimiento', q:'¿Qué debe contener una solicitud o un escrito?',
+ k:'contenido solicitud escrito requisitos peticion nombre hechos razones firma organo',
+ a:`<ul><li>Nombre y apellidos del interesado y, en su caso, de su apoderado.</li><li>Hechos, razones y <b>peticiones</b> concretas.</li><li>Lugar y fecha.</li><li>Firma o acreditación de su voluntad por un medio habilitado.</li><li>Órgano al que se dirige.</li><li>Si autoriza notificaciones por medio electrónico, cuando corresponda.</li></ul><p>Si falta algo, se le pide <b>subsanar</b> en 5 días.</p>`,
+ f:F.L+' arts. 30 y 31', t:['informe']},
+{id:'medidasProv', cat:'Procedimiento', q:'¿Se pueden adoptar medidas provisionales durante el trámite?',
+ k:'medidas provisionales cautelares urgencia asegurar eficacia proteger',
+ a:`<p>Sí. Iniciado el procedimiento, el órgano puede adoptar, de oficio o a petición de parte, las <b>medidas provisionales</b> que estime oportunas para asegurar la eficacia de la decisión, si hay elementos de juicio suficientes.</p><p>No pueden causar perjuicio de difícil o imposible reparación ni violar derechos de los interesados, y se pueden alzar o modificar durante el trámite.</p>`,
+ f:F.L+' art. 32', t:[]},
+{id:'informesValor', cat:'Oficios', q:'¿Los informes de otros organismos son obligatorios? ¿Qué pasa si no responden?',
+ k:'informes obligatorios vinculantes no responden respuesta oficio otro organismo facultativo plazo diez dias continuar',
+ a:`<ul><li>Salvo norma expresa, los informes son <b>facultativos y no vinculantes</b>. Se piden los que exige la ley y los necesarios para resolver, fundando su conveniencia.</li><li>Deben evacuarse en <b>10 días</b>.</li><li>Si otro organismo no informa dentro de plazo, <b>se puede seguir</b> con el procedimiento.</li></ul><p>Para DOM, SERVIU y SEREMI MINVU, la Circular fija una espera de <b>30 días hábiles</b>.</p>`,
+ f:fu(F.L+' arts. 24, 37 y 38', F.C3+' punto 4.4'), t:['oficios','informe']},
+{id:'notifTacita', cat:'Procedimiento', q:'¿Qué es la notificación tácita?',
+ k:'notificacion tacita gestion conocimiento sin notificar viciada entiende notificado',
+ a:`<p>Aunque no se haya notificado, o la notificación tenga vicios, el acto se entiende <b>notificado</b> si el interesado hace <b>cualquier gestión</b> en el procedimiento que suponga conocerlo, sin reclamar antes de la falta o nulidad de la notificación.</p>`,
+ f:F.L+' art. 47', t:['notificacion','notificacionB','notificacionC']},
+{id:'notifElectronica', cat:'Procedimiento', q:'¿Se puede notificar por correo electrónico o domicilio digital?',
+ k:'correo electronico email mail domicilio digital notificar electronica tercer dia habil',
+ a:`<ul><li>La regla de la ley es notificar por <b>medios electrónicos</b>, en el <b>domicilio digital único</b>. Se entiende practicada al <b>tercer día hábil</b> desde el envío y tiene carácter personal.</li><li>Quien no tenga medios electrónicos puede pedir, con un formulario, que se le notifique de otra forma: por <b>carta certificada</b> (practicada al tercer día desde su recepción en Correos) o personalmente en la oficina.</li><li>En la solicitud, el interesado puede indicar el medio electrónico para notificarlo, cuando corresponda.</li></ul>`,
+ f:F.L+' arts. 30 y 46', t:['notificacion','notificacionB','notificacionC']},
+{id:'ejecutoriedad', cat:'Procedimiento', q:'¿Desde cuándo produce efectos una resolución?',
+ k:'efectos desde cuando produce vigencia ejecutoriedad notificacion publicacion rige',
+ a:`<p>Los actos administrativos causan <b>inmediata ejecutoriedad</b>, salvo norma en contrario o que requieran aprobación superior. Las resoluciones producen efectos desde su <b>notificación</b> (si son individuales) o <b>publicación</b> (si son generales).</p><p>No tienen <b>efecto retroactivo</b>, salvo que favorezcan a los interesados y no perjudiquen a terceros.</p>`,
+ f:F.L+' arts. 51 y 52', t:['resolucion','resolucionB','resolucionC']},
+{id:'docElectronicos', cat:'Procedimiento', q:'¿Se pueden presentar documentos escaneados o con firma electrónica?',
+ k:'documentos escaneados digitalizados firma electronica pdf copia digital papel expediente electronico',
+ a:`<p>Sí. Los documentos se rigen por la ley de documentos y <b>firma electrónica</b> (Ley 19.799). Los que no son electrónicos pueden presentarse como <b>copias digitalizadas</b> en el expediente electrónico, o en papel en la oficina, y el funcionario debe digitalizarlos e ingresarlos de inmediato.</p>`,
+ f:F.L+' art. 19 bis', t:[]},
+{id:'sentenciaOpo', cat:'Terceros', q:'¿Qué pasa cuando el tribunal resuelve la oposición?',
+ k:'sentencia oposicion resuelve rechaza acoge tribunal inscripcion oponente justo titulo resultado',
+ a:`<ul><li>Si <b>rechaza</b> total o parcialmente la oposición, ordena inscribir a favor del peticionario el inmueble o la porción en que acreditó los requisitos del art. 2°.</li><li>Si la <b>acoge</b>, ordena inscribir a nombre del oponente cuando proceda.</li><li>La sentencia que ordena inscribir es <b>justo título</b> y produce los mismos efectos que la resolución administrativa.</li></ul>`,
+ f:F.DL+' arts. 24 y 25', t:['oficios']},
+{id:'unaResolucionVarios', cat:'Situaciones', q:'¿Qué hago si son varios solicitantes para un mismo inmueble?',
+ k:'varios solicitantes dos personas pareja matrimonio conjunta copropiedad hermanos juntos peticionarios',
+ a:`<p>La resolución debe individualizar a <b>el o los peticionarios</b>. Cada uno debe cumplir los requisitos de posesión, y en casas o edificios poseídos en común se aplica la regla del art. 2°. ${APP} permite agregar varios solicitantes y ajusta solo el singular/plural y don/doña.</p>`,
+ f:fu(F.DL+' arts. 2° y 12'), t:['informe','resolucionC']},
+{id:'mujerJefa', cat:'Requisitos', q:'¿Qué criterios dan más puntaje para el subsidio?',
+ k:'criterios puntaje subsidio jefa hogar adulto mayor discapacidad menores ficha ponderacion',
+ a:`<p>El puntaje se arma con siete criterios ponderados. Entre ellos: el <b>puntaje de la Ficha CAS (70%)</b>, integrantes <b>menores de edad</b> (5%), postulante <b>adulto mayor o con discapacidad</b> (5%) y <b>mujer jefa de hogar</b> (5%). La fórmula de cada criterio la fija una resolución del Ministerio.</p>`,
+ f:F.DS+' arts. 34 y 35', t:[]},
+/* ---------- Uso del generador (nuevas) ---------- */
+{id:'uZoom', cat:'Uso', q:'¿Cómo agrando o achico la pantalla del generador?',
+ k:'zoom agrandar achicar tamaño letra pantalla grande chica notebook ver mas',
+ a:`<p>Usa el control <b>− 100% +</b> de la barra superior, junto al buscador. Va de 70% a 130% y se recuerda. Clic en el porcentaje vuelve a 100%. También: <b>Alt + «+»</b>, <b>Alt + «−»</b> y <b>Alt + 0</b>.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uLateral', cat:'Uso', q:'¿Cómo oculto la barra lateral para ganar espacio?',
+ k:'ocultar barra lateral datos expediente espacio esconder panel izquierdo ancho divisor',
+ a:`<p>Con el botón <b>‹</b> del encabezado «Datos del expediente». Queda una franja delgada; la <b>›</b> la vuelve a abrir. También puedes <b>arrastrar el divisor</b> entre la barra y el formulario para cambiar su ancho (doble clic: tamaño original).</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uPerfil', cat:'Uso', q:'¿Cómo cambio de perfil (postulante o abogado/a)?',
+ k:'cambiar perfil usuario postulante abogado nombre elegir quien soy',
+ a:`<p>Con el botón <b>👤</b> de la barra superior. El perfil define el Reloj Control, las siglas y quién prepara el documento. El <b>abogado/a tutor/a de la Unidad</b> queda siempre en <b>Mario Brevis Morales</b>; si necesitas otro para un documento puntual, cámbialo a mano en «Firmas».</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uDescargar', cat:'Uso', q:'¿Cómo descargo el documento en Word o PDF?',
+ k:'descargar word docx pdf txt exportar bajar guardar documento archivo imprimir',
+ a:`<p>En la barra sobre la vista previa: <b>⬇ Descargar Word (.docx)</b>, <b>⬇ Descargar PDF</b> o <b>⬇ Descargar .txt</b>. La vista «📄 Documento» muestra las hojas exactamente como se exportan.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uPantalla', cat:'Uso', q:'¿Cómo redacto en pantalla completa?',
+ k:'pantalla completa editor grande redactar word aspecto zoom esc',
+ a:`<p>Toca <b>⛶ Pantalla completa</b> en la vista previa. Se abre un editor con aspecto de Word, con su propio zoom, botón para ver el documento al lado, copiar y descargar. Sales con <b>Esc</b> o <b>✕ Cerrar</b>.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uErrores', cat:'Uso', q:'¿Cómo reviso si el documento tiene errores?',
+ k:'revisar errores inconsistencias datos no calzan comuna provincia nombre verificar',
+ a:`<p>Con <b>🔍 Revisar errores</b>. Detecta datos que no calzan entre sí: comuna y provincia, nombre, domicilio, N° de expediente, entre otros. Si encuentra algo, el botón queda en rojo.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uRegenerar', cat:'Uso', q:'¿Cómo vuelvo el documento a como lo arma el formulario?',
+ k:'regenerar todo descartar ediciones volver original restablecer formulario',
+ a:`<p><b>↻ Regenerar todo</b> descarta <b>todas</b> tus ediciones manuales de ese documento y lo vuelve a armar con los datos del formulario. Si te arrepientes, usa Ctrl+Z.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uMasivo', cat:'Uso', q:'¿Cómo agrego un expediente al oficio masivo?',
+ k:'oficio masivo agregar expediente varios lista dom serviu comunas',
+ a:`<p>Con <b>«Agregar expediente al oficio masivo»</b> en la barra del documento. Luego, en <b>Oficios</b>, puedes exportar un oficio por institución (SERVIU / MINVU) o uno por comuna para las DOM, con todos los expedientes agregados.</p>`,
+ f:'Funcionamiento del generador', t:['oficios']},
+{id:'uCerrada', cat:'Uso', q:'¿Qué hace el botón «Cerrada»?',
+ k:'cerrada boton enviada firma derivado lista marcar terminado',
+ a:`<p>Marca el documento como <b>enviado a firma</b>: anota «Documento derivado a firma» en la <b>Bitácora</b> y «¿Lista?» en Asignaciones, para que el avance quede al día.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uTarea', cat:'Uso', q:'¿Cómo agrego un documento como tarea en la bitácora?',
+ k:'agregar tarea bitacora productos etapa registrar trabajo',
+ a:`<p>Con <b>➕ Agregar como tarea a la bitácora</b>. Eliges los productos de la etapa (informe, resolución, notificación…) y confirmas. Quedan registrados en la <b>Bitácora</b>.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uConsejos', cat:'Uso', q:'¿Cómo apago los consejos automáticos de Regularito?',
+ k:'apagar desactivar consejos avisos globos regularito molesta automaticos recordatorios',
+ a:`<p>En la pestaña <b>🛠 Uso</b> de este panel, desmarca <b>«Mostrar recordatorios y consejos automáticos»</b>. Igual puedes abrirme cuando quieras.</p>`,
+ f:'Regularito', t:[]},
+{id:'uUtm', cat:'Uso', q:'¿De dónde saca el generador el valor de la UTM?',
+ k:'utm valor tabla actualizar mes tope calculo corregir lapiz',
+ a:`<p>De una tabla mensual incluida en el generador. Si el mes aún no está en la tabla, usa el último valor y te avisa; puedes corregirlo con el <b>✎</b> junto al valor. Con eso calcula el tope legal del avalúo.</p>`,
+ f:'Funcionamiento del generador', t:['informe']},
+{id:'uSolicitantes', cat:'Uso', q:'¿Cómo agrego varios solicitantes o una persona jurídica?',
+ k:'agregar solicitante varios persona juridica don doña plural singular',
+ a:`<p>En «Solicitante(s)», usa <b>+ Agregar otro solicitante</b>. En cada ficha eliges <b>don</b>, <b>doña</b> o <b>Persona jurídica</b>. El informe, la resolución y la notificación ajustan solos el singular/plural y la concordancia.</p>`,
+ f:'Funcionamiento del generador', t:['informe']},
+{id:'uVista', cat:'Uso', q:'¿Qué diferencia hay entre «Documento» y «Editar texto»?',
+ k:'vista previa documento editar texto diferencia hojas doble clic',
+ a:`<p><b>📄 Documento</b> muestra las hojas tal como se exportan. <b>✏️ Editar texto</b> es el cuadro donde corriges la redacción. Con <b>doble clic</b> sobre el documento pasas directo a editar.</p>`,
+ f:'Funcionamiento del generador', t:[]},
 ];
 const FAQ_POR_ID = Object.fromEntries(FAQ.map(x => [x.id, x]));
 
@@ -28446,22 +28625,22 @@ const CONSEJOS = [
 /* ------------------------------------------------------------------
    Motor de búsqueda de respuestas (sin internet)
    ------------------------------------------------------------------ */
-const VACIAS = new Set('a al algo alguna alguno ante como con cual cuales cuando cuanto cuantos de del donde e el ella en entre es esa ese eso esta este esto hay la las le lo los me mi mis o para pero por puede puedo que se si sin sobre su sus tengo un una uno unos unas y ya debo debe solicitante hacer hago hace hacen dl decreto ley regularito tiene tienen favor dime explica explicame quiero saber necesito ser son fue era sea estar estan seria'.split(' '));
+const VACIAS = new Set('a al algo alguna alguno ante como con cual cuales cuando cuanto cuantos de del donde e el ella en entre es esa ese eso esta este esto hay la las le lo los me mi mis o para pero por puede puedo que se si sin sobre su sus tengo un una uno unos unas y ya debo debe solicitante hacer hago hace hacen dl decreto ley regularito tiene tienen favor dime explica explicame quiero saber necesito ser son fue era sea estar estan seria todo toda todos todas algun queda quedar quedan ayer hoy manana ahora apenas recien quisiera recibe recibir recibio muestre mostrar'.split(' '));
 const sinTildes = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 /* Raíz de 6 letras (sin plural) y, como respaldo, de 5 letras («~»): la de 6 evita
    confundir «tránsito» con «transferido»; la de 5 une «oficio» con «oficiar». */
 const sinPlural = w => (w.length > 3 && w.length <= 7 && /[aeiou]s$/.test(w)) ? w.slice(0, -1)
   : (w.length > 4 && w.length <= 8 && /[nrlyd]es$/.test(w)) ? w.slice(0, -2) : w;
-const raiz = w => { w = sinPlural(w); return w.length > 6 ? w.slice(0, 6) : w; };
-const raiz5 = w => { w = sinPlural(w); return '~' + (w.length > 5 ? w.slice(0, 5) : w); };
+const raiz = w => { if(w[0] === '_') return w; w = sinPlural(w); return w.length > 6 ? w.slice(0, 6) : w; };
+const raiz5 = w => { if(w[0] === '_') return '~' + w; w = sinPlural(w); return '~' + (w.length > 5 ? w.slice(0, 5) : w); };
 const claves = txt => { const out = []; tokens(txt).forEach(w => out.push(raiz(w), raiz5(w))); return out; };
-const consulta = txt => { const vistos = new Set(), out = []; tokens(txt).forEach(w => { const r = raiz(w); if(!vistos.has(r)){ vistos.add(r); out.push([r, raiz5(w)]); } }); return out; };
+const consulta = txt => { const vistos = new Set(), out = []; tokens(txt).map(corregir).map(w => CANON[w] || w).forEach(w => { const r = raiz(w); if(!vistos.has(r)){ vistos.add(r); out.push([r, raiz5(w)]); } }); return out; };
 function tokens(s){
-  return sinTildes(s).replace(/ctrl\s*\+?\s*z/g, ' deshacer ').replace(/ctrl\s*\+?\s*k/g, ' buscador ').replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9ñ]+/g, ' ').split(' ').filter(w => w && !VACIAS.has(w) && (w.length > 2 || /\d/.test(w)));
+  return sinTildes(s).replace(/\bsin (papeles|titulo|escritura)\b/g, ' sintitulo ').replace(/\bcuanto (vale|sale|cobran|cuesta)\b/g, ' costo ').replace(/\bpor ?que\b/g, ' motivo ').replace(/\btoma de razon\b/g, ' tomarazon ').replace(/ctrl\s*\+?\s*z/g, ' deshacer ').replace(/ctrl\s*\+?\s*k/g, ' buscador ').replace(/<[^>]+>/g, ' ').replace(/[^a-z0-9ñ]+/g, ' ').split(' ').filter(w => w && !VACIAS.has(w) && (w.length > 2 || /\d/.test(w))).map(w => CANON[w] || w);
 }
 /* Otras formas de preguntar lo mismo (se suman a las palabras clave) */
 const SINONIMOS = {
-  quien:'puedo postular postulante beneficiario quienes pueden acceder optar calidad',
+  quien:'puedo postular postulante beneficiario quienes pueden acceder optar calidad sin titulo',
   avaluo:'excede supera sobrepasa caro valor propiedad monto rol avaluo alto',
   posesion:'cinco 5 años continua exclusiva violencia clandestinidad pacifica antiguedad tiempo minimo',
   acreditar:'pruebas demostrar documentos posesion fotos cerco siembra construccion',
@@ -28494,21 +28673,296 @@ const SINONIMOS = {
   cabida:'metros hectareas tamaño superficie',
   frontera:'difrol limite fronterizo',
   uDeshacer:'deshacer ctrl z volver atras',
-  uBuscar:'buscador buscar ctrl k',
-  uGuardar:'respaldo backup guardar archivo json',
+  uBuscar:'buscador buscar ctrl k folio numero rut',
+  uGuardar:'respaldo backup guardar archivo json navegador cerrar cierro perder datos',
   uOcr:'lector escanear leer pdf foto documento',
   version:'ley vigente desactualizada antigua',
   prohibicion:'casa propiedad pronto despues inscribir',
   objetivo:'para que sirve decreto ley 2695 objeto'
 };
-const INDICE = FAQ.map(x => ({
-  x,
-  q: new Set(claves(x.q)),
-  k: new Set(claves(x.k + ' ' + (SINONIMOS[x.id] || ''))),
-  a: new Set(claves(x.a))
-}));
+/* Otras formas de preguntar lo mismo: Regularito compara tu pregunta con todas
+   estas frases (además de la pregunta original y sus palabras clave). */
+const VARIANTES = {
+  quien:['quién puede postular al saneamiento','puedo regularizar mi terreno','qué persona puede pedir el título de dominio','quiénes pueden acogerse al decreto ley 2695','soy dueño sin papeles puedo postular','quién tiene derecho a sanear la propiedad','puede postular cualquier persona'],
+  avaluo:['cuánto puede valer el terreno como máximo','tope de avalúo para postular','mi propiedad vale mucho puedo postular igual','avalúo sobre 800 utm','cuántas utm es el máximo urbano','el avalúo supera el límite qué pasa','valor máximo del rol para regularizar'],
+  desglose:['se pueden restar las construcciones del avalúo','la casa la construyó el solicitante y sube el avalúo','descontar mejoras hechas por el poseedor','avalúo desglosado para no exceder el tope','el terreno pasa el tope por la casa'],
+  posesion:['cuántos años tengo que vivir en el terreno','tiempo mínimo de posesión','cuánto tiempo hay que tener el terreno','requisitos de la posesión material','la posesión tiene que ser continua','cinco años de posesión exclusiva','posesión pacífica y sin violencia'],
+  acreditar:['cómo pruebo que vivo en el terreno','qué pruebas sirven para la posesión','cómo demuestro la posesión','sirven fotos o boletas como prueba','con qué acredito los cinco años','qué documentos prueban que ocupo el predio'],
+  sumar:['puedo sumar los años de mis padres','agregar la posesión del antiguo dueño','juntar el tiempo de mi antecesor','vivo hace 3 años pero mi papá vivía antes','sumar posesiones anteriores','cuenta el tiempo que estuvo el vendedor'],
+  tenedor:['un arrendatario puede regularizar','vivo arrendando puedo postular','el inquilino puede sanear','me prestaron la casa puedo regularizar','cuidador del terreno puede postular','comodato sirve para regularizar'],
+  excluidos:['qué terrenos no se pueden sanear','inmuebles excluidos del decreto ley','se puede regularizar un terreno fiscal','terreno municipal se puede regularizar','tierras indígenas pueden postular','qué propiedades quedan fuera','terreno del serviu se puede regularizar'],
+  frontera:['terreno en zona fronteriza','necesito autorización de difrol','predio cerca de la frontera','dirección de fronteras y límites autorización'],
+  cabida:['hay tamaño máximo del terreno','superficie mínima para regularizar','cuántas hectáreas se pueden sanear','límite de metros cuadrados','un terreno muy grande se puede regularizar'],
+  loteo:['el terreno está en un loteo irregular','parcela de un loteo no aprobado','loteo brujo se puede regularizar','subdivisión irregular qué hago','lote dentro de un loteo sin recepción'],
+  sininsc:['el inmueble no tiene inscripción','terreno nunca inscrito en el conservador','no tiene fojas ni número','sin inscripción conservatoria qué hago','primera inscripción del predio','inmatriculación del inmueble'],
+  cesion:['compré derechos y acciones sirve','el título es una cesión de derechos','compraventa de derechos se puede regularizar','me vendieron acciones y derechos','tengo una cesión de derechos hereditarios'],
+  herencia:['el terreno era de mis abuelos que fallecieron','era de mis padres ya fallecidos','el terreno es de una herencia','comunidad hereditaria puede regularizar','soy heredero puedo sanear','el dueño murió y los herederos viven ahí','hermanos herederos de un predio','sucesión sin posesión efectiva'],
+  clausula:['la escritura dice que ya tiene cinco años de posesión','cláusula que declara la posesión sirve','vale lo que dice el contrato sobre los años','contrato dice que posee hace años'],
+  cora:['terreno de la reforma agraria','bienes de la ex cora','asentamiento de reforma agraria','bienes comunes de la cora se pueden regularizar'],
+  obligatorios:['qué documentos piden para postular','papeles obligatorios para la solicitud','requisitos de forma de la postulación','qué debo presentar para postular','documentos mínimos para el trámite','formularios que hay que llenar'],
+  necesarios:['documentos necesarios y adicionales','qué otros papeles pueden pedir','documentos complementarios de la postulación','qué antecedentes adicionales sirven'],
+  declaracion:['dónde se hace la declaración jurada','quién autoriza la declaración jurada','la declaración jurada es ante notario','cuánto cuesta la declaración jurada','ministro de fe de la declaración'],
+  subsidio:['hay ayuda para pagar el trámite','cuánto cuesta regularizar','existe subsidio para el saneamiento','el trámite es gratis','financiamiento del ministerio para regularizar','tengo que pagar algo'],
+  inicio:['desde cuándo empieza el trámite','cuándo se inicia el procedimiento','fecha de inicio del expediente','el trámite empieza con la solicitud'],
+  etapas:['cuáles son los pasos del trámite','cómo es el proceso de regularización','orden del procedimiento','qué etapas tiene el saneamiento','flujo del expediente de principio a fin','qué viene después de la resolución a'],
+  resA:['para qué sirve la resolución a','qué hace la resolución que admite','resolución de admisibilidad','qué significa admitir a trámite'],
+  tecnico:['qué hace el técnico en terreno','contenido del informe técnico','cuándo se levanta un plano','la visita a terreno','mensura del predio','se necesita plano siempre'],
+  publicaciones:['cómo se publican los avisos','cuántas publicaciones hay que hacer','los carteles cuánto tiempo duran','días de publicación en el diario','qué dice el extracto','dónde se ponen los carteles'],
+  resC:['si nadie se opone qué sigue','no hubo oposición qué viene','vencido el plazo sin oposición','cuándo se dicta la resolución c','resolución que ordena inscribir','qué hace la resolución final que manda a inscribir','después del plazo de oposición qué resolución va'],
+  inscripcion:['cuándo queda como dueño definitivo','cuándo pasa a ser dueño','qué pasa después de inscribir','en cuánto tiempo se adquiere el dominio','efectos de la inscripción','cuánto falta para ser propietario','prescripción de dos años'],
+  cbrRehusa:['el conservador no quiere inscribir','el conservador rechazó la inscripción','reparo del conservador','conservador pone problemas para inscribir'],
+  masivo:['una resolución para varios inmuebles','resolución masiva','varios expedientes en una sola resolución','resolución colectiva de saneamiento'],
+  motivacion:['cómo redactar el informe','cómo fundamentar la resolución','qué debe tener la motivación','redacción de los informes jurídicos','informe breve y claro'],
+  deoficio:['puedo pedir yo los documentos','buscar los certificados de oficio','no exigir al solicitante papeles que tiene el estado','el analista puede pedir documentos'],
+  duracion:['cuánto demora el trámite','cuánto se tarda la regularización','en cuánto tiempo sale el título','plazo total del saneamiento','cuántos meses dura todo'],
+  plazos:['los días son hábiles o corridos','cómo se cuenta un plazo','si el plazo vence el sábado','cuentan los feriados','desde cuándo corre el plazo'],
+  notificar:['cómo se notifica la resolución','plazo para notificar','notificación por carta certificada','cuándo se entiende notificado','notificar al solicitante'],
+  presunto:['a quién notifico como dueño','notificar al dueño inscrito','quién es el presunto dueño','notificación del titular de la inscripción','avisar al propietario que aparece en el conservador'],
+  oposicion:['oposición','plazo de oposición','alguien se puede oponer','plazo para oponerse','causales de oposición','un tercero reclama el terreno','quién puede presentar oposición','hasta cuándo se puede oponer alguien'],
+  opoHacer:['qué hago si me llega una oposición','llegó una oposición al expediente','se presentó una oposición qué hago','llegó una oposición qué hago','presentaron oposición al expediente','qué pasa si alguien se opone','se suspende el trámite con la oposición','mandar la oposición al juzgado'],
+  nuevosTitulos:['aparecieron nuevos dueños','apareció otra inscripción no revisada','titulares nuevos que no se notificaron','encontré otro título después'],
+  transferido:['vendieron el terreno durante el trámite','el inmueble cambió de dueño en el proceso','se transfirió el predio mientras se tramitaba','pérdida de vigencia de los títulos'],
+  acciones:['qué puede hacer un tercero después de la inscripción','acciones del dueño anterior','reclamar después de inscrito','derechos de terceros afectados'],
+  fallecido:['el solicitante murió','falleció el postulante qué hago','se murió el solicitante','muerte del peticionario','el postulante está muerto','término por fallecimiento'],
+  falleHeredero:['pueden seguir los herederos el trámite','los hijos continúan el saneamiento','herederos del solicitante fallecido','continuar a nombre de la sucesión'],
+  defuncion:['cuándo reviso si está vivo','verificar si el solicitante vive','certificado de defunción cuándo pedirlo','confirmar supervivencia del solicitante'],
+  reposicion:['plazo para reponer','recurso de reposición cuántos días','cuánto tiempo tengo para reclamar la resolución','reconsideración de la resolución','reposición cuánto demora en resolverse'],
+  jerarquico:['recurso al subsecretario','apelar al subsecretario','plazo del recurso jerárquico','ante quién se apela','recurrir al superior'],
+  rectificar:['corregir un error en la resolución','la resolución tiene un error de tipeo','rectificar nombre mal escrito','resolución rectificatoria cuándo','aclarar una resolución'],
+  revocar:['dejar sin efecto una resolución','cuándo se revoca un acto','resolución revocatoria','anular la resolución por conveniencia'],
+  invalidar:['invalidar un acto ilegal','resolución contraria a derecho','plazo para invalidar','dejar sin efecto por ilegalidad','audiencia del interesado para invalidar'],
+  revision:['recurso extraordinario de revisión','revisar un acto firme','apareció un documento nuevo después','error de hecho manifiesto'],
+  ofDom:['cuándo pido informe al serviu','informe del minvu','oficio a obras municipales','cuándo oficio a la dom','oficiar a serviu y minvu','consulta urbanística a la dirección de obras','cuándo se pide informe a la dom','cesión de derechos rural oficio dom'],
+  ofDomQue:['qué pongo en el oficio a la dom','contenido del oficio al serviu','qué preguntar a la dirección de obras','datos del oficio al minvu'],
+  ofEspera:['el informe de la dom no llega','no llega la respuesta del oficio','la dom se demora en contestar','cuánto espero la respuesta de la dom','la dom no responde','qué hago si el serviu no contesta','plazo de respuesta de los oficios','qué hago con la respuesta de la dom'],
+  ofSii:['oficio al sii','pedir domicilio al servicio electoral','oficio al registro civil','cuándo oficio a impuestos internos'],
+  ofCbr:['oficio al conservador','pedir certificado de dominio vigente','certificado de hipotecas y gravámenes','cuándo pido información al conservador'],
+  ofRegCivil:['pedir red familiar al registro civil','certificado de defunción al registro civil','posesión efectiva registro civil','cuándo pido la red familiar'],
+  ofJuzgado:['enviar antecedentes al juzgado','remitir expediente al tribunal','oficio al juzgado por oposición'],
+  version:['qué ley usa regularito','está actualizada la ley','versión vigente del decreto ley','por qué dice 1200 utm'],
+  uOrg:['cómo funciona el generador','cómo uso esta herramienta','dónde está cada documento','cómo está ordenado el menú'],
+  uCopiar:['copiar una parte del documento','copiar solo el cuerpo','copiar la firma','botones de copiar por parte'],
+  uEditar:['editar el texto a mano','modificar un párrafo','cambiar la redacción del documento','escribir directo en el documento'],
+  uOcr:['leer un pdf escaneado','lector de documentos','sacar texto de una foto','ocr de una escritura'],
+  uGuardar:['se guarda lo que escribo','respaldar mi trabajo','guardar en un archivo','abrir un respaldo','perdí mis datos'],
+  uDeshacer:['deshacer un cambio','volver atrás','ctrl z','me equivoqué cómo revierto'],
+  uNuevo:['empezar otro expediente','limpiar los datos','borrar el expediente actual','expediente en blanco'],
+  uBuscar:['buscar un expediente','encontrar a una persona','buscador de la barra','buscar por nombre o folio'],
+  uAsig:['cómo uso asignaciones','tabla de asignaciones','marcar lista en asignaciones','plazos de entrega'],
+  uBitacora:['para qué sirve la bitácora','registrar tareas','historial de trabajo','bitácora de expedientes'],
+  uReloj:['cómo marco entrada','reloj control horas','marcar salida','horas semanales'],
+  uFirma:['cambiar la firma','siglas de distribución','quién firma el documento','cambiar abogado tutor'],
+  uChecklist:['qué es el checklist','lista de verificación','revisar requisitos con checklist'],
+  uPrivacidad:['mis datos salen a internet','es seguro usar el generador','se envía información a un servidor','privacidad de los datos'],
+  objetivo:['para qué sirve el decreto','para qué sirve el decreto ley 2695','qué es el saneamiento de títulos','objetivo de la regularización','qué es la pequeña propiedad raíz'],
+  juicio:['hay un juicio sobre el terreno','juicio pendiente impide postular','me demandaron por el terreno','litigio sobre el inmueble'],
+  inscAnterior:['el terreno está inscrito a nombre de otra persona','el terreno ya tiene inscripción a nombre de otro','existe una inscripción anterior','hay un dueño inscrito puedo regularizar igual','inscripciones de dominio previas'],
+  imperfecto:['tengo título pero imperfecto','ya tengo escritura inscrita puedo postular','título inscrito con problemas','dictamen de contraloría títulos imperfectos'],
+  condominio:['casa poseída en común','edificio de varios poseedores','departamento en copropiedad','varias familias en la misma casa'],
+  tituloAparente:['qué es un título aparente','cómo pruebo que soy hijo del poseedor anterior','partida de bautismo como prueba','promesa de compraventa como título'],
+  promesa:['la promesa de compraventa reconoce dominio ajeno','firmé una promesa es problema','promesa vencida sirve'],
+  malicia:['qué pasa si mienten en la solicitud','regularizar de mala fe','datos falsos en la postulación','sanción penal por regularizar con engaño'],
+  casada:['mujer casada puede postular sola','necesita autorización del marido','sociedad conyugal y regularización','casada en sociedad conyugal'],
+  territorio:['en qué partes de chile se aplica','se aplica en todo el país','propiedad austral','aplica en zonas urbanas y rurales'],
+  certExcluido:['cómo acredito que no es fiscal','certificado de que no es terreno fiscal','acreditar que no está excluido'],
+  asentamiento:['campamento o asentamiento irregular','ley 20234','toma de terreno','asentamiento irregular serviu'],
+  art55:['artículo 55 de la ley general de urbanismo','cambio de uso de suelo rural','subdivisión en área rural','lguc artículo 55'],
+  admisibilidad:['cuándo se admite la solicitud','requisitos para admitir a trámite','difícil u onerosa la regularización por otra vía','admisión de la postulación'],
+  quienFirma:['quién firma las resoluciones','delegación de firma','firma el seremi','facultades delegadas'],
+  ejecutores:['qué hacen las consultoras','ejecutores externos','empresa contratada para el saneamiento','funciones de los ejecutores'],
+  costos:['se le cobra al solicitante','cobrarle la publicación al interesado','quién paga el aviso del diario','hay que pagar impuestos','cuánto cobra el notario','aranceles del conservador','quién paga las publicaciones','el trámite está exento'],
+  subsidioTramos:['tramos del subsidio','porcentaje que cubre el subsidio','cuánto paga el beneficiario','tramo urbano y rural'],
+  subsidioPuntaje:['cómo eligen a los beneficiarios','selección del subsidio','ficha cas puntaje','quién gana el subsidio'],
+  subsidioPJ:['junta de vecinos subsidio','organización comunitaria puede pedir subsidio','persona jurídica financiamiento'],
+  cbrPlazo:['cuánto se demora el conservador en inscribir','plazo del conservador','el conservador puede pedir más papeles','30 días para inscribir'],
+  prohibicion:['vender antes de cinco años','cuándo puede vender el beneficiario','se puede vender el sitio regularizado','plazo de prohibición para vender','puedo vender el terreno recién inscrito','hipotecar después de regularizar','prohibición de enajenar','cuándo puedo vender'],
+  hipotecas:['qué pasa con las hipotecas anteriores','embargos antiguos sobre el terreno','gravámenes del dueño anterior','se cancelan las inscripciones antiguas'],
+  justoTitulo:['por qué la resolución es justo título','qué es justo título','valor de la resolución como título'],
+  dividir:['puedo subdividir el predio regularizado','dividir un predio rústico','decreto ley 752 subdivisión'],
+  atribuciones:['qué puede pedir el ministerio a notarios','atribuciones especiales del servicio','documentos sin costo de oficinas públicas'],
+  coordinacion:['principio de coordinación','por qué se oficia a otros servicios','coordinación entre órganos del estado'],
+  tribunal:['qué hace el juez con la oposición','juicio de oposición','audiencia ante el tribunal','cómo es el proceso judicial de la oposición'],
+  opoConcertada:['por qué la oposición termina el trámite','la oposición suspende o termina','oposición concertada'],
+  comunero:['un comunero puede oponerse','el que vendió puede oponerse','oposición del vendedor del terreno'],
+  compensacion:['el dueño anterior pide que le paguen','compensación en dinero','pago al dueño anterior','indemnización al tercero','artículo 28 compensación'],
+  accionDominio:['puede reclamar después de inscrito','reclamar el terreno una vez inscrito','demanda después de la inscripción','hasta cuándo pueden reclamar el dominio','acción reivindicatoria plazo','tercero demanda después de inscrito','cancelar la inscripción por demanda'],
+  recursosRechazo:['me rechazaron qué hago','me rechazaron la solicitud qué hago','qué recursos hay contra el rechazo','cómo reclamo si me deniegan','opciones si la resolución es negativa'],
+  suspension:['el recurso suspende la resolución','se paraliza la resolución con el recurso','suspender la ejecución del acto'],
+  abandono:['el solicitante no ha vuelto a aparecer','no se presenta hace meses','el solicitante no hace nada','expediente paralizado','abandono del procedimiento','solicitante no responde hace meses'],
+  desistimiento:['ya no quiere seguir con el trámite','el solicitante quiere retirarse','desistirse del trámite','renunciar a la solicitud','cómo termina el procedimiento'],
+  subsanar:['le falta un certificado a la solicitud','faltan documentos en la solicitud','plazo para completar papeles','subsanar la postulación','solicitud incompleta'],
+  notario:['pedir firma ante notario','exigir autorización notarial','firmas autorizadas'],
+  plazosInternos:['plazo para que el servicio responda','cuánto se demora el servicio en resolver','plazos de la administración','cuánto tiene el servicio para resolver','ampliar un plazo','prórroga de plazos'],
+  silencio:['la administración no responde','silencio administrativo','no resuelven a tiempo'],
+  prueba:['período de prueba','abrir término probatorio','presentar pruebas en el procedimiento'],
+  resolucionFinal:['contenido de la resolución final','la resolución puede ir más allá de lo pedido','qué debe resolver la resolución'],
+  derechos:['derechos del solicitante','qué derechos tengo en el trámite','puedo ver mi expediente'],
+  urgencia:['tramitar con urgencia','acelerar el expediente','procedimiento de urgencia'],
+  expediente:['cómo llevar el expediente','orden del expediente','expediente electrónico'],
+  supletoria:['por qué se aplica la ley 19880','ley supletoria del decreto ley','ley de procedimiento administrativo aplica'],
+  paradero:['no sé dónde vive el dueño','domicilio desconocido','no encuentro al presunto dueño','paradero ignorado'],
+  notifPresuntoDatos:['de dónde saco la dirección del dueño','datos del presunto dueño','buscar domicilio del titular'],
+  uTodas:['qué puedo preguntarte','qué sabes','ayuda','lista de preguntas','temas que respondes'],
+  motivosRechazo:['por qué rechazan una solicitud','motivos de rechazo','causales para denegar','por qué no procede la regularización','razones para una resolución negativa','qué hace que no se pueda regularizar'],
+  poseedorRegular:['cuándo paso de poseedor a dueño','diferencia entre poseedor y dueño','qué es poseedor regular','cuándo soy dueño y no solo poseedor','poseedor material qué significa'],
+  contribuciones:['las contribuciones al día acreditan la posesión','recibos de impuesto territorial sirven','pagar contribuciones prueba la posesión','sirven los recibos de contribuciones','impuesto territorial como prueba','pago de contribuciones plena prueba'],
+  declaracionQue:['qué tiene que decir la declaración jurada','contenido de la declaración jurada','qué se declara bajo juramento','declaración sobre juicio pendiente'],
+  patrocinio:['el ministerio defiende al solicitante','abogado gratis si se oponen','patrocinio en el juicio de oposición','representación judicial del solicitante pobre'],
+  asesoria:['asesoría después de inscrito','el ministerio ayuda después del título','orientación jurídica al nuevo propietario'],
+  avisosCbr:['avisos del artículo 58','publicar edictos para inscribir','artículo 101 reglamento del conservador'],
+  particular:['contratar topógrafo particular','puedo pagar un abogado privado','hacer el plano por mi cuenta','registro nacional de consultores'],
+  zonas:['zonas de aplicación preferente','regiones prioritarias','áreas preferentes del decreto ley'],
+  subsidioDosVeces:['puedo recibir el subsidio otra vez','ya tuve subsidio antes','subsidio por segunda vez'],
+  subsidioCuando:['cuándo pido el subsidio','cómo postulo al subsidio','simulación del costo','elegir tramo de subsidio'],
+  subsidioRenuncia:['renunciar al subsidio','devolver el subsidio','no quiero el subsidio'],
+  propiedadExp:['de quién son los planos','quién se queda con el expediente','copias del expediente para la consultora'],
+  abstencion:['funcionario pariente del solicitante','conflicto de interés del analista','cuándo debo inhabilitarme','abstención por amistad'],
+  vicioForma:['un error formal anula la resolución','vicio de forma','nulidad por error de forma','la resolución tiene un vicio'],
+  inexcusabilidad:['están obligados a responder','deben resolver todas las solicitudes','solicitud a órgano incompetente'],
+  mereTramite:['impugnar un acto de mero trámite','recurrir una providencia','se puede reclamar un oficio'],
+  publicidad:['el expediente es público','acceso al expediente','transparencia de las resoluciones','pueden pedir copia de una resolución'],
+  interesados:['quién es interesado','quiénes son parte del procedimiento','tercero interesado'],
+  apoderado:['otra persona puede hacer el trámite','poder para tramitar','mi hijo puede postular por mí','representante del solicitante','apoderado con firma electrónica'],
+  solicitudContenido:['qué debe tener la solicitud','requisitos de un escrito','cómo presentar una petición'],
+  medidasProv:['medidas provisionales','medidas cautelares en el trámite'],
+  informesValor:['los informes son obligatorios','si otro servicio no responde puedo seguir','informes vinculantes','plazo para que respondan los oficios'],
+  notifTacita:['notificación tácita','se entiende notificado si se presenta','gestión que supone conocimiento'],
+  notifElectronica:['notificar por correo electrónico','notificación por email','domicilio digital único','notificar por mail al solicitante'],
+  ejecutoriedad:['desde cuándo rige la resolución','cuándo produce efecto','efecto retroactivo de la resolución'],
+  docElectronicos:['documentos escaneados','firma electrónica sirve','presentar papeles en pdf','copias digitalizadas'],
+  sentenciaOpo:['qué pasa si el juez rechaza la oposición','qué pasa si el tribunal acoge la oposición','resultado del juicio de oposición','sentencia de oposición'],
+  unaResolucionVarios:['postulan en conjunto dos personas','varios solicitantes mismo terreno','postular en pareja','dos personas postulan juntas','matrimonio postula junto'],
+  mujerJefa:['criterios de puntaje del subsidio','mujer jefa de hogar puntaje','adulto mayor más puntaje','qué da puntaje en el subsidio'],
+  uZoom:['agrandar la pantalla','achicar la letra','zoom del generador','se ve muy grande','se ve muy chico'],
+  uLateral:['ocultar barra lateral','esconder el panel de datos','más espacio para el documento','achicar la barra izquierda'],
+  uPerfil:['cambiar de perfil','cambiar usuario','soy abogado cómo cambio','elegir mi nombre'],
+  uDescargar:['descargar en word','bajar el pdf','exportar el documento','cómo imprimo el documento'],
+  uPantalla:['pantalla completa','editor grande','redactar como en word'],
+  uErrores:['revisar errores','detectar inconsistencias','el botón revisar errores'],
+  uRegenerar:['regenerar todo','borrar mis ediciones','volver al texto original'],
+  uMasivo:['oficio masivo','agregar al oficio masivo','oficio para varios expedientes'],
+  uCerrada:['botón cerrada','marcar enviada a firma','documento derivado a firma'],
+  uTarea:['agregar tarea a la bitácora','registrar productos','anotar trabajo en bitácora'],
+  uConsejos:['apagar consejos','desactivar avisos de regularito','no quiero más globos'],
+  uUtm:['valor de la utm','actualizar utm','utm del mes','corregir valor utm'],
+  uSolicitantes:['agregar otro solicitante','persona jurídica como solicitante','varios solicitantes en el generador'],
+  uVista:['diferencia documento y editar texto','vista previa del documento','doble clic para editar']
+};
+/* Palabras que significan lo mismo: se reemplazan por una sola forma antes de
+   comparar, en la pregunta y en las respuestas. */
+const CANON = (() => {
+  const g = {
+    fallecido:'murio muere murieron muerto muerta muertos fallecio fallecida fallecimiento difunto difunta fallece fallecieron',
+    inmueble:'terreno terrenos predio predios propiedad propiedades sitio sitios inmuebles lote',
+    dueno:'dueño dueños dueña dueno duenos propietario propietaria propietarios titular titulares',
+    regularizar:'sanear saneamiento regularizacion regularice regularizo sanee legalizar',
+    postular:'postulo postulacion postulante postulantes postula postulan postulen',
+    documentos:'papeles papeleo antecedentes documentacion documento',
+    demora:'demoran demorar demorara tarda tardan tardar dura durar duracion',
+    costo:'cuesta cobran cobra plata dinero precio pagar pago paguen pagan paga',
+    vender:'venta vende venden vendio enajenar enajenacion',
+    tribunal:'juez jueza juzgado tribunales juzgados',
+    conservador:'cbr conservadores',
+    vivir:'vivo vive viven vivia habito habita ocupo ocupa ocupan reside',
+    apelar:'apelacion apelo reclamar reclamo impugnar',
+    hijo:'hijos hija hijas',
+    correo:'email mail correos',
+    rechazo:'rechazaron rechazan rechaza rechazada rechazado denegada denegaron negaron negativa deniegan',
+    error:'errores equivocacion equivoque equivocado mal tipeo',
+    escritura:'escrituras',
+    oficiar:'oficio oficios oficiamos oficie',
+    oposicion:'oponerse oponer opone oponen opuso opongan oponga opositor oposiciones',
+    tercero:'vecino vecinos colindante colindantes terceros',
+    frontera:'limitrofe fronteriza fronterizo argentina peru bolivia',
+    subsidio:'beneficio subsidios',
+    perder:'borran borra borrar borro pierden pierde perdi perdio perdieron',
+    buscar:'encuentro encontrar encuentra busco buscando ubicar ubico',
+    desistir:'desiste desistirse desistio desistimiento retirarse retira retirar',
+    falta:'faltan faltaba faltante incompleta incompleto',
+    firma:'firme firmar firmas firmo firmen firmado',
+    pariente:'parientes primo prima primos cunado cunada sobrino sobrina tio tia',
+    conyuge:'marido esposo esposa conyuges pareja',
+    conjunto:'juntos conjunta conjuntamente ambos',
+    agregar:'agrego agrega agregue anadir anado',
+    varios:'segundo segunda adicional',
+    seleccion:'elige eligen eligir elegir selecciona seleccionan escoge escogen',
+    expediente:'caso casos expedientes',
+    requisito:'requisitos necesita necesitan necesario necesarios necesaria necesarias requiere requieren piden exigen exige',
+    anterior:'antiguo antigua antiguos anteriores previo previa',
+    ajeno:'otro otra otros otras ajena ajenos ajenas',
+    _servidumbre:'servidumbre servidumbres'
+  };
+  const m = {};
+  Object.entries(g).forEach(([c, ws]) => ws.split(' ').forEach(w => { if(w) m[w] = c; }));
+  return m;
+})();
+/* Vocabulario para corregir errores de tipeo («posecion» → «posesion»). */
+function distancia(a, b, max){
+  if(Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({length: b.length + 1}, (_, j) => j);
+  for(let i = 1; i <= a.length; i++){
+    const cur = [i]; let menor = i;
+    for(let j = 1; j <= b.length; j++){
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if(cur[j] < menor) menor = cur[j];
+    }
+    if(menor > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+const textoDe = x => x.q + ' ' + x.k + ' ' + (SINONIMOS[x.id] || '') + ' ' + (VARIANTES[x.id] || []).join(' ') + ' ' + x.a;
+const VOCAB = new Map();
+FAQ.forEach(x => tokens(textoDe(x)).forEach(w => VOCAB.set(w, (VOCAB.get(w) || 0) + 1)));
+const _corr = new Map();
+function corregir(w){
+  if(VOCAB.has(w) || w.length < 5 || /\d/.test(w)) return w;
+  if(_corr.has(w)) return _corr.get(w);
+  const max = w.length >= 10 ? 2 : 1;
+  let mejor = w, dMejor = max + 1, fMejor = 0;
+  VOCAB.forEach((f, v) => {
+    if(Math.abs(v.length - w.length) > max || v[0] !== w[0] && max === 1) return;
+    const d = distancia(w, v, max);
+    if(d < dMejor || (d === dMejor && f > fMejor)){ mejor = v; dMejor = d; fMejor = f; }
+  });
+  const r = dMejor <= max ? mejor : w;
+  _corr.set(w, r);
+  return r;
+}
+/* Índice: cada pregunta frecuente con sus palabras clave, su pregunta, sus
+   formas alternativas de preguntar y su respuesta. */
+const INDICE = FAQ.map(x => {
+  const frases = [x.q].concat(VARIANTES[x.id] || []).map(f => {
+    const s = new Set(), s5 = new Set();
+    tokens(f).forEach(w => { s.add(raiz(w)); s5.add(raiz5(w)); });
+    return {s, s5};
+  });
+  const v = new Set(); frases.forEach(f => { f.s.forEach(w => v.add(w)); f.s5.forEach(w => v.add(w)); });
+  return {
+    x, frases, v,
+    q: new Set(claves(x.q)),
+    k: new Set(claves(x.k + ' ' + (SINONIMOS[x.id] || ''))),
+    a: new Set(claves(x.a))
+  };
+});
+/* Rareza de cada raíz: las palabras que aparecen en pocas preguntas pesan más. */
+const DF_FAQ = new Map();
+const IDF_FAQ = (() => {
+  const df = DF_FAQ, N = INDICE.length;
+  INDICE.forEach(it => new Set([...it.k, ...it.v, ...it.q]).forEach(w => df.set(w, (df.get(w) || 0) + 1)));
+  const m = new Map(); df.forEach((n, w) => m.set(w, Math.log(1 + N / n)));
+  return m;
+})();
+const idfFaq = w => IDF_FAQ.get(w) || Math.log(1 + INDICE.length);
+/* Parecido entre la pregunta y una frase (coseno con pesos de rareza). */
+function parecido(qs, f){
+  let comun = 0, nq = 0, nf = 0;
+  qs.forEach(([w, w5]) => { const p = idfFaq(w); nq += p * p; if(f.s.has(w)) comun += p * p; else if(f.s5.has(w5)) comun += .3 * p * p; });
+  f.s.forEach(w => { const p = idfFaq(w); nf += p * p; });
+  return nq && nf ? comun / Math.sqrt(nq * nf) : 0;
+}
 /* Desempate: ante igualdad gana la respuesta más general del tema */
-const PRIORIDAD = {posesion:.3, recursosRechazo:.3, juicio:.5, asentamiento:.3, art55:.2, justoTitulo:.3, compensacion:.3, desistimiento:.3, uTodas:.3, tribunal:.2, herencia:.4, oposicion:.4, avaluo:.4, sininsc:.3, fallecido:.3, notificar:.3, uDeshacer:.3, ofDom:.2};
+const PRIORIDAD = {motivosRechazo:-1.5, obligatorios:.5, subsidio:.5, posesion:.3, recursosRechazo:.3, juicio:.5, asentamiento:.3, art55:.2, justoTitulo:.3, compensacion:.3, desistimiento:.3, uTodas:.3, tribunal:.2, herencia:.4, oposicion:.4, avaluo:.4, sininsc:.3, fallecido:.3, notificar:.3, uDeshacer:.3, ofDom:.2};
 /* Preguntas relacionadas escogidas a mano */
 const REL = {
   fallecido:['falleHeredero','defuncion','ofRegCivil'], falleHeredero:['fallecido','herencia','defuncion'],
@@ -28533,17 +28987,24 @@ function buscar(texto){
   const qs = consulta(texto);
   if(!qs.length) return [];
   const tab = tabActual();
+  const totalIdf = qs.reduce((t, [w]) => t + idfFaq(w), 0);
   return INDICE.map(it => {
-    let s = 0, hits = 0;
+    let s = 0, hits = 0, cubre = 0, raras = 0;
     qs.forEach(([w, w5]) => {
-      let v = it.k.has(w) ? 4 : it.q.has(w) ? 3 : it.a.has(w) ? 1 : 0, h = 1;
-      if(!v){ v = it.k.has(w5) ? 2 : it.q.has(w5) ? 1.5 : it.a.has(w5) ? .5 : 0; h = .5; }
+      const n = DF_FAQ.get(w) || 0;     // palabra propia de otro tema que esta respuesta no tiene
+      if(n && n <= 3 && !/\d/.test(w) && !it.k.has(w) && !it.q.has(w) && !it.v.has(w) && !it.a.has(w)) raras++;
+      let v = it.k.has(w) ? 4 : it.q.has(w) ? 3 : it.v.has(w) ? 2.5 : it.a.has(w) ? 1 : 0, h = 1;
+      if(!v){ v = it.k.has(w5) ? 2 : it.q.has(w5) ? 1.5 : it.v.has(w5) ? 1.2 : it.a.has(w5) ? .5 : 0; h = .5; }
       if(v){ s += v; hits += h; }
+      if(it.k.has(w) || it.q.has(w) || it.v.has(w)) cubre += idfFaq(w);
+      else if(it.k.has(w5) || it.q.has(w5) || it.v.has(w5)) cubre += .4 * idfFaq(w);
     });
+    const sim = Math.max(...it.frases.map(f => parecido(qs, f)));
     if(hits && (it.x.t || []).includes(tab)) s += 1.5;
     s += hits >= 2 ? hits : 0;
     if(hits) s += PRIORIDAD[it.x.id] || 0;
-    return {x: it.x, s, hits, cob: hits / qs.length};
+    s += 14 * sim;
+    return {x: it.x, s, hits, cob: hits / qs.length, sim, raras, cubre: totalIdf ? cubre / totalIdf : 0};
   }).filter(r => r.s > 0).sort((a, b) => b.s - a.s);
 }
 
@@ -28880,11 +29341,17 @@ function revisarFuentes(texto, sugerencias){
 /* ¿La pregunta calza de verdad con una pregunta frecuente? Si sólo coincide
    una parte de las palabras, mejor revisar las fuentes. */
 function calzaFaq(r, t){
-  if(!r.length || r[0].s < 4) return false;
-  if(r[0].cob >= .99) return true;
-  if(r[0].cob < .6 || r[0].s < 7) return false;
+  if(!r.length) return false;
+  const b = r[0];
+  if(b.sim >= .62 && b.s >= 6) return true;       // se parece mucho a una forma conocida de preguntarlo
+  if(b.s < 4) return false;
+  const margen = b.s - (r[1] ? r[1].s : 0), conf = Math.max(b.sim, b.cubre);
+  if(!b.raras && b.s >= 8 && conf >= .4 && margen >= 2.5) return true;   // claramente la más cercana
+  if(!b.raras && b.s >= 12 && conf >= .3 && margen >= 5) return true;
+  if(b.cob >= .99 || b.cubre >= .97) return true;
+  if((b.cob < .6 && b.cubre < .7) || b.s < 7) return false;
   const f = buscarFuentes(t).res;                 // ¿las fuentes cubren mejor la pregunta?
-  return !(f.length && f[0].cob > r[0].cob + .05);
+  return !(f.length && f[0].cob > Math.max(b.cob, b.cubre) + .05);
 }
 function decidir(t){
   if(articuloDirecto(t)) return 'articulo:' + articuloDirecto(t).l;
@@ -28903,6 +29370,7 @@ function responderFaq(id, textoPregunta){
   agregarMsg(esc(textoPregunta || x.q), true);
   setTimeout(() => agregarMsg(htmlRespuesta(x, relacionadasDe(x))), 260);
 }
+let contexto = {texto: '', id: ''};
 const CHARLA = [
   [/^(hola|buenas|buenos dias|buenas tardes|hey|ola)\b/, '¡Hola! 👋 ¿En qué te ayudo? Puedes preguntarme por plazos, oficios, requisitos o cómo usar el generador.'],
   [/(gracias|vale|ok|perfecto|genial|buena)\b/, '¡De nada! 🏠✓ Aquí estaré, abajo a la derecha.'],
@@ -28917,15 +29385,23 @@ function rgPreguntar(){
   agregarMsg(esc(t), true);
   const n = sinTildes(t);
   const charla = CHARLA.find(c => c[0].test(n));
-  const r = buscar(t);
+  let r = buscar(t), t2 = t, porContexto = false;
+  /* Pregunta corta de seguimiento («¿y el plazo?»): se lee junto con la anterior. */
+  if(!calzaFaq(r, t) && contexto.texto && consulta(t).length <= 3){
+    const tc = contexto.texto + ' ' + t, rc = buscar(tc);
+    if(calzaFaq(rc, tc) && rc[0].x.id !== contexto.id){ r = rc; t2 = tc; porContexto = true; }
+  }
   setTimeout(() => {
     if(charla && (!r.length || r[0].s < 6)){ agregarMsg(`<p>${charla[1]}</p>`); return; }
     if(articuloDirecto(t)){ revisarFuentes(t); return; }
-    if(calzaFaq(r, t)){
+    if(calzaFaq(r, t2)){
       const otras = r.slice(1, 4).filter(y => y.s >= Math.max(4, r[0].s * 0.65)).map(y => y.x.id);
-      agregarMsg(htmlRespuesta(r[0].x, otras.length ? otras : relacionadasDe(r[0].x), t));
+      contexto = {texto: t2, id: r[0].x.id};
+      agregarMsg((porContexto ? `<p class="rg-ctx">Entendí que sigues preguntando sobre lo anterior.</p>` : '')
+        + htmlRespuesta(r[0].x, otras.length ? otras : relacionadasDe(r[0].x), t));
     }else{
-      revisarFuentes(t, r.slice(0, 3).filter(y => y.s >= 4).map(y => y.x.id));
+      contexto = {texto: t, id: ''};
+      revisarFuentes(t, r.slice(0, 3).filter(y => y.s >= 4 || y.sim >= .35).map(y => y.x.id));
     }
   }, 280);
 }
