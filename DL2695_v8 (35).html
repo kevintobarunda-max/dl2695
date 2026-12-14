@@ -294,6 +294,24 @@
   .me-pie{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;}
   #btnErrores.con-errores{border-color:var(--rojo);color:var(--rojo);font-weight:700;}
   .copiar-partes .lbl-cp{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--azul-900);margin-right:4px;}
+  /* «Copiar por parte» en columna, al lado del documento, y siempre a la vista al bajar. */
+  .vp-fila{display:flex;align-items:flex-start;gap:0;}
+  .vp-cuerpo{flex:1 1 auto;min-width:0;}
+  .vp-fila > .copiar-partes{flex:0 0 200px;width:200px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:6px !important;
+    padding:10px 10px 14px !important;border-top:none;border-left:1px solid #e6e2d3;
+    position:sticky;top:calc(var(--alto-header, 96px) + 8px);max-height:calc(100vh - var(--alto-header, 96px) - 16px);overflow-y:auto;}
+  .vp-fila > .copiar-partes .lbl-cp{margin:0;font-size:10.5px !important;}
+  .vp-fila > .copiar-partes .cp-ayuda{font-size:10.5px;color:#5b6b80;line-height:1.35;margin:-2px 0 2px;}
+  .vp-fila > .copiar-partes .cp-grupo{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:6px;}
+  .vp-fila > .copiar-partes .lbl-sub{margin:0 0 1px 2px;}
+  .vp-fila > .copiar-partes .btn{width:100%;justify-content:flex-start;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  @media (max-width:1100px){
+    .vp-fila{flex-direction:column;align-items:stretch;}
+    .vp-fila > .copiar-partes{order:-1;flex:none;width:auto;flex-direction:row;flex-wrap:wrap;position:static;max-height:none;border-left:none;border-bottom:1px solid #e6e2d3;}
+    .vp-fila > .copiar-partes .cp-grupo{flex-direction:row;flex-wrap:wrap;align-items:center;}
+    .vp-fila > .copiar-partes .btn{width:auto;}
+    .vp-fila > .copiar-partes .cp-ayuda{display:none;}
+  }
 
   .panel{
     background:#fff;border-radius:14px;
@@ -3031,7 +3049,6 @@ window.addEventListener('load', () => {
         <button type="button" class="btn btn-primary btn-sm" onclick="bitacoraAgregarDesdeDocumento()" id="confirmarProductosTarea">Confirmar tareas seleccionadas</button>
         <button type="button" class="btn btn-outline btn-sm" onclick="cerrarProductosTarea()">Cancelar</button>
       </div>
-      <div class="copiar-partes" id="copiarPartes"></div>
 
       <!-- Vista previa: «Documento» muestra las hojas tal como se exportan
            (se dibuja el mismo PDF que genera «Descargar PDF»); «Editar texto»
@@ -3042,6 +3059,10 @@ window.addEventListener('load', () => {
         <button type="button" class="vp-btn vp-full" onclick="editorCompleto(true)" title="Redactar en pantalla completa, con aspecto de Word (Esc para salir)">⛶ Pantalla completa</button>
         <span class="vp-estado" id="docPreviewEstado"></span>
       </div>
+      <!-- El documento a la izquierda y, a su lado, «Copiar por parte» en columna:
+           cada botón copia esa parte y la resalta en el texto. -->
+      <div class="vp-fila">
+      <div class="vp-cuerpo">
       <div id="docPreview" class="doc-preview" title="Doble clic para editar el texto">
         <div id="docPreviewPaginas" class="doc-paginas"></div>
       </div>
@@ -3070,6 +3091,9 @@ window.addEventListener('load', () => {
           <textarea id="preview" spellcheck="false" oninput="onPreviewInput()"></textarea>
         </div>
       </div>
+      </div><!-- /vp-cuerpo -->
+      <aside class="copiar-partes" id="copiarPartes" aria-label="Copiar por parte"></aside>
+      </div><!-- /vp-fila -->
 
       <!-- Párrafos que el usuario editó a mano: se conservan aunque cambien los datos
            del formulario, y desde aquí se puede devolver cada uno a su texto automático. -->
@@ -17722,7 +17746,7 @@ function renderFieldsGrid(partes, bloques){
   const mir0 = q('previewMirror'); if(mir0) mir0.innerHTML = '';
   if(typeof actualizarInsigniaErrores === 'function') actualizarInsigniaErrores();
   /* Los campos de una misma pestaña del sistema (De, A, Distribución) van agrupados. */
-  let html = '<span class="lbl-cp">Copiar por parte:</span>', abierto = null;
+  let html = '<span class="lbl-cp">⧉ Copiar por parte</span><span class="cp-ayuda">Haz clic en una parte: se copia y queda marcada en el texto.</span>', abierto = null;
   window._partesCopia.forEach((c, i)=>{
     if((c.sub || null) !== abierto){
       if(abierto) html += '</span>';
