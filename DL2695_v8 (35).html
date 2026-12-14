@@ -17648,14 +17648,17 @@ function partesSistema(gen, lista, tipo){
   const lDe = String(bDe ? bDe.texto : (de('Emisor (DE)') || {}).texto || '').replace(/^\s*DE\s*:\s*/i, '').split('\n').map(x => x.trim()).filter(Boolean);
   let emNombre = '', emCargo = '';
   if(lDe.length > 1){ emNombre = lDe[0]; emCargo = lDe.slice(1).join(' '); } else emCargo = lDe[0] || '';
-  if(!emNombre && tipo === 'resolucion' && bFirma){
+  /* Si el «DE:» trae solo el cargo (notificaciones), el nombre se toma de la firma,
+     igual que en las resoluciones: así se copian Nombre y Cargo por separado. */
+  let nombreDeFirma = false;
+  if(!emNombre && bFirma){
     const lf = String(bFirma.texto).split('\n').map(x => x.trim()).filter(Boolean);
-    if(lf.length > 1 && !/SECRETARI|MINISTERI/i.test(lf[0])) emNombre = lf[0];
+    if(lf.length > 1 && !/SECRETARI|MINISTERI|^DE\s*:/i.test(lf[0])){ emNombre = lf[0]; nombreDeFirma = true; }
   }
-  const marcaDe = t => bDe && t ? [{id: 'de', linea: t}] : null;
+  const marcaDe = t => !t ? null : nombreDeFirma ? [{id: 'firma', linea: t}] : bDe ? [{id: 'de', linea: t}] : null;
   const emisor = () => {
     usados.add('Emisor (DE)');
-    if(emNombre) poner('De (Emisor)', 'Nombre', emNombre, bDe ? ['de'] : [], marcaDe(emNombre));
+    if(emNombre) poner('De (Emisor)', 'Nombre', emNombre, nombreDeFirma ? ['firma'] : bDe ? ['de'] : [], marcaDe(emNombre));
     poner('De (Emisor)', 'Cargo', emCargo, bDe ? ['de'] : [], bDe ? (lDe.length > 1 ? lDe.slice(1) : lDe).map(x => ({id: 'de', linea: x})) : null);
   };
   /* Distribución: el sistema pide una línea por casilla («Agregar Destinatario»). */
