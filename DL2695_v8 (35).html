@@ -4550,9 +4550,15 @@ window.addEventListener('load', () => {
   tr.fila-tercero td:first-child{box-shadow:inset 4px 0 0 #6f42c1;}
   tr.fila-tercero td.col-tercero{background:#efe7fb !important;}
   /* «¿Modificar?» (solo Tramitación B): el documento hay que corregirlo o rehacerlo. */
-  .col-modificar{width:74px;text-align:center;font-size:11px;}
-  td.col-modificar{text-align:center;}
-  td.col-modificar label{display:inline-flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;font-size:10px;color:#b45309;font-weight:600;}
+  .col-modificar{width:150px;text-align:center;font-size:11px;}
+  td.col-modificar{text-align:left;white-space:nowrap;}
+  td.col-modificar label{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:11px;color:#495057;line-height:1.25;}
+  td.col-modificar .mod-principal{justify-content:center;}
+  td.col-modificar .mod-opciones{display:none;margin-top:4px;padding-top:4px;border-top:1px dashed #f0c27a;}
+  tr.fila-modificar td.col-modificar .mod-opciones{display:block;}
+  tr.fila-modificar td.col-modificar .mod-principal{color:#b45309;font-weight:700;justify-content:flex-start;}
+  td.col-modificar .mod-opciones label{padding:1px 0;}
+  td.col-modificar .mod-opciones input:checked + span{color:#b45309;font-weight:700;}
   tr.fila-modificar td:first-child{box-shadow:inset 4px 0 0 #f59f00;}
   tr.fila-modificar td.col-modificar{background:#fff1d6 !important;}
   tr.fila-modificar td:nth-child(3){color:#b45309;font-weight:700;}
@@ -10159,6 +10165,20 @@ window.addEventListener('load', () => {
     }
     /* «¿Modificar?»: casilla propia de Tramitación B para dejar marcado que ese documento
        hay que modificarlo (pendiente de corrección). No toca «¿Lista?» ni la Bitácora. */
+    const MOD_OPCIONES = [{k: &#x27;plano&#x27;, t: &#x27;Plano&#x27;}, {k: &#x27;informe&#x27;, t: &#x27;Informe técnico&#x27;}, {k: &#x27;minuta&#x27;, t: &#x27;Minuta de deslindes&#x27;}];
+    function modQue(fila){ return Array.from(fila.querySelectorAll(&#x27;.modopc:checked&#x27;)).map(c =&gt; c.dataset.k); }
+    function marcarModOpcion(chk){
+        const tr = chk.closest(&quot;tr&quot;);
+        guardarDatos();
+        const aviso = tr.closest(&quot;.tab-content&quot;) &amp;&amp; tr.closest(&quot;.tab-content&quot;).querySelector(&quot;.storage-status&quot;);
+        const que = MOD_OPCIONES.filter(o =&gt; modQue(tr).includes(o.k)).map(o =&gt; o.t);
+        if(aviso){
+            if(!aviso.dataset.base) aviso.dataset.base = aviso.textContent;
+            aviso.textContent = &quot;✎ Exp. &quot; + tr.cells[2].textContent.trim() + (que.length ? &quot; · modificar: &quot; + que.join(&quot;, &quot;) + &quot;.&quot; : &quot; · falta elegir qué modificar.&quot;);
+            clearTimeout(aviso._t);
+            aviso._t = setTimeout(() =&gt; { aviso.textContent = aviso.dataset.base; }, 4000);
+        }
+    }
     function ponerCheckModificar(fila){
         if(!fila || !fila.cells || fila.querySelector(&quot;.modificarcheck&quot;)) return;
         const tabla = fila.closest(&quot;table&quot;);
@@ -10166,7 +10186,8 @@ window.addEventListener('load', () => {
         const td = document.createElement(&quot;td&quot;);
         td.className = &quot;center col-modificar&quot;;
         td.title = &quot;Marcar si este documento hay que modificarlo (queda pendiente de corrección)&quot;;
-        td.innerHTML = &#x27;&lt;label&gt;&lt;input type=&quot;checkbox&quot; class=&quot;modificarcheck&quot; onchange=&quot;marcarModificar(this)&quot;&gt;&lt;span class=&quot;mod-txt&quot;&gt;&lt;/span&gt;&lt;/label&gt;&#x27;;
+        td.innerHTML = &#x27;&lt;label class=&quot;mod-principal&quot;&gt;&lt;input type=&quot;checkbox&quot; class=&quot;modificarcheck&quot; onchange=&quot;marcarModificar(this)&quot;&gt;&lt;span class=&quot;mod-txt&quot;&gt;&lt;/span&gt;&lt;/label&gt;&#x27;
+            + &#x27;&lt;div class=&quot;mod-opciones&quot;&gt;&#x27; + MOD_OPCIONES.map(o =&gt; &#x27;&lt;label title=&quot;Hay que modificar: &#x27; + o.t + &#x27;&quot;&gt;&lt;input type=&quot;checkbox&quot; class=&quot;modopc&quot; data-k=&quot;&#x27; + o.k + &#x27;&quot; onchange=&quot;marcarModOpcion(this)&quot;&gt;&lt;span&gt;&#x27; + o.t + &#x27;&lt;/span&gt;&lt;/label&gt;&#x27;).join(&#x27;&#x27;) + &#x27;&lt;/div&gt;&#x27;;
         fila.appendChild(td);
     }
     function ponerChecksModificar(){
@@ -10184,7 +10205,7 @@ window.addEventListener('load', () => {
         const chk = fila.querySelector(&quot;.modificarcheck&quot;);
         const on = !!(chk &amp;&amp; chk.checked);
         fila.classList.toggle(&quot;fila-modificar&quot;, on);
-        const t = fila.querySelector(&quot;.mod-txt&quot;); if(t) t.textContent = on ? &quot;✎ Modificar&quot; : &quot;&quot;;
+        const t = fila.querySelector(&quot;.mod-txt&quot;); if(t) t.textContent = on ? &quot;✎ Modificar:&quot; : &quot;&quot;;
     }
     function marcarModificar(chk){
         const tr = chk.closest(&quot;tr&quot;);
@@ -10481,7 +10502,7 @@ function agregarFilaAsignada(tabla, item){
   ponerCheckTercero(fila);
   { const t = fila.querySelector(&#x27;.tercerocheck&#x27;); if(t) t.checked = false; fila.classList.remove(&#x27;fila-tercero&#x27;); }
   ponerCheckModificar(fila);
-  { const m = fila.querySelector(&#x27;.modificarcheck&#x27;); if(m) m.checked = false; pintarModificar(fila); }
+  { const m = fila.querySelector(&#x27;.modificarcheck&#x27;); if(m) m.checked = false; fila.querySelectorAll(&#x27;.modopc&#x27;).forEach(c =&gt; c.checked = false); pintarModificar(fila); }
   fila.querySelectorAll(&#x27;select,input[type=text]&#x27;).forEach(el=&gt;el.value=&#x27;&#x27;);
   if(item.adjunto){
     const enlace=document.createElement(&#x27;button&#x27;);
@@ -10590,6 +10611,7 @@ function prepararImportacion(tabla){
                     checked: checkbox ? checkbox.checked : false,
                     tercero: !!(fila.querySelector(&quot;.tercerocheck&quot;) &amp;&amp; fila.querySelector(&quot;.tercerocheck&quot;).checked),
                     modificar: !!(fila.querySelector(&quot;.modificarcheck&quot;) &amp;&amp; fila.querySelector(&quot;.modificarcheck&quot;).checked),
+                    modificarQue: modQue(fila),
                     evaluacion: select ? select.value : &quot;&quot;,
                     observacion: input ? input.value : &quot;&quot;,
                     etapa: etapaSel ? etapaSel.value : &quot;&quot;,
@@ -10633,6 +10655,7 @@ function prepararImportacion(tabla){
                         if (terceroChk) terceroChk.checked = !!item.tercero &amp;&amp; !!item.checked;
                         const modChk = fila.querySelector(&quot;.modificarcheck&quot;);
                         if (modChk) modChk.checked = !!item.modificar;
+                        fila.querySelectorAll(&quot;.modopc&quot;).forEach(c =&gt; { c.checked = Array.isArray(item.modificarQue) &amp;&amp; item.modificarQue.includes(c.dataset.k); });
                         if (select &amp;&amp; item.evaluacion !== undefined) select.value = item.evaluacion;
                         if (input &amp;&amp; item.observacion !== undefined) input.value = item.observacion;
                         if (etapaSel &amp;&amp; item.etapa !== undefined) etapaSel.value = item.etapa;
@@ -10693,7 +10716,10 @@ function prepararImportacion(tabla){
                 const select = td.querySelector(&quot;select&quot;);
                 const input = td.querySelector(&quot;input[type=&#x27;text&#x27;]&quot;);
                 
-                if (checkbox) {
+                if (td.classList.contains(&quot;col-modificar&quot;)) {
+                    const que = MOD_OPCIONES.filter(o =&gt; modQue(row).includes(o.k)).map(o =&gt; o.t);
+                    rowData.push(checkbox &amp;&amp; checkbox.checked ? &quot;SÍ&quot; + (que.length ? &quot;: &quot; + que.join(&quot;, &quot;) : &quot;&quot;) : &quot;NO&quot;);
+                } else if (checkbox) {
                     rowData.push(checkbox.checked ? &quot;SÍ&quot; : &quot;NO&quot;);
                 } else if (select) {
                     rowData.push(select.value);
