@@ -28365,6 +28365,14 @@ try{
   .rg-burbuja .rg-fuente{display:block;margin-top:10px;padding-top:8px;border-top:1px dashed #d8e1ee;font-size:11px;color:#5d6f8a;}
   #rgPanel .rg-app{display:inline-block;font-size:10.5px;font-weight:700;color:#1f6b3a;background:#e5f4ea;border-radius:5px;padding:0 5px;margin-right:3px;}
   .rg-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px;}
+  .rg-puntos{display:inline-flex;gap:4px;padding:3px 2px;}
+  .rg-puntos i{width:7px;height:7px;border-radius:50%;background:#9aabc4;animation:rgPunto 1s infinite ease-in-out;}
+  .rg-puntos i:nth-child(2){animation-delay:.15s;} .rg-puntos i:nth-child(3){animation-delay:.3s;}
+  @keyframes rgPunto{0%,80%,100%{opacity:.3;transform:translateY(0);}40%{opacity:1;transform:translateY(-3px);}}
+  .rg-seguir{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding-top:8px;border-top:1px dashed #d8e1ee;}
+  .rg-seguir button{font:inherit;font-size:11.5px;background:transparent;border:1px solid #c9d5e6;color:#355b8c;border-radius:999px;padding:3px 10px;cursor:pointer;}
+  .rg-seguir button:hover{background:#eef3fa;}
+  .rg-burbuja ul{margin:6px 0;padding-left:18px;} .rg-burbuja li{margin:2px 0;}
   .rg-chips button{border:1px solid #c6d4e9;background:#eef3fb;color:#123a6b;border-radius:999px;padding:5px 12px;font-size:11.5px;cursor:pointer;text-align:left;line-height:1.4;}
   .rg-chips button:hover{background:#dde7f6;}
   .rg-sec-tit{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#6a7a92;margin:20px 0 10px;}
@@ -29501,6 +29509,38 @@ const FAQ = [
  k:'borrar todo limpiar reiniciar resetear dejar como nuevo eliminar datos guardados',
  a:`<p>Usa la opción de <b>borrar lo guardado</b>: borra solicitantes, datos, observaciones, ediciones a mano, oficio masivo, padrón y bitácora. El archivo de respaldo <b>no se borra</b>: puedes volver a cargarlo con «Abrir».</p><p>Antes, guarda un respaldo con <b>💾 Guardar</b>. Si sólo quieres otro expediente, usa <b>➕ Nuevo expediente</b>, que conserva firmas, bitácora y padrón.</p>`,
  f:'Funcionamiento del generador', t:[]},
+{id:'uConversar', cat:'Uso', q:'¿Qué cosas le puedo preguntar a Regularito?',
+ k:'regularito conversar preguntar que puedo preguntar charlar calculadora expediente seguir hilo',
+ a:`<p>Además de las preguntas frecuentes y el texto de las 5 normas, puedes <b>conversar</b> conmigo:</p><ul><li><b>Sobre tu expediente</b>: «¿qué me falta?», «resumen del expediente», «¿corresponde oficiar?», «¿el avalúo cumple el tope?», «¿qué CBR corresponde?».</li><li><b>Cálculos</b>: «¿cuándo vence la reposición si notifiqué el 10/12/2026?», «días hábiles entre el 1/12 y el 15/12», «¿cuántas hectáreas son 4.500 m2?», «¿cuánto es 1000 UTM?».</li><li><b>Seguir el hilo</b>: después de una respuesta pide «explícame más», «¿dónde dice eso?», «dame un ejemplo» o «en resumen».</li></ul><p>No uso internet: leo lo que tienes escrito en el panel de este archivo.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uCalcPlazo', cat:'Uso', q:'¿Cómo calculo cuándo vence un plazo en días hábiles?',
+ k:'calcular plazo vence vencimiento dias habiles feriados fecha limite calculadora',
+ a:`<p>Pregúntaselo a Regularito con la fecha: «¿cuándo vence la reposición si notifiqué el 10/12/2026?» o «10 días hábiles desde el 3 de diciembre». Cuenta desde el día siguiente y salta <b>sábados, domingos y feriados nacionales</b> (art. 25 Ley N° 19.880).</p><p>Si dices «por carta certificada», primero suma los <b>3 días</b> desde la recepción en Correos (art. 46 Ley N° 19.880). Si no das el número de días, uso el del recurso: reposición 5, reclamo al Subsecretario 30, oposición 60, DOM 30.</p><p>Ojo con los <b>feriados regionales</b> y los cierres del Servicio: no los conozco.</p>`,
+ f:fu('Ley N° 19.880, arts. 25 y 46', 'Funcionamiento del generador'), t:[]},
+{id:'uModificar', cat:'Uso', q:'¿Cómo marco que un expediente B necesita modificaciones?',
+ k:'modificar modificacion plano informe tecnico minuta deslindes asignaciones b check pendiente cerrar',
+ a:`<p>En <b>Asignaciones</b>, tabla de la etapa B, usa la columna <b>¿Modificar?</b>: marca el check y elige qué hay que corregir: <b>Plano</b>, <b>Informe técnico</b> o <b>Minuta de deslindes</b>.</p><p>La fila se pinta en naranjo y el expediente cuenta en la tarjeta <b>«No se pueden cerrar · modificaciones pendientes»</b>, con el detalle por tipo. Se guarda solo y sale en el Excel.</p>`,
+ f:'Funcionamiento del generador', t:['asignaciones']},
+{id:'uVerPendientes', cat:'Uso', q:'¿Cómo veo sólo los expedientes pendientes en Asignaciones?',
+ k:'ver pendientes aparte filtro asignaciones sin cerrar listas modificar solo mis pendientes',
+ a:`<p>Arriba de cada tabla de <b>Asignaciones</b> está la barra <b>Ver:</b> con <b>Todas · Pendientes · Sin cerrar · Modificar · Listas</b> y la cantidad de cada una. También puedes hacer clic en las <b>tarjetas de estadísticas</b> para filtrar.</p><p>La vista elegida se recuerda la próxima vez que abras el archivo.</p>`,
+ f:'Funcionamiento del generador', t:['asignaciones']},
+{id:'uCopiarLateral', cat:'Uso', q:'¿Dónde está «Copiar por parte»?',
+ k:'copiar por parte columna lateral vertical costado documento copiar seccion nombre cargo emisor',
+ a:`<p>Es la columna discreta a la <b>derecha del documento</b>, que te acompaña al bajar. Cada botón copia una parte (vistos, considerando, resuelvo, nombre y cargo del emisor…) lista para pegar en el sistema.</p><p>En pantallas angostas aparece como una fila sobre el documento.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uGeneroAuto', cat:'Uso', q:'¿Cómo elige el generador el género del solicitante?',
+ k:'genero masculino femenino solicitante automatico nombre ocr redaccion el la senor senora',
+ a:`<p>Lo deduce del <b>nombre</b> (María → femenino) y, si leíste un documento con el <b>lector OCR</b>, también de la <b>redacción</b> («la solicitante», «el recurrente»). Cuando el nombre y el texto no coinciden te avisa para que lo revises.</p><p>Siempre puedes cambiarlo a mano en el selector junto al nombre.</p>`,
+ f:'Funcionamiento del generador', t:[]},
+{id:'uOcrHechos', cat:'Uso', q:'¿Qué hago si el lector no copia bien los hechos posesorios?',
+ k:'ocr lector hechos posesorios incompletos cortados palabras de mas corregir lectura',
+ a:`<p>El lector copia los hechos <b>textuales y completos</b> hasta el fin de la frase, y los muestra en un recuadro grande para que los revises antes de pasarlos. Si quedó algo de más (un encabezado de página, por ejemplo) bórralo ahí mismo.</p><p>Si el PDF es una foto borrosa, la lectura puede fallar: prueba con un escaneo más nítido.</p>`,
+ f:'Funcionamiento del generador', t:['informe']},
+{id:'uObsAsig', cat:'Uso', q:'¿Cómo escribo observaciones largas en Asignaciones?',
+ k:'observaciones asignaciones recuadro amplio texto largo ver todo',
+ a:`<p>El recuadro de <b>Observaciones</b> crece solo mientras escribes y muestra todo el texto. Se guarda al salir del recuadro y aparece completo en el Excel.</p>`,
+ f:'Funcionamiento del generador', t:['asignaciones']},
 {id:'uTopeAvaluo', cat:'Uso', q:'¿Por qué el generador dice 1.000 UTM y no 800 o 380?',
  k:'generador dice 1000 utm por que no 800 380 tope calculadora fecha ingreso sin fecha',
  a:`<p>Porque el tope depende de la <b>fecha de ingreso de la solicitud</b>: desde el 21-04-2025 es <b>1.000 UTM</b> (Ley N° 21.737). Si la solicitud ingresó antes, ${APP} usa <b>800 (rural) o 380 (urbano)</b>.</p><p>Si no llenas la <b>fecha de ingreso</b>, asume el tope vigente de 1.000 UTM y te avisa. Complétala para que use el que corresponde.</p>`,
@@ -29755,6 +29795,14 @@ const SINONIMOS = {
 /* Otras formas de preguntar lo mismo: Regularito compara tu pregunta con todas
    estas frases (además de la pregunta original y sus palabras clave). */
 const VARIANTES = {
+  uConversar:['que te puedo preguntar','que sabes hacer regularito','con que me ayudas','puedo conversar contigo'],
+  uCalcPlazo:['como calculo un plazo','calculadora de dias habiles','como saber cuando vence el plazo'],
+  uModificar:['como marco modificar en asignaciones','expediente con plano por corregir','marcar minuta de deslindes por modificar','informe tecnico por corregir en asignaciones'],
+  uVerPendientes:['ver solo los pendientes','filtrar asignaciones pendientes','como veo mis pendientes aparte','mostrar solo los sin cerrar'],
+  uCopiarLateral:['donde esta copiar por parte','copiar nombre y cargo del emisor','columna para copiar al costado'],
+  uGeneroAuto:['como sabe si es hombre o mujer','cambiar genero del solicitante','genero automatico del ocr'],
+  uOcrHechos:['el ocr corta los hechos posesorios','los hechos salen incompletos','el lector agrega palabras que no corresponden'],
+  uObsAsig:['observaciones no se ven completas','agrandar recuadro de observaciones'],
   quien:['quién puede postular al saneamiento','puedo regularizar mi terreno','qué persona puede pedir el título de dominio','quiénes pueden acogerse al decreto ley 2695','soy dueño sin papeles puedo postular','quién tiene derecho a sanear la propiedad','puede postular cualquier persona'],
   avaluo:['cuánto puede valer el terreno como máximo','tope de avalúo para postular','mi propiedad vale mucho puedo postular igual','avalúo sobre 800 utm','avalúo sobre 1000 utm','cuántas utm es el máximo urbano','cuál es el tope de mil utm','el avalúo supera el límite qué pasa','valor máximo del rol para regularizar'],
   desglose:['se pueden restar las construcciones del avalúo','la casa la construyó el solicitante y sube el avalúo','descontar mejoras hechas por el poseedor','avalúo desglosado para no exceder el tope','el terreno pasa el tope por la casa'],
@@ -30233,6 +30281,8 @@ function chipsFaq(ids){
 cuerpo.addEventListener('click', e => {
   const b = e.target.closest('[data-faq]');
   if(b){ responderFaq(b.dataset.faq, b.dataset.txt || b.textContent); return; }
+  const bd = e.target.closest('[data-decir]');
+  if(bd){ entrada.value = bd.dataset.decir; rgPreguntar(); return; }
   if(e.target.closest('[data-todas]')){ verTodas(); return; }
   const bf = e.target.closest('[data-fuentes]');
   if(bf){ bf.disabled = true; agregarMsg(esc('🔎 Revisa en las fuentes: ' + bf.dataset.fuentes), true); revisarFuentes(bf.dataset.fuentes); return; }
@@ -30269,7 +30319,7 @@ function verChat(){
     chatIniciado = true;
     cuerpo.innerHTML = '';
     const e = ETAPAS[tabActual()];
-    agregarMsg(`<p>¡Hola! Soy <b>Regularito</b> 🏠. Respondo con la <b>Circular N°3/2022</b>, el <b>D.L. 2.695</b>, su <b>Reglamento (D.S. 541)</b>, la <b>Ley 19.880</b> y el <b>Dictamen CGR E472.530/2024</b>.</p><p>Escribe tu duda o toca una pregunta:</p>${chipsFaq((e && e.faq ? e.faq.slice(0, 3) : []).concat(['ofDom','fallecido','etapas']).filter((x, i, a) => a.indexOf(x) === i).slice(0, 6)) + `<button type="button" class="rg-btn-ir" data-todas="1">📚 Ver todas las preguntas (${FAQ.length})</button>`}`);
+    agregarMsg(`<p>¡Hola! Soy <b>Regularito</b> 🏠. Respondo con la <b>Circular N°3/2022</b>, el <b>D.L. 2.695</b>, su <b>Reglamento (D.S. 541)</b>, la <b>Ley 19.880</b> y el <b>Dictamen CGR E472.530/2024</b>.</p><p>También <b>converso</b>: revisa conmigo <b>tu expediente</b> («¿qué me falta?»), calcula <b>plazos en días hábiles</b>, UTM y hectáreas, y pídeme «explícame más» o «¿dónde dice eso?».</p><p>Escribe tu duda o toca una pregunta:</p>${chipsDecir(['¿Qué me falta en el expediente?', '¿Cuándo vence la reposición si notifiqué hoy?'])}${chipsFaq((e && e.faq ? e.faq.slice(0, 3) : []).concat(['ofDom','fallecido','etapas']).filter((x, i, a) => a.indexOf(x) === i).slice(0, 6)) + `<button type="button" class="rg-btn-ir" data-todas="1">📚 Ver todas las preguntas (${FAQ.length})</button>`}`);
   }else{
     cuerpo.innerHTML = cuerpo.dataset.chat || cuerpo.innerHTML;
   }
@@ -30449,7 +30499,7 @@ function armarRespuestaFuentes(texto, sugerencias){
 }
 let revisando = false;
 const guardarChat = () => { if(vista === 'chat') cuerpo.dataset.chat = cuerpo.innerHTML; };
-function revisarFuentes(texto, sugerencias){
+function revisarFuentes(texto, sugerencias, titulo){
   if(revisando){ agregarMsg('<p>Dame un segundo, todavía estoy revisando la pregunta anterior 📚…</p>'); return; }
   revisando = true;
   const id = 'rgRev' + Date.now();
@@ -30457,7 +30507,7 @@ function revisarFuentes(texto, sugerencias){
   const tope = res.length ? res[0].s : 0, porDoc = {};
   res.forEach(r => { if(r.s >= tope * .35) porDoc[r.c.d] = (porDoc[r.c.d] || 0) + 1; });
   const orden = Object.keys(DOCS);
-  agregarMsg(`<div class="rg-revision" id="${id}"><div class="rg-rev-tit"><span class="rg-spin"></span><span>No la tengo en mi lista: voy a revisar las fuentes…</span></div><ul>`
+  agregarMsg(`<div class="rg-revision" id="${id}"><div class="rg-rev-tit"><span class="rg-spin"></span><span>${titulo || 'No la tengo en mi lista: voy a revisar las fuentes…'}</span></div><ul>`
     + orden.map(d => `<li data-d="${d}"><span class="rg-rev-ico">${DOCS[d].ico}</span><span class="rg-rev-n">${DOCS[d].n}</span><span class="rg-rev-est">en espera</span></li>`).join('') + `</ul></div>`);
   yo.classList.add('rg-pensando');
   const estado = (d, clase, txt) => {
@@ -30520,15 +30570,276 @@ function responderFaq(id, textoPregunta){
   const x = FAQ_POR_ID[id]; if(!x) return;
   if(!chatIniciado){ chatIniciado = true; cuerpo.dataset.chat = ''; }
   agregarMsg(esc(textoPregunta || x.q), true);
-  setTimeout(() => agregarMsg(htmlRespuesta(x, relacionadasDe(x))), 260);
+  ultimaFaq = id; contexto = {texto: x.q, id};
+  escribiendo(420, () => agregarMsg(htmlRespuesta(x, relacionadasDe(x)) + chipsSeguir()));
 }
-let contexto = {texto: '', id: ''};
-const CHARLA = [
-  [/^(hola|buenas|buenos dias|buenas tardes|hey|ola)\b/, '¡Hola! 👋 ¿En qué te ayudo? Puedes preguntarme por plazos, oficios, requisitos o cómo usar el generador.'],
-  [/(gracias|vale|ok|perfecto|genial|buena)\b/, '¡De nada! 🏠✓ Aquí estaré, abajo a la derecha.'],
-  [/(quien eres|que eres|como te llamas|tu nombre)/, 'Soy <b>Regularito</b>, el asistente del generador. Te recuerdo lo importante de cada etapa, respondo preguntas frecuentes con los 5 documentos del repositorio y te doy consejos.'],
-  [/(chiste|broma)/, '¿Sabes por qué la casa nunca se pierde? Porque siempre tiene sus <b>deslindes</b> claros. 😄']
+/* ==================================================================
+   CONVERSACIÓN: Regularito sigue el hilo («explícame más», «¿dónde
+   dice eso?», «dame un ejemplo»), lee el expediente abierto («¿qué me
+   falta?», «¿corresponde oficiar?», «¿cumple el avalúo?»), calcula
+   plazos en días hábiles, UTM y superficies, y conversa un poco.
+   Todo funciona sin internet, con lo que hay en este archivo.
+   ================================================================== */
+const nrm = t => sinTildes(String(t || '')).toLowerCase().replace(/[¿?¡!;:]+/g, ' ').replace(/\s+/g, ' ').trim();
+const MESES_CV = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIAS_CV = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const largo = d => DIAS_CV[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES_CV[d.getMonth()] + ' de ' + d.getFullYear();
+const nf = (n, dec) => Number(n).toLocaleString('es-CL', {minimumFractionDigits: dec || 0, maximumFractionDigits: dec == null ? 2 : dec});
+/* Feriados nacionales de Chile (los que caen en día hábil importan para el cómputo). */
+const FERIADOS_CL = new Set([
+  '2025-01-01','2025-04-18','2025-04-19','2025-05-01','2025-05-21','2025-06-20','2025-07-16','2025-08-15','2025-09-18','2025-09-19','2025-10-31','2025-11-01','2025-12-08','2025-12-25',
+  '2026-01-01','2026-04-03','2026-04-04','2026-05-01','2026-05-21','2026-06-21','2026-06-29','2026-07-16','2026-08-15','2026-09-18','2026-09-19','2026-10-12','2026-10-31','2026-11-01','2026-12-08','2026-12-25',
+  '2027-01-01','2027-03-26','2027-03-27','2027-05-01','2027-05-21','2027-06-21','2027-06-28','2027-07-16','2027-08-15','2027-09-18','2027-09-19','2027-10-11','2027-10-31','2027-11-01','2027-12-08','2027-12-25'
+]);
+const esHabil = d => d.getDay() !== 0 && d.getDay() !== 6 && !FERIADOS_CL.has(iso(d));
+function sumarHabiles(desde, n){
+  const d = new Date(desde.getFullYear(), desde.getMonth(), desde.getDate());
+  let k = 0;
+  while(k < n){ d.setDate(d.getDate() + 1); if(esHabil(d)) k++; }
+  return d;
+}
+function habilesEntre(a, b){
+  let n = 0; const d = new Date(a.getFullYear(), a.getMonth(), a.getDate()), fin = new Date(b.getFullYear(), b.getMonth(), b.getDate());
+  while(d < fin){ d.setDate(d.getDate() + 1); if(esHabil(d)) n++; }
+  return n;
+}
+/* Fechas escritas de muchas formas: «12/12/2026», «12-12», «12 de diciembre», «hoy», «ayer», «mañana». */
+function fechasEn(t){
+  const n = nrm(t), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const out = [];
+  const re = /\b(\d{1,2})\s*[\/.-]\s*(\d{1,2})(?:\s*[\/.-]\s*(\d{2,4}))?\b|\b(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de|del)\s+(\d{4}))?|\b(hoy|ayer|manana|pasado manana)\b/g;
+  let m;
+  while((m = re.exec(n))){
+    let d;
+    if(m[7]){ d = new Date(hoy); d.setDate(d.getDate() + ({hoy: 0, ayer: -1, manana: 1, 'pasado manana': 2})[m[7]]); }
+    else if(m[4]){ const mes = MESES_CV.indexOf(m[5].replace('setiembre', 'septiembre')); d = new Date(m[6] ? +m[6] : hoy.getFullYear(), mes, +m[4]); }
+    else{ let a = m[3] ? +m[3] : hoy.getFullYear(); if(a < 100) a += 2000; const mes = +m[2] - 1; if(mes < 0 || mes > 11) continue; d = new Date(a, mes, +m[1]); }
+    if(!isNaN(d)) out.push({d, i: m.index});
+  }
+  return out;
+}
+const numeroEn = s => { const m = String(s).match(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?/); if(!m) return NaN; let x = m[0]; x = /\.\d{3}(?!\d)/.test(x) && !/,/.test(x) ? x.replace(/\./g, '') : x.replace(/\./g, '').replace(',', '.'); return parseFloat(x); };
+
+/* ---------- Lo que hay en el expediente abierto ---------- */
+const campo = id => { try{ const el = document.getElementById(id); if(!el) return ''; if(el.tagName === 'SELECT') return el.value ? (el.selectedOptions[0] || {}).textContent.trim() : ''; return String(el.value || '').trim(); }catch(e){ return ''; } };
+function datosExpediente(){
+  let s = [];
+  try{ s = typeof sols === 'function' ? sols().filter(p => p && String(p.nombre || '').trim()) : []; }catch(e){}
+  const p = s[0] || {};
+  return {
+    exp: campo('expN'), nombre: p.nombre || '', rut: p.rut || '', varios: s.length,
+    comuna: campo('comuna'), provincia: campo('provincia'), ubicacion: campo('ubicacion'),
+    superficie: campo('superficie'), unidad: campo('supUnidad'), tipo: campo('tipoBien'), calidad: campo('calidadBien'),
+    rol: campo('rolAvaluo'), avaluo: campo('avaluoTotal'), avaluoProp: campo('avaluoProporcional'), fechaSol: campo('fechaSolicitud'),
+    anios: campo('aniosPosesion'), modo: campo('modoAdq'), cbr: campo('cbr'), fojas: campo('fojas'), num: campo('numInsc'), anio: campo('anioInsc'),
+    sinInsc: !!(document.getElementById('sinInscripcion') || {}).checked
+  };
+}
+function faltantes(x){
+  const f = [];
+  if(!x.exp) f.push('N° de expediente');
+  if(!x.nombre) f.push('nombre del solicitante');
+  if(!x.rut) f.push('RUT del solicitante');
+  if(!x.fechaSol) f.push('fecha de ingreso de la solicitud (fija el tope de avalúo)');
+  if(!x.comuna) f.push('comuna');
+  if(!x.ubicacion) f.push('dirección / sector');
+  if(!x.superficie) f.push('superficie');
+  if(!x.tipo) f.push('tipo de bien (rural o urbano)');
+  if(!x.calidad) f.push('calidad del inmueble');
+  if(!x.rol) f.push('rol de avalúo');
+  if(!x.avaluo) f.push('avalúo fiscal');
+  if(!x.anios) f.push('años de posesión');
+  if(!x.modo) f.push('forma de adquisición (título aparente)');
+  if(!x.sinInsc){ if(!x.cbr) f.push('Conservador (CBR)'); if(!x.fojas || !x.num || !x.anio) f.push('fojas, número y año de la inscripción'); }
+  return f;
+}
+function respFaltantes(){
+  const x = datosExpediente(), f = faltantes(x);
+  if(!f.length) return `<p>✅ Revisé el expediente${x.exp ? ' <b>' + esc(x.exp) + '</b>' : ''} y tiene <b>todos los datos principales</b> completos.</p><p>Antes de enviarlo a firma, pulsa <b>🔍 Revisar errores</b> para ver si algo no calza entre sí.</p>`;
+  return `<p>En el expediente${x.exp ? ' <b>' + esc(x.exp) + '</b>' : ' abierto'} me faltan <b>${f.length}</b> dato${f.length === 1 ? '' : 's'}:</p><ul>${f.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="rg-ctx">Los completas en el panel de la izquierda; el documento se actualiza solo.</p>`;
+}
+function respResumen(){
+  const x = datosExpediente();
+  if(!x.exp && !x.nombre && !x.comuna) return '<p>Todavía no hay datos en el expediente abierto. Empieza por el <b>N° de expediente</b> y el <b>solicitante</b> en el panel de la izquierda, o usa el <b>Lector de documentos</b> para leerlos de un PDF.</p>';
+  const fila = (k, v) => v ? `<li><b>${k}:</b> ${esc(v)}</li>` : '';
+  const f = faltantes(x);
+  return `<p>📁 Así va el expediente${x.exp ? ' <b>' + esc(x.exp) + '</b>' : ''}:</p><ul>`
+    + fila('Solicitante', x.nombre + (x.varios > 1 ? ' y ' + (x.varios - 1) + ' más' : ''))
+    + fila('Inmueble', [x.ubicacion, x.comuna, x.provincia].filter(Boolean).join(', '))
+    + fila('Superficie', x.superficie ? x.superficie + ' ' + (x.unidad || '') : '')
+    + fila('Tipo y calidad', [x.tipo, x.calidad].filter(Boolean).join(' · '))
+    + fila('Rol y avalúo', [x.rol ? 'Rol ' + x.rol : '', x.avaluo ? 'avalúo ' + x.avaluo : ''].filter(Boolean).join(' · '))
+    + fila('Posesión', [x.anios ? x.anios + ' años' : '', x.modo].filter(Boolean).join(' · '))
+    + fila('Inscripción', x.sinInsc ? 'carece de inscripción' : [x.fojas ? 'fs. ' + x.fojas : '', x.num ? 'N° ' + x.num : '', x.anio, x.cbr ? 'CBR ' + x.cbr : ''].filter(Boolean).join(' '))
+    + `</ul>` + (f.length ? `<p>⚠ Faltan ${f.length}: ${esc(f.slice(0, 4).join(', '))}${f.length > 4 ? '…' : ''}.</p>` : '<p>✅ Datos principales completos.</p>');
+}
+function respOficiar(){
+  let r = null;
+  try{ r = typeof evaluarOficios === 'function' ? evaluarOficios() : null; }catch(e){}
+  if(!r) return null;
+  const ico = {si: '📨', no: '🚫', revisar: '❓'}[r.ver] || '📨';
+  const tit = {si: 'Sí corresponde oficiar a la DOM, SERVIU y SEREMI MINVU', no: 'No corresponde oficiar a la DOM', revisar: 'Todavía no puedo decidirlo'}[r.ver] || 'Oficios';
+  return `<p>${ico} <b>${tit}</b> para este expediente.</p><p>${esc(r.motivo || '')}</p>`
+    + (r.factores && r.factores.length ? `<ul>${r.factores.map(f => `<li>${f.e === 'ok' ? '✔' : f.e === 'mal' ? '✕' : '…'} ${esc(f.t)}</li>`).join('')}</ul>` : '')
+    + (r.extra && r.extra.length ? `<p class="rg-ctx">${r.extra.map(esc).join('<br>')}</p>` : '')
+    + `<button type="button" class="rg-btn-ir" data-ir-tab="oficios">Ir a Oficios →</button>`;
+}
+function respAvaluo(){
+  const x = datosExpediente();
+  let reg = null; try{ reg = typeof regimenActual === 'function' ? regimenActual() : null; }catch(e){}
+  const tope = reg && reg.factor ? reg.factor : 1000;
+  const k = /^\d{4}-\d{2}/.test(x.fechaSol) ? x.fechaSol.slice(0, 7) : (new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0'));
+  let utm = null; try{ utm = UTM.valorPara(k); }catch(e){}
+  const av = parseNum(x.avaluo);
+  let html = `<p>El tope que aplica es <b>${nf(tope, 0)} UTM</b>${reg && reg.sinFecha ? ' (sin fecha de ingreso se asume el vigente)' : reg && !reg.nuevo ? ' (solicitud ingresada antes del 21-04-2025)' : ' (Ley N° 21.737)'}.</p>`;
+  if(utm && utm.valor){
+    const pesos = tope * utm.valor;
+    html += `<p>Con la UTM de ${MESES_CV[+utm.k.slice(5, 7) - 1]} de ${utm.k.slice(0, 4)} (<b>$${nf(utm.valor, 0)}</b>), el tope equivale a <b>$${nf(pesos, 0)}</b>.</p>`;
+    if(av > 0){
+      const enUtm = av / utm.valor;
+      html += av < pesos ? `<p>✅ El avalúo del expediente (<b>$${nf(av, 0)}</b> ≈ ${nf(enUtm, 1)} UTM) <b>está bajo el tope</b>.</p>`
+                         : `<p>⚠ El avalúo del expediente (<b>$${nf(av, 0)}</b> ≈ ${nf(enUtm, 1)} UTM) <b>supera el tope</b>. Revisa si corresponde descontar construcciones del solicitante (avalúo desglosado).</p>`;
+    } else html += '<p>Escribe el <b>avalúo fiscal</b> en el panel y te digo si cumple.</p>';
+  }
+  return html;
+}
+function respCbr(){
+  const x = datosExpediente();
+  if(!x.comuna && !x.cbr) return '<p>Primero elige la <b>comuna</b> del inmueble y te digo qué Conservador corresponde.</p>';
+  return `<p>Para ${x.comuna ? 'la comuna de <b>' + esc(x.comuna) + '</b>' : 'este expediente'} el generador tiene el <b>CBR de ${esc(x.cbr || '—')}</b>.</p>`
+    + (/^(maule|san clemente|longavi)$/.test(nrm(x.comuna)) ? `<p>Ojo: ${esc(x.comuna)} tiene <b>Conservador nuevo</b>. Si la inscripción es anterior a su creación, está en el antiguo (Talca o Linares) y la nueva inscripción va en el nuevo.</p>` : '');
+}
+
+/* ---------- Calculadoras ---------- */
+function respPlazo(t){
+  const n = nrm(t), fs = fechasEn(t);
+  let dias = (n.match(/(\d{1,3})\s*dias?\s*(?:habiles?)?/) || [])[1];
+  let que = '';
+  if(!dias){
+    if(/reposicion/.test(n)){ dias = 5; que = 'reposición (art. 59 Ley 19.880)'; }
+    else if(/jerarquico|subsecretario/.test(n)){ dias = 30; que = 'reclamo ante el Subsecretario (Reglamento)'; }
+    else if(/oposicion|oponer/.test(n)){ dias = 60; que = 'oposición, desde la última publicación (D.L. 2.695)'; }
+    else if(/\bdom\b|serviu|minvu|respuesta del oficio|respondan/.test(n)){ dias = 30; que = 'espera de respuesta de DOM, SERVIU o MINVU'; }
+    else if(/reiter/.test(n)){ dias = 10; que = 'reiteración del oficio'; }
+  }
+  if(!dias) return null;
+  if(que && !fs.length && !/(vence|vencimiento|fecha limite|ultimo dia)/.test(n)) return null;
+  dias = +dias;
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  let desde = fs.length ? fs[0].d : hoy, notas = [];
+  if(/carta|correo certificad/.test(n)){
+    const recep = new Date(desde); recep.setDate(recep.getDate() + 3);
+    notas.push(`Carta recibida en Correos el ${largo(desde)}. Se entiende notificado al <b>tercer día</b>: el <b>${largo(recep)}</b>.`);
+    desde = recep;
+  }
+  const vence = sumarHabiles(desde, dias), faltan = habilesEntre(hoy, vence);
+  return (notas.length ? `<p>✉ ${notas.join(' ')}</p>` : '')
+    + `<p>📅 ${que ? 'Plazo de <b>' + que + '</b>: ' : ''}<b>${dias} días hábiles</b> contados desde el ${largo(desde)}${notas.length ? ' (notificación)' : fs.length ? '' : ' (hoy)'}.</p>`
+    + `<p>👉 Vence el <b>${largo(vence)}</b>.${vence >= hoy ? ` Quedan <b>${faltan}</b> día${faltan === 1 ? '' : 's'} hábil${faltan === 1 ? '' : 'es'} desde hoy.` : ' <b>Ya venció.</b>'}</p>`
+    + `<p class="rg-ctx">No cuento sábados, domingos ni feriados nacionales (art. 25 Ley 19.880). Revisa si hubo un feriado regional o un cierre del Servicio.</p>`;
+}
+function respEntreFechas(t){
+  const fs = fechasEn(t); if(fs.length < 2) return null;
+  const [a, b] = fs[0].d <= fs[1].d ? [fs[0].d, fs[1].d] : [fs[1].d, fs[0].d];
+  const corr = Math.round((b - a) / 864e5), hab = habilesEntre(a, b);
+  return `<p>Entre el ${largo(a)} y el ${largo(b)} hay <b>${hab} días hábiles</b> y ${corr} días corridos.</p><p class="rg-ctx">Cuento desde el día siguiente al primero, sin sábados, domingos ni feriados nacionales.</p>`;
+}
+function respSuperficie(t){
+  const n = nrm(t);
+  const m = n.match(/(\d[\d.,]*)\s*(m2|m²|mt2|mts2|metros(?: cuadrados)?|ha|has|hectareas?)\b/);
+  if(!m) return null;
+  const v = numeroEn(m[1]); if(!(v > 0)) return null;
+  const esHa = /^h/.test(m[2]);
+  const ha = h => Number(h).toLocaleString('es-CL', {maximumFractionDigits: 4});
+  const r = esHa ? `<b>${ha(v)} ha</b> = <b>${nf(v * 10000)} m²</b>` : `<b>${nf(v)} m²</b> = <b>${ha(v / 10000)} ha</b>`;
+  const m2 = esHa ? v * 10000 : v;
+  return `<p>📐 ${r}.</p><p class="rg-ctx">${m2 < 5000 ? 'Es <b>menor a 5.000 m²</b>: si es rural y viene de una compra de derechos, revisa si corresponde oficiar a la DOM.' : 'Es de <b>5.000 m² o más</b>: por superficie no corresponde la consulta a la DOM.'}</p>`;
+}
+function respUtm(t){
+  const n = nrm(t);
+  let ult = null; try{ ult = UTM.valorPara(UTM.ultimoMes); }catch(e){}
+  if(!ult) return null;
+  const nombreMes = k => MESES_CV[+k.slice(5, 7) - 1] + ' de ' + k.slice(0, 4);
+  const mUtm = n.match(/(\d[\d.,]*)\s*utm/), mPesos = n.match(/\$\s*(\d[\d.,]*)|(\d{1,3}(?:\.\d{3}){1,})\s*(?:pesos)?/);
+  if(mUtm && !/\$/.test(n)){ const v = numeroEn(mUtm[1]); return `<p>💲 <b>${nf(v)} UTM</b> = <b>$${nf(v * ult.valor, 0)}</b> con la UTM de ${nombreMes(ult.k)} ($${nf(ult.valor, 0)}).</p>`; }
+  if(mPesos){ const v = numeroEn(mPesos[1] || mPesos[2]); return `<p>💲 <b>$${nf(v, 0)}</b> = <b>${nf(v / ult.valor, 2)} UTM</b> con la UTM de ${nombreMes(ult.k)} ($${nf(ult.valor, 0)}).</p>`; }
+  return `<p>💲 La última UTM que tengo es la de <b>${nombreMes(ult.k)}: $${nf(ult.valor, 0)}</b>. Para el tope de avalúo se usa la del <b>mes de ingreso</b> de la solicitud.</p>${chipsFaq(['uUtm'])}`;
+}
+function respAnios(t){
+  const n = nrm(t), m = n.match(/\b(?:desde|en)\s+(?:el\s+)?(?:ano\s+)?(19\d{2}|20\d{2})\b/);
+  if(!m) return null;
+  const a = +m[1], hoy = new Date(), anios = hoy.getFullYear() - a;
+  return `<p>Desde ${a} hasta hoy van <b>${anios} años</b> (aprox.).</p><p class="rg-ctx">${anios >= 5 ? '✔ Supera los <b>5 años</b> de posesión que pide el D.L. 2.695.' : '✕ No alcanza los <b>5 años</b> de posesión que pide el D.L. 2.695 (salvo que agregue la de sus antecesores).'}</p>`;
+}
+
+/* ---------- Charla ---------- */
+function nombrePerfil(){ try{ const p = JSON.parse(localStorage.getItem('dl2695_perfil') || 'null'); return p && p.nombre ? p.nombre.split(/\s+/)[0] : ''; }catch(e){ return ''; } }
+function saludoHora(){ const h = new Date().getHours(); return h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches'; }
+const al = a => a[Math.floor(Math.random() * a.length)];
+const EJEMPLOS = ['¿Qué me falta en el expediente?', '¿Corresponde oficiar a la DOM?', '¿Cuándo vence la reposición si notifiqué el 10/12/2026?', '¿Cuántas hectáreas son 4.500 m2?', '¿Cuánto es 1000 UTM?', '¿El avalúo cumple el tope?', 'Resumen del expediente', '¿Qué hago si el solicitante falleció?'];
+const chipsDecir = arr => `<div class="rg-chips">${arr.map(t => `<button type="button" data-decir="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+const CHARLA2 = [
+  [/^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hey|ola|saludos|que tal)\b/, () => `<p>${saludoHora()}${nombrePerfil() ? ', <b>' + esc(nombrePerfil()) + '</b>' : ''} 👋 ¿En qué te ayudo hoy?</p>${chipsDecir(EJEMPLOS.slice(0, 4))}`],
+  [/^(como estas|como te va|que tal estas|como andas)/, () => `<p>${al(['¡Muy bien, ordenando deslindes! 😄', 'Bien, con ganas de regularizar. 🏠', '¡Excelente! Listo para ayudarte.'])} ¿Y tú, en qué expediente estás?</p>`],
+  [/(que puedes hacer|que sabes hacer|en que me ayudas|para que sirves|^(necesito |una )?ayuda( por favor)?$|que te puedo preguntar|como funcionas)/, () => `<p>Puedo conversar contigo sobre el D.L. 2.695 y el generador:</p><ul><li>📚 Responder <b>${FAQ.length} preguntas frecuentes</b> y buscar en las 5 normas.</li><li>📁 Revisar <b>tu expediente</b>: qué falta, si corresponde oficiar, si el avalúo cumple, qué CBR corresponde.</li><li>📅 Calcular <b>plazos en días hábiles</b> (con feriados), UTM y hectáreas.</li><li>💬 Seguir el hilo: pídeme «explícame más», «dame un ejemplo» o «¿dónde dice eso?».</li></ul>${chipsDecir(EJEMPLOS)}`],
+  [/^(chao|adios|hasta luego|nos vemos|bye|me voy)/, () => `<p>${al(['¡Hasta luego! 👋 Que salgan muchas resoluciones.', '¡Nos vemos! Aquí quedo, abajo a la derecha. 🏠', '¡Chao! Recuerda respaldar tu trabajo. 💾'])}</p>`],
+  [/^(gracias|muchas gracias|vale|ok|okey|perfecto|genial|listo|excelente|buenisimo|bacan)\b/, () => `<p>${al(['¡De nada! 🏠✓', '¡Para eso estoy! 😊', '¡Con gusto!'])} ¿Algo más?</p>`],
+  [/(quien eres|que eres|como te llamas|tu nombre|eres un robot|eres humano|eres una ia|eres chatgpt)/, () => '<p>Soy <b>Regularito</b> 🏠✓, el asistente del Generador 2695. No soy una persona ni me conecto a internet: respondo con las normas y los datos que hay en este mismo archivo, así que tu información no sale de tu computador.</p>'],
+  [/(quien te (creo|hizo)|quien te programo)/, () => '<p>Me armaron para la <b>Unidad de Regularización de la SEREMI de Bienes Nacionales del Maule</b>, para acompañar la redacción de informes, resoluciones y oficios.</p>'],
+  [/(chiste|broma|algo gracioso)/, () => `<p>${al(['¿Por qué la casa nunca se pierde? Porque siempre tiene sus <b>deslindes</b> claros. 😄', '¿Qué le dijo el plano a la minuta? «Sin ti no tengo norte». 🧭', '¿Por qué el Conservador es tan tranquilo? Porque todo lo tiene <b>inscrito</b>. 📜'])}</p>`],
+  [/(cansad|estresad|agotad|chato|aburrid|mucho trabajo|no doy mas)/, () => '<p>Ánimo 💪. Un consejo: usa <b>Ver → Pendientes</b> en Asignaciones para ir de a una, y toma una pausa corta cada hora. ¿Te ayudo a revisar qué le falta al expediente abierto?</p>' + chipsDecir(['¿Qué me falta en el expediente?'])],
+  [/(eres (genial|bueno|util|lo maximo)|te quiero|buen trabajo|me ayudaste)/, () => '<p>¡Gracias! 🥰 Me alegra ayudarte.</p>'],
+  [/(no sirves|no sabes nada|tonto|inutil|no entiendes)/, () => '<p>Perdón si no te entendí 🙏. Prueba con otras palabras o con una pregunta más corta. También puedo buscar en el texto completo de las normas.</p>' + chipsDecir(['¿Qué te puedo preguntar?'])],
+  [/(que (dia|fecha) es hoy|que hora es)/, () => { const d = new Date(); return `<p>Hoy es <b>${largo(d)}</b> y son las <b>${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}</b>.${esHabil(d) ? '' : ' Hoy <b>no es día hábil</b>.'}</p>`; }]
 ];
+
+/* ---------- Seguimiento de la respuesta anterior ---------- */
+let ultimaFaq = null;
+const textoPlano = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+function respSeguimiento(n){
+  if(!ultimaFaq) return null;
+  const x = FAQ_POR_ID[ultimaFaq]; if(!x) return null;
+  if(/(resum|en corto|en una frase|en pocas palabras|cortito)/.test(n)){
+    const t = textoPlano(x.a), frase = (t.match(/^.+?[.!?](?=\s|$)/) || [t])[0];
+    return {html: `<p>✂ En resumen: ${esc(frase)}</p><span class="rg-fuente">📚 ${esc(x.f)}</span>`};
+  }
+  if(/(donde dice|donde sale|que articulo|que norma|fuente|base legal|fundamento|en que se basa|cita)/.test(n)) return {fuentes: x.q, pre: `<p>📚 Eso sale de: <b>${esc(x.f)}</b>. Te muestro el texto de la norma:</p>`};
+  if(/(explica(me)? (mas|mejor|de nuevo|otra vez)|mas detalle|no (te )?entendi|no entiendo|palabras simples|mas simple|amplia|profundiza|desarrolla|cuentame mas|y eso)/.test(n)) return {fuentes: x.q + ' ' + (x.k || ''), pre: `<p>Te lo explico con más detalle, con el texto de las normas sobre «${esc(x.q)}»:</p>`};
+  if(/(ejemplo|un caso|caso practico)/.test(n)) return {fuentes: x.q, pre: `<p>Un caso práctico: revisa un expediente donde se dé «${esc(x.q.replace(/^¿|\?$/g, ''))}» y aplica lo de abajo. Te muestro lo que dicen las normas para guiarte:</p>`};
+  return null;
+}
+
+/* ---------- ¿Es algo que Regularito resuelve conversando? ---------- */
+function intencion(t){
+  const n = nrm(t);
+  const seg = respSeguimiento(n); if(seg) return seg;
+  const mio = /(mi|este|el|del) (expediente|caso|tramite)|(lo que|que) (me )?falta|tengo|esta completo/.test(n);
+  if(/(que (me |le )?falta|que datos faltan|faltan datos|esta completo|que esta incompleto|revisa(r)? (mi|el|este) expediente)/.test(n) && !/(postular|requisito|para pedir|para solicitar)/.test(n)) return {html: respFaltantes()};
+  if(/(resumen|resume|como va|datos) (del|de mi|mi|el|este) (expediente|caso)/.test(n)) return {html: respResumen()};
+  if(/(corresponde|debo|tengo que|hay que|necesito) oficiar|(a quien|que) oficio|oficio a la dom/.test(n) && (mio || /este|aca|aqui/.test(n) || datosExpediente().comuna)){ const h = respOficiar(); if(h) return {html: h}; }
+  if(/(avaluo|tope)/.test(n) && !/^(como|por que|que pasa)/.test(n) && /(cumple|esta bajo|\bmi avaluo|el expediente|del expediente|este expediente|cuanto es el tope en pesos)/.test(n)) return {html: respAvaluo()};
+  if(/(que|cual) (es el )?(cbr|conservador)/.test(n) && (mio || /me toca|mi comuna|este expediente/.test(n))) return {html: respCbr()};
+  if(/(dias? habiles?|habiles) entre|cuantos dias (habiles )?(hay )?entre/.test(n)){ const h = respEntreFechas(t); if(h) return {html: h}; }
+  if(/(cuando vence|vencimiento|plazo vence|hasta cuando|ultimo dia|fecha limite|calcula(r)? (el )?plazo|cuando se cumple)/.test(n) || /\d+\s*dias? habiles? (desde|a partir)/.test(n)){ const h = respPlazo(t); if(h) return {html: h}; }
+  if(/(m2|m²|mt2|metros|hectareas?|\bha\b)/.test(n) && /(cuant|convert|pasa|equival|son|=|a hectareas|a metros|en hectareas|en metros)/.test(n)){ const h = respSuperficie(t); if(h) return {html: h}; }
+  if(/\butm\b/.test(n) && !/(de donde|tope|limite|maximo|cambio|como|800|380)/.test(n) && (/\d/.test(n) && /(cuanto|cuantas|convert|a pesos|en pesos|\$|equival|=)/.test(n) || /(cuanto (vale|esta|es) la utm|valor (de la|actual de la) utm|ultima utm|utm de este mes)/.test(n))){ const h = respUtm(t); if(h) return {html: h}; }
+  if(/cuantos anos/.test(n) && /(desde|en) (el )?(ano )?(19|20)\d{2}/.test(n)){ const h = respAnios(t); if(h) return {html: h}; }
+  const c = CHARLA2.find(([re]) => re.test(n));
+  if(c && n.split(' ').length <= 8) return {html: c[1](), charla: true};
+  return null;
+}
+/* «Regularito está escribiendo…» */
+function escribiendo(ms, fn){
+  const d = document.createElement('div');
+  d.className = 'rg-msg rg-escribiendo';
+  d.innerHTML = `${AV}<div class="rg-burbuja"><span class="rg-puntos"><i></i><i></i><i></i></span></div>`;
+  cuerpo.appendChild(d); cuerpo.scrollTop = cuerpo.scrollHeight;
+  setTimeout(() => { d.remove(); fn(); }, ms);
+}
+const chipsSeguir = () => `<div class="rg-seguir">${['Explícame más', '¿Dónde dice eso?', 'En resumen'].map(t => `<button type="button" data-decir="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+
+let contexto = {texto: '', id: ''};
 function rgPreguntar(){
   const t = entrada.value.trim();
   if(!t) return;
@@ -30536,26 +30847,37 @@ function rgPreguntar(){
   if(!chatIniciado){ chatIniciado = true; cuerpo.dataset.chat = ''; }
   agregarMsg(esc(t), true);
   const n = sinTildes(t);
-  const charla = CHARLA.find(c => c[0].test(n));
+  /* Primero lo conversacional: seguir el hilo, leer el expediente, calcular o charlar. */
+  let it = null;
+  try{ it = intencion(t); }catch(err){ console.error(err); }
+  if(it && !it.charla){
+    escribiendo(it.fuentes ? 350 : 600, () => {
+      if(it.fuentes){ agregarMsg(it.pre); revisarFuentes(it.fuentes, [], 'Busco en las normas…'); }
+      else agregarMsg(it.html);
+    });
+    return;
+  }
+  const charla = it && it.charla ? it : null;
   let r = buscar(t), t2 = t, porContexto = false;
   /* Pregunta corta de seguimiento («¿y el plazo?»): se lee junto con la anterior. */
   if(!calzaFaq(r, t) && contexto.texto && consulta(t).length <= 3){
     const tc = contexto.texto + ' ' + t, rc = buscar(tc);
     if(calzaFaq(rc, tc) && rc[0].x.id !== contexto.id){ r = rc; t2 = tc; porContexto = true; }
   }
-  setTimeout(() => {
-    if(charla && (!r.length || r[0].s < 6)){ agregarMsg(`<p>${charla[1]}</p>`); return; }
+  escribiendo(520, () => {
+    if(charla && (!r.length || r[0].s < 6 || !calzaFaq(r, t2))){ agregarMsg(charla.html); return; }
     if(articuloDirecto(t)){ revisarFuentes(t); return; }
     if(calzaFaq(r, t2)){
       const otras = r.slice(1, 4).filter(y => y.s >= Math.max(4, r[0].s * 0.65)).map(y => y.x.id);
-      contexto = {texto: t2, id: r[0].x.id};
+      contexto = {texto: t2, id: r[0].x.id}; ultimaFaq = r[0].x.id;
       agregarMsg((porContexto ? `<p class="rg-ctx">Entendí que sigues preguntando sobre lo anterior.</p>` : '')
-        + htmlRespuesta(r[0].x, otras.length ? otras : relacionadasDe(r[0].x), t));
+        + htmlRespuesta(r[0].x, otras.length ? otras : relacionadasDe(r[0].x), t) + chipsSeguir());
     }else{
       contexto = {texto: t, id: ''};
-      revisarFuentes(t, r.slice(0, 3).filter(y => y.s >= 4 || y.sim >= .35).map(y => y.x.id));
+      const sug = r.slice(0, 3).filter(y => y.s >= 4 || y.sim >= .35).map(y => y.x.id);
+      revisarFuentes(t, sug);
     }
-  }, 280);
+  });
 }
 window.rgPreguntar = rgPreguntar;
 entrada.addEventListener('focus', () => { if(vista !== 'chat') irA('chat'); });
@@ -30662,7 +30984,7 @@ setTimeout(() => {
 }, 2500);
 
 /* Para probar desde la consola */
-window.Regularito = {decidir, buscarFuentes, abrir, cerrar, preguntar: t => { entrada.value = t; rgPreguntar(); }, buscar, FAQ, ETAPAS, darConsejo,
+window.Regularito = {decidir, buscarFuentes, abrir, cerrar, intencion, sumarHabiles, habilesEntre, fechasEn, preguntar: t => { entrada.value = t; rgPreguntar(); }, buscar, FAQ, ETAPAS, darConsejo,
   avisar: t => mostrarGlobo('Regularito 🏠✓', t, '', null, 7000)};
 })();
 </script>
