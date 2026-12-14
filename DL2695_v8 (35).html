@@ -4573,7 +4573,14 @@ window.addEventListener('load', () => {
   tr.fila-modificar td:nth-child(3){color:#b45309;font-weight:700;}
   select, input[type=&quot;text&quot;]{padding:4px 6px;font-size:12px;border-radius:4px;}
   input[type=&quot;checkbox&quot;]{transform:scale(1.1);}
-  .col-obs{width:260px;}
+  .col-obs{width:400px;min-width:320px;}
+  /* Observaciones: cuadro que crece con el texto, para leerlo completo sin abrirlo. */
+  textarea.autotext{display:inline-block;vertical-align:middle;width:calc(100% - 62px);min-height:30px;max-height:240px;padding:5px 7px;
+    font:inherit;font-size:12px;line-height:1.4;border:1px solid #ced4da;border-radius:4px;resize:vertical;overflow-y:auto;
+    white-space:pre-wrap;overflow-wrap:anywhere;field-sizing:content;background:#fff;color:inherit;}
+  textarea.autotext:focus{outline:none;border-color:#80bdff;box-shadow:0 0 0 2px rgba(0,123,255,.18);}
+  td:nth-child(11){white-space:nowrap;}
+  td:nth-child(11) .editar-ficha{vertical-align:middle;}
   .col-check{width:56px;}
   td:nth-child(11){white-space:nowrap;}
   td:nth-child(11) input[type=&quot;text&quot;]{width:calc(100% - 62px);display:inline-block;vertical-align:middle;}
@@ -10152,6 +10159,7 @@ window.addEventListener('load', () => {
 
         document.getElementById(tabId).classList.add(&#x27;active&#x27;);
         evt.currentTarget.classList.add(&#x27;active&#x27;);
+        try { ajustarObs(); } catch(e) {}
     }
 
     /* «Cerrada por un tercero»: columna propia al lado de «Observaciones». La deja finalizada
@@ -10541,7 +10549,8 @@ function agregarFilaAsignada(tabla, item){
   { const t = fila.querySelector(&#x27;.tercerocheck&#x27;); if(t) t.checked = false; fila.classList.remove(&#x27;fila-tercero&#x27;); }
   ponerCheckModificar(fila);
   { const m = fila.querySelector(&#x27;.modificarcheck&#x27;); if(m) m.checked = false; fila.querySelectorAll(&#x27;.modopc&#x27;).forEach(c =&gt; c.checked = false); pintarModificar(fila); }
-  fila.querySelectorAll(&#x27;select,input[type=text]&#x27;).forEach(el=&gt;el.value=&#x27;&#x27;);
+  fila.querySelectorAll(&#x27;select,input[type=text],textarea&#x27;).forEach(el=&gt;{el.value=&#x27;&#x27;;el.style.height=&#x27;&#x27;;});
+  { const ta = fila.querySelector(&#x27;textarea.autotext&#x27;); if(ta) ta.addEventListener(&#x27;input&#x27;, () =&gt; { altoObs(ta); guardarDatos(); }); }
   if(item.adjunto){
     const enlace=document.createElement(&#x27;button&#x27;);
     enlace.type=&#x27;button&#x27;; enlace.textContent=&#x27;Descargar adjunto&#x27;;
@@ -10661,7 +10670,25 @@ function prepararImportacion(tabla){
         });
     }
 
+    /* Observaciones en un cuadro de varias líneas que se agranda con el texto. */
+    function altoObs(el){
+        if(!el || el.tagName !== &quot;TEXTAREA&quot; || !el.offsetParent) return;
+        if(CSS &amp;&amp; CSS.supports &amp;&amp; CSS.supports(&quot;field-sizing&quot;, &quot;content&quot;)) return;
+        el.style.height = &quot;auto&quot;; el.style.height = Math.min(el.scrollHeight + 2, 240) + &quot;px&quot;;
+    }
+    function obsAmplias(raiz){
+        (raiz || document).querySelectorAll(&quot;input.autotext&quot;).forEach(inp =&gt; {
+            const ta = document.createElement(&quot;textarea&quot;);
+            ta.className = inp.className; ta.placeholder = inp.placeholder || &quot;Observación...&quot;; ta.rows = 1;
+            ta.value = inp.value; ta.defaultValue = inp.defaultValue || inp.getAttribute(&quot;value&quot;) || &quot;&quot;;
+            ta.title = &quot;Observación (se agranda con el texto; también puedes estirarla desde la esquina)&quot;;
+            ta.addEventListener(&quot;input&quot;, () =&gt; { altoObs(ta); guardarDatos(); });
+            inp.replaceWith(ta);
+        });
+    }
+    function ajustarObs(){ document.querySelectorAll(&quot;textarea.autotext&quot;).forEach(altoObs); }
     function cargarDatos() {
+        obsAmplias();
         ponerChecksTercero();
         ponerChecksModificar();
         let huboMigracion1412 = false;
@@ -10711,6 +10738,7 @@ function prepararImportacion(tabla){
             });
         });
 
+        ajustarObs();
         try { parent.localStorage.setItem(&quot;dl2695_plazo_1412&quot;, &quot;1&quot;); } catch(e) {}
         if (huboMigracion1412) guardarDatos();
         calcularEstadisticas();
@@ -10752,7 +10780,7 @@ function prepararImportacion(tabla){
             row.querySelectorAll(&quot;td&quot;).forEach((td) =&gt; {
                 const checkbox = td.querySelector(&quot;input[type=&#x27;checkbox&#x27;]&quot;);
                 const select = td.querySelector(&quot;select&quot;);
-                const input = td.querySelector(&quot;input[type=&#x27;text&#x27;]&quot;);
+                const input = td.querySelector(&quot;input[type=&#x27;text&#x27;], textarea&quot;);
                 
                 if (td.classList.contains(&quot;col-modificar&quot;)) {
                     const que = MOD_OPCIONES.filter(o =&gt; modQue(row).includes(o.k)).map(o =&gt; o.t);
