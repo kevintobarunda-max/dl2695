@@ -1190,6 +1190,14 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
   .rg-dlg .rgd-no{background:#fff;border:1px solid #b9c6d8;color:#123a6b;}
   .rg-dlg .rgd-no:hover{background:#f2f6fc;}
   .rg-dlg .rgd-si{background:#123a6b;border:1px solid #123a6b;color:#fff;}
+  .rg-dlg .rgd-ops{display:grid;gap:10px;margin-top:14px;}
+  .rg-dlg .rgd-op{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 16px;border-radius:12px;border:2px solid #c9d5e8;background:#f6f9fd;color:#123a6b;font:inherit;cursor:pointer;}
+  .rg-dlg .rgd-op b{font-size:15.5px;}
+  .rg-dlg .rgd-op span{font-size:13px;color:#5d6b7e;font-weight:400;}
+  .rg-dlg .rgd-op:hover,.rg-dlg .rgd-op:focus-visible{border-color:#2e63b8;background:#eaf1fb;outline:none;}
+  .rg-dlg .rgd-op.principal{border-color:#123a6b;background:#e6eef9;}
+  .rg-dlg .rgd-op.principal::after{content:'Recomendado';font-size:11px;font-weight:700;color:#fff;background:#2e8b57;border-radius:6px;padding:1px 7px;margin-top:4px;}
+  .rg-dlg .rgd-nota{background:#fff6dc;border-left:4px solid #e0a100;border-radius:8px;padding:8px 12px;}
   .rg-dlg .rgd-si:hover{background:#0d2c54;}
   .rg-dlg.peligro .rgd-si{background:#c0392b;border-color:#c0392b;}
   .rg-dlg.peligro .rgd-si:hover{background:#a5301f;}
@@ -1221,34 +1229,39 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
       const dlg = document.createElement('dialog');
       dlg.className = 'rg-dlg' + (o.peligro ? ' peligro' : o.aviso ? ' aviso' : '');
       const titulo = o.titulo || (tipo === 'confirmar' ? '¿Seguimos?' : tipo === 'pedir' ? 'Necesito un dato' : 'Aviso');
-      const firma = tipo === 'confirmar' ? 'Regularito te pregunta' : tipo === 'pedir' ? 'Regularito te pide' : 'Regularito te avisa';
-      const campo = tipo !== 'pedir' ? ''
+      const firma = (tipo === 'confirmar' || tipo === 'elegir') ? 'Regularito te pregunta' : tipo === 'pedir' ? 'Regularito te pide' : 'Regularito te avisa';
+      const campo = tipo === 'elegir'
+          ? `<div class="rgd-ops">${(o.opciones || []).map((op, i) => `<button type="button" class="rgd-op${op.principal ? ' principal' : ''}" data-i="${i}"><b>${esc(op.texto)}</b>${op.sub ? `<span>${esc(op.sub)}</span>` : ''}</button>`).join('')}</div>`
+        : tipo !== 'pedir' ? ''
         : o.multilinea ? `<textarea class="rgd-campo" spellcheck="false" placeholder="${esc(o.placeholder || '')}">${esc(o.valor || '')}</textarea>`
         : `<input class="rgd-campo" type="text" value="${esc(o.valor || '')}" placeholder="${esc(o.placeholder || '')}">`;
       const si = o.si || (tipo === 'alerta' ? 'Entendido' : tipo === 'pedir' ? 'Aceptar' : 'Sí, continuar');
       const no = o.no || 'Cancelar';
       dlg.innerHTML = `<div class="rgd-cab">${MINI}<div><h3 class="rgd-tit">${esc(titulo)}</h3><p class="rgd-firma">${firma}</p></div></div>`
         + `<div class="rgd-cuerpo">${o.html || parrafos(texto)}${campo}</div>`
-        + `<div class="rgd-pie">${tipo === 'alerta' ? '' : `<button type="button" class="rgd-no">${esc(no)}</button>`}<button type="button" class="rgd-si">${esc(si)}</button></div>`;
+        + `<div class="rgd-pie">${tipo === 'alerta' ? '' : `<button type="button" class="rgd-no">${esc(no)}</button>`}${tipo === 'elegir' ? '' : `<button type="button" class="rgd-si">${esc(si)}</button>`}</div>`;
       let hecho = false;
       const fin = v => { if(hecho) return; hecho = true; try{ dlg.close(); }catch(e){} dlg.remove(); listo(v); };
       const valor = () => { const c = dlg.querySelector('.rgd-campo'); return c ? c.value : true; };
-      dlg.querySelector('.rgd-si').onclick = () => fin(tipo === 'pedir' ? valor() : tipo === 'confirmar' ? true : undefined);
-      const bNo = dlg.querySelector('.rgd-no'); if(bNo) bNo.onclick = () => fin(tipo === 'pedir' ? null : false);
-      dlg.addEventListener('cancel', e => { e.preventDefault(); fin(tipo === 'pedir' ? null : tipo === 'confirmar' ? false : undefined); });
+      const bSi = dlg.querySelector('.rgd-si');
+      if(bSi) bSi.onclick = () => fin(tipo === 'pedir' ? valor() : tipo === 'confirmar' ? true : undefined);
+      dlg.querySelectorAll('.rgd-op').forEach(b => b.onclick = () => fin((o.opciones[+b.dataset.i] || {}).valor));
+      const bNo = dlg.querySelector('.rgd-no'); if(bNo) bNo.onclick = () => fin((tipo === 'pedir' || tipo === 'elegir') ? null : false);
+      dlg.addEventListener('cancel', e => { e.preventDefault(); fin((tipo === 'pedir' || tipo === 'elegir') ? null : tipo === 'confirmar' ? false : undefined); });
       dlg.addEventListener('keydown', e => {
         if(e.key === 'Enter' && tipo === 'pedir' && !o.multilinea && e.target.classList.contains('rgd-campo')){ e.preventDefault(); fin(valor()); }
       });
       dlg.addEventListener('click', e => { if(e.target === dlg && tipo !== 'pedir'){ const r = dlg.getBoundingClientRect();
-        if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fin(tipo === 'confirmar' ? false : undefined); } });
+        if(e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) fin(tipo === 'confirmar' ? false : tipo === 'elegir' ? null : undefined); } });
       (document.body || document.documentElement).appendChild(dlg);
       try{ dlg.showModal(); }catch(e){ dlg.setAttribute('open', ''); }
-      setTimeout(() => { const c = dlg.querySelector('.rgd-campo'); (c || dlg.querySelector(o.peligro && bNo ? '.rgd-no' : '.rgd-si')).focus(); if(c && c.select) c.select(); }, 20);
+      setTimeout(() => { const c = dlg.querySelector('.rgd-campo'); (c || dlg.querySelector(tipo === 'elegir' ? '.rgd-op.principal, .rgd-op' : o.peligro && bNo ? '.rgd-no' : '.rgd-si')).focus(); if(c && c.select) c.select(); }, 20);
     });
   }
   window.rgAlerta = (texto, o) => abrir('alerta', texto, o);
   window.rgConfirmar = (texto, o) => abrir('confirmar', texto, o);
   window.rgPedir = (texto, o) => abrir('pedir', texto, o);
+  window.rgElegir = (texto, o) => abrir('elegir', texto, o);
   /* Por si queda algún alert() suelto: también lo muestra Regularito. */
   window.alert = texto => { abrir('alerta', texto); };
 
@@ -1810,7 +1823,7 @@ window.addEventListener('load', () => {
         <div class="grid3">
           <div data-lateral="comuna" class="field">
             <label>Comuna</label>
-            <select id="comuna" onchange="onComunaChange()"></select>
+            <select id="comuna" onchange="onComunaChange(); preguntarCbrPrincipal()"></select>
           </div>
           <div data-lateral="territorio" class="field">
             <label>Provincia</label>
@@ -1872,7 +1885,7 @@ window.addEventListener('load', () => {
           </div>
           <div class="field">
             <label>Año</label>
-            <select id="anioInsc" data-anios onchange="generar()"><option value="">Año…</option><option value="2.027">2.027</option><option value="2.026">2.026</option><option value="2.025">2.025</option><option value="2.024">2.024</option><option value="2.023">2.023</option><option value="2.022">2.022</option><option value="2.021">2.021</option><option value="2.020">2.020</option><option value="2.019">2.019</option><option value="2.018">2.018</option><option value="2.017">2.017</option><option value="2.016">2.016</option><option value="2.015">2.015</option><option value="2.014">2.014</option><option value="2.013">2.013</option><option value="2.012">2.012</option><option value="2.011">2.011</option><option value="2.010">2.010</option><option value="2.009">2.009</option><option value="2.008">2.008</option><option value="2.007">2.007</option><option value="2.006">2.006</option><option value="2.005">2.005</option><option value="2.004">2.004</option><option value="2.003">2.003</option><option value="2.002">2.002</option><option value="2.001">2.001</option><option value="2.000">2.000</option><option value="1.999">1.999</option><option value="1.998">1.998</option><option value="1.997">1.997</option><option value="1.996">1.996</option><option value="1.995">1.995</option><option value="1.994">1.994</option><option value="1.993">1.993</option><option value="1.992">1.992</option><option value="1.991">1.991</option><option value="1.990">1.990</option><option value="1.989">1.989</option><option value="1.988">1.988</option><option value="1.987">1.987</option><option value="1.986">1.986</option><option value="1.985">1.985</option><option value="1.984">1.984</option><option value="1.983">1.983</option><option value="1.982">1.982</option><option value="1.981">1.981</option><option value="1.980">1.980</option><option value="1.979">1.979</option><option value="1.978">1.978</option><option value="1.977">1.977</option><option value="1.976">1.976</option><option value="1.975">1.975</option><option value="1.974">1.974</option><option value="1.973">1.973</option><option value="1.972">1.972</option><option value="1.971">1.971</option><option value="1.970">1.970</option><option value="1.969">1.969</option><option value="1.968">1.968</option><option value="1.967">1.967</option><option value="1.966">1.966</option><option value="1.965">1.965</option><option value="1.964">1.964</option><option value="1.963">1.963</option><option value="1.962">1.962</option><option value="1.961">1.961</option><option value="1.960">1.960</option><option value="1.959">1.959</option><option value="1.958">1.958</option><option value="1.957">1.957</option><option value="1.956">1.956</option><option value="1.955">1.955</option><option value="1.954">1.954</option><option value="1.953">1.953</option><option value="1.952">1.952</option><option value="1.951">1.951</option><option value="1.950">1.950</option><option value="1.949">1.949</option><option value="1.948">1.948</option><option value="1.947">1.947</option><option value="1.946">1.946</option><option value="1.945">1.945</option><option value="1.944">1.944</option><option value="1.943">1.943</option><option value="1.942">1.942</option><option value="1.941">1.941</option><option value="1.940">1.940</option><option value="1.939">1.939</option><option value="1.938">1.938</option><option value="1.937">1.937</option><option value="1.936">1.936</option><option value="1.935">1.935</option><option value="1.934">1.934</option><option value="1.933">1.933</option><option value="1.932">1.932</option><option value="1.931">1.931</option><option value="1.930">1.930</option><option value="1.929">1.929</option><option value="1.928">1.928</option><option value="1.927">1.927</option><option value="1.926">1.926</option><option value="1.925">1.925</option><option value="1.924">1.924</option><option value="1.923">1.923</option><option value="1.922">1.922</option><option value="1.921">1.921</option><option value="1.920">1.920</option><option value="1.919">1.919</option><option value="1.918">1.918</option><option value="1.917">1.917</option><option value="1.916">1.916</option><option value="1.915">1.915</option><option value="1.914">1.914</option><option value="1.913">1.913</option><option value="1.912">1.912</option><option value="1.911">1.911</option><option value="1.910">1.910</option><option value="1.909">1.909</option><option value="1.908">1.908</option><option value="1.907">1.907</option><option value="1.906">1.906</option><option value="1.905">1.905</option><option value="1.904">1.904</option><option value="1.903">1.903</option><option value="1.902">1.902</option><option value="1.901">1.901</option><option value="1.900">1.900</option><option value="1.899">1.899</option><option value="1.898">1.898</option><option value="1.897">1.897</option><option value="1.896">1.896</option><option value="1.895">1.895</option><option value="1.894">1.894</option><option value="1.893">1.893</option><option value="1.892">1.892</option><option value="1.891">1.891</option><option value="1.890">1.890</option><option value="1.889">1.889</option><option value="1.888">1.888</option><option value="1.887">1.887</option><option value="1.886">1.886</option><option value="1.885">1.885</option><option value="1.884">1.884</option><option value="1.883">1.883</option><option value="1.882">1.882</option><option value="1.881">1.881</option><option value="1.880">1.880</option><option value="1.879">1.879</option><option value="1.878">1.878</option><option value="1.877">1.877</option><option value="1.876">1.876</option><option value="1.875">1.875</option><option value="1.874">1.874</option><option value="1.873">1.873</option><option value="1.872">1.872</option><option value="1.871">1.871</option><option value="1.870">1.870</option><option value="1.869">1.869</option><option value="1.868">1.868</option><option value="1.867">1.867</option><option value="1.866">1.866</option><option value="1.865">1.865</option><option value="1.864">1.864</option><option value="1.863">1.863</option><option value="1.862">1.862</option><option value="1.861">1.861</option><option value="1.860">1.860</option><option value="1.859">1.859</option><option value="1.858">1.858</option><option value="1.857">1.857</option><option value="1.856">1.856</option><option value="1.855">1.855</option><option value="1.854">1.854</option><option value="1.853">1.853</option><option value="1.852">1.852</option><option value="1.851">1.851</option><option value="1.850">1.850</option></select>
+            <select id="anioInsc" data-anios onchange="generar(); autoCbrPrincipal()"><option value="">Año…</option><option value="2.027">2.027</option><option value="2.026">2.026</option><option value="2.025">2.025</option><option value="2.024">2.024</option><option value="2.023">2.023</option><option value="2.022">2.022</option><option value="2.021">2.021</option><option value="2.020">2.020</option><option value="2.019">2.019</option><option value="2.018">2.018</option><option value="2.017">2.017</option><option value="2.016">2.016</option><option value="2.015">2.015</option><option value="2.014">2.014</option><option value="2.013">2.013</option><option value="2.012">2.012</option><option value="2.011">2.011</option><option value="2.010">2.010</option><option value="2.009">2.009</option><option value="2.008">2.008</option><option value="2.007">2.007</option><option value="2.006">2.006</option><option value="2.005">2.005</option><option value="2.004">2.004</option><option value="2.003">2.003</option><option value="2.002">2.002</option><option value="2.001">2.001</option><option value="2.000">2.000</option><option value="1.999">1.999</option><option value="1.998">1.998</option><option value="1.997">1.997</option><option value="1.996">1.996</option><option value="1.995">1.995</option><option value="1.994">1.994</option><option value="1.993">1.993</option><option value="1.992">1.992</option><option value="1.991">1.991</option><option value="1.990">1.990</option><option value="1.989">1.989</option><option value="1.988">1.988</option><option value="1.987">1.987</option><option value="1.986">1.986</option><option value="1.985">1.985</option><option value="1.984">1.984</option><option value="1.983">1.983</option><option value="1.982">1.982</option><option value="1.981">1.981</option><option value="1.980">1.980</option><option value="1.979">1.979</option><option value="1.978">1.978</option><option value="1.977">1.977</option><option value="1.976">1.976</option><option value="1.975">1.975</option><option value="1.974">1.974</option><option value="1.973">1.973</option><option value="1.972">1.972</option><option value="1.971">1.971</option><option value="1.970">1.970</option><option value="1.969">1.969</option><option value="1.968">1.968</option><option value="1.967">1.967</option><option value="1.966">1.966</option><option value="1.965">1.965</option><option value="1.964">1.964</option><option value="1.963">1.963</option><option value="1.962">1.962</option><option value="1.961">1.961</option><option value="1.960">1.960</option><option value="1.959">1.959</option><option value="1.958">1.958</option><option value="1.957">1.957</option><option value="1.956">1.956</option><option value="1.955">1.955</option><option value="1.954">1.954</option><option value="1.953">1.953</option><option value="1.952">1.952</option><option value="1.951">1.951</option><option value="1.950">1.950</option><option value="1.949">1.949</option><option value="1.948">1.948</option><option value="1.947">1.947</option><option value="1.946">1.946</option><option value="1.945">1.945</option><option value="1.944">1.944</option><option value="1.943">1.943</option><option value="1.942">1.942</option><option value="1.941">1.941</option><option value="1.940">1.940</option><option value="1.939">1.939</option><option value="1.938">1.938</option><option value="1.937">1.937</option><option value="1.936">1.936</option><option value="1.935">1.935</option><option value="1.934">1.934</option><option value="1.933">1.933</option><option value="1.932">1.932</option><option value="1.931">1.931</option><option value="1.930">1.930</option><option value="1.929">1.929</option><option value="1.928">1.928</option><option value="1.927">1.927</option><option value="1.926">1.926</option><option value="1.925">1.925</option><option value="1.924">1.924</option><option value="1.923">1.923</option><option value="1.922">1.922</option><option value="1.921">1.921</option><option value="1.920">1.920</option><option value="1.919">1.919</option><option value="1.918">1.918</option><option value="1.917">1.917</option><option value="1.916">1.916</option><option value="1.915">1.915</option><option value="1.914">1.914</option><option value="1.913">1.913</option><option value="1.912">1.912</option><option value="1.911">1.911</option><option value="1.910">1.910</option><option value="1.909">1.909</option><option value="1.908">1.908</option><option value="1.907">1.907</option><option value="1.906">1.906</option><option value="1.905">1.905</option><option value="1.904">1.904</option><option value="1.903">1.903</option><option value="1.902">1.902</option><option value="1.901">1.901</option><option value="1.900">1.900</option><option value="1.899">1.899</option><option value="1.898">1.898</option><option value="1.897">1.897</option><option value="1.896">1.896</option><option value="1.895">1.895</option><option value="1.894">1.894</option><option value="1.893">1.893</option><option value="1.892">1.892</option><option value="1.891">1.891</option><option value="1.890">1.890</option><option value="1.889">1.889</option><option value="1.888">1.888</option><option value="1.887">1.887</option><option value="1.886">1.886</option><option value="1.885">1.885</option><option value="1.884">1.884</option><option value="1.883">1.883</option><option value="1.882">1.882</option><option value="1.881">1.881</option><option value="1.880">1.880</option><option value="1.879">1.879</option><option value="1.878">1.878</option><option value="1.877">1.877</option><option value="1.876">1.876</option><option value="1.875">1.875</option><option value="1.874">1.874</option><option value="1.873">1.873</option><option value="1.872">1.872</option><option value="1.871">1.871</option><option value="1.870">1.870</option><option value="1.869">1.869</option><option value="1.868">1.868</option><option value="1.867">1.867</option><option value="1.866">1.866</option><option value="1.865">1.865</option><option value="1.864">1.864</option><option value="1.863">1.863</option><option value="1.862">1.862</option><option value="1.861">1.861</option><option value="1.860">1.860</option><option value="1.859">1.859</option><option value="1.858">1.858</option><option value="1.857">1.857</option><option value="1.856">1.856</option><option value="1.855">1.855</option><option value="1.854">1.854</option><option value="1.853">1.853</option><option value="1.852">1.852</option><option value="1.851">1.851</option><option value="1.850">1.850</option></select>
           </div>
         </div>
         <div class="field">
@@ -10925,7 +10938,7 @@ function prepararImportacion(tabla){
         <legend>Inmueble</legend>
         <div class="field"><label>Ubicación / nombre del predio</label><input type="text" id="ofUbicacion" placeholder=""></div>
         <div class="grid2">
-          <div class="field"><label>Comuna</label><select id="ofComuna" onchange="onOfComunaChange()"></select></div>
+          <div class="field"><label>Comuna</label><select id="ofComuna" onchange="onOfComunaChange(); preguntarCbrOficio()"></select></div>
           <div class="field"><label>Provincia</label><input type="text" id="ofProvincia" readonly></div>
         </div>
         <div class="grid2">
@@ -10950,7 +10963,7 @@ function prepararImportacion(tabla){
         <div class="grid3">
           <div class="field"><label>Fojas</label><input type="text" id="ofFojas" placeholder=""></div>
           <div class="field"><label>N° Inscripción</label><input type="text" id="ofNumInsc" placeholder=""></div>
-          <div class="field"><label>Año</label><select id="ofAnioInsc" data-anios><option value="">Año…</option><option value="2.027">2.027</option><option value="2.026">2.026</option><option value="2.025">2.025</option><option value="2.024">2.024</option><option value="2.023">2.023</option><option value="2.022">2.022</option><option value="2.021">2.021</option><option value="2.020">2.020</option><option value="2.019">2.019</option><option value="2.018">2.018</option><option value="2.017">2.017</option><option value="2.016">2.016</option><option value="2.015">2.015</option><option value="2.014">2.014</option><option value="2.013">2.013</option><option value="2.012">2.012</option><option value="2.011">2.011</option><option value="2.010">2.010</option><option value="2.009">2.009</option><option value="2.008">2.008</option><option value="2.007">2.007</option><option value="2.006">2.006</option><option value="2.005">2.005</option><option value="2.004">2.004</option><option value="2.003">2.003</option><option value="2.002">2.002</option><option value="2.001">2.001</option><option value="2.000">2.000</option><option value="1.999">1.999</option><option value="1.998">1.998</option><option value="1.997">1.997</option><option value="1.996">1.996</option><option value="1.995">1.995</option><option value="1.994">1.994</option><option value="1.993">1.993</option><option value="1.992">1.992</option><option value="1.991">1.991</option><option value="1.990">1.990</option><option value="1.989">1.989</option><option value="1.988">1.988</option><option value="1.987">1.987</option><option value="1.986">1.986</option><option value="1.985">1.985</option><option value="1.984">1.984</option><option value="1.983">1.983</option><option value="1.982">1.982</option><option value="1.981">1.981</option><option value="1.980">1.980</option><option value="1.979">1.979</option><option value="1.978">1.978</option><option value="1.977">1.977</option><option value="1.976">1.976</option><option value="1.975">1.975</option><option value="1.974">1.974</option><option value="1.973">1.973</option><option value="1.972">1.972</option><option value="1.971">1.971</option><option value="1.970">1.970</option><option value="1.969">1.969</option><option value="1.968">1.968</option><option value="1.967">1.967</option><option value="1.966">1.966</option><option value="1.965">1.965</option><option value="1.964">1.964</option><option value="1.963">1.963</option><option value="1.962">1.962</option><option value="1.961">1.961</option><option value="1.960">1.960</option><option value="1.959">1.959</option><option value="1.958">1.958</option><option value="1.957">1.957</option><option value="1.956">1.956</option><option value="1.955">1.955</option><option value="1.954">1.954</option><option value="1.953">1.953</option><option value="1.952">1.952</option><option value="1.951">1.951</option><option value="1.950">1.950</option><option value="1.949">1.949</option><option value="1.948">1.948</option><option value="1.947">1.947</option><option value="1.946">1.946</option><option value="1.945">1.945</option><option value="1.944">1.944</option><option value="1.943">1.943</option><option value="1.942">1.942</option><option value="1.941">1.941</option><option value="1.940">1.940</option><option value="1.939">1.939</option><option value="1.938">1.938</option><option value="1.937">1.937</option><option value="1.936">1.936</option><option value="1.935">1.935</option><option value="1.934">1.934</option><option value="1.933">1.933</option><option value="1.932">1.932</option><option value="1.931">1.931</option><option value="1.930">1.930</option><option value="1.929">1.929</option><option value="1.928">1.928</option><option value="1.927">1.927</option><option value="1.926">1.926</option><option value="1.925">1.925</option><option value="1.924">1.924</option><option value="1.923">1.923</option><option value="1.922">1.922</option><option value="1.921">1.921</option><option value="1.920">1.920</option><option value="1.919">1.919</option><option value="1.918">1.918</option><option value="1.917">1.917</option><option value="1.916">1.916</option><option value="1.915">1.915</option><option value="1.914">1.914</option><option value="1.913">1.913</option><option value="1.912">1.912</option><option value="1.911">1.911</option><option value="1.910">1.910</option><option value="1.909">1.909</option><option value="1.908">1.908</option><option value="1.907">1.907</option><option value="1.906">1.906</option><option value="1.905">1.905</option><option value="1.904">1.904</option><option value="1.903">1.903</option><option value="1.902">1.902</option><option value="1.901">1.901</option><option value="1.900">1.900</option><option value="1.899">1.899</option><option value="1.898">1.898</option><option value="1.897">1.897</option><option value="1.896">1.896</option><option value="1.895">1.895</option><option value="1.894">1.894</option><option value="1.893">1.893</option><option value="1.892">1.892</option><option value="1.891">1.891</option><option value="1.890">1.890</option><option value="1.889">1.889</option><option value="1.888">1.888</option><option value="1.887">1.887</option><option value="1.886">1.886</option><option value="1.885">1.885</option><option value="1.884">1.884</option><option value="1.883">1.883</option><option value="1.882">1.882</option><option value="1.881">1.881</option><option value="1.880">1.880</option><option value="1.879">1.879</option><option value="1.878">1.878</option><option value="1.877">1.877</option><option value="1.876">1.876</option><option value="1.875">1.875</option><option value="1.874">1.874</option><option value="1.873">1.873</option><option value="1.872">1.872</option><option value="1.871">1.871</option><option value="1.870">1.870</option><option value="1.869">1.869</option><option value="1.868">1.868</option><option value="1.867">1.867</option><option value="1.866">1.866</option><option value="1.865">1.865</option><option value="1.864">1.864</option><option value="1.863">1.863</option><option value="1.862">1.862</option><option value="1.861">1.861</option><option value="1.860">1.860</option><option value="1.859">1.859</option><option value="1.858">1.858</option><option value="1.857">1.857</option><option value="1.856">1.856</option><option value="1.855">1.855</option><option value="1.854">1.854</option><option value="1.853">1.853</option><option value="1.852">1.852</option><option value="1.851">1.851</option><option value="1.850">1.850</option></select></div>
+          <div class="field"><label>Año</label><select id="ofAnioInsc" data-anios onchange="autoCbrOficio()"><option value="">Año…</option><option value="2.027">2.027</option><option value="2.026">2.026</option><option value="2.025">2.025</option><option value="2.024">2.024</option><option value="2.023">2.023</option><option value="2.022">2.022</option><option value="2.021">2.021</option><option value="2.020">2.020</option><option value="2.019">2.019</option><option value="2.018">2.018</option><option value="2.017">2.017</option><option value="2.016">2.016</option><option value="2.015">2.015</option><option value="2.014">2.014</option><option value="2.013">2.013</option><option value="2.012">2.012</option><option value="2.011">2.011</option><option value="2.010">2.010</option><option value="2.009">2.009</option><option value="2.008">2.008</option><option value="2.007">2.007</option><option value="2.006">2.006</option><option value="2.005">2.005</option><option value="2.004">2.004</option><option value="2.003">2.003</option><option value="2.002">2.002</option><option value="2.001">2.001</option><option value="2.000">2.000</option><option value="1.999">1.999</option><option value="1.998">1.998</option><option value="1.997">1.997</option><option value="1.996">1.996</option><option value="1.995">1.995</option><option value="1.994">1.994</option><option value="1.993">1.993</option><option value="1.992">1.992</option><option value="1.991">1.991</option><option value="1.990">1.990</option><option value="1.989">1.989</option><option value="1.988">1.988</option><option value="1.987">1.987</option><option value="1.986">1.986</option><option value="1.985">1.985</option><option value="1.984">1.984</option><option value="1.983">1.983</option><option value="1.982">1.982</option><option value="1.981">1.981</option><option value="1.980">1.980</option><option value="1.979">1.979</option><option value="1.978">1.978</option><option value="1.977">1.977</option><option value="1.976">1.976</option><option value="1.975">1.975</option><option value="1.974">1.974</option><option value="1.973">1.973</option><option value="1.972">1.972</option><option value="1.971">1.971</option><option value="1.970">1.970</option><option value="1.969">1.969</option><option value="1.968">1.968</option><option value="1.967">1.967</option><option value="1.966">1.966</option><option value="1.965">1.965</option><option value="1.964">1.964</option><option value="1.963">1.963</option><option value="1.962">1.962</option><option value="1.961">1.961</option><option value="1.960">1.960</option><option value="1.959">1.959</option><option value="1.958">1.958</option><option value="1.957">1.957</option><option value="1.956">1.956</option><option value="1.955">1.955</option><option value="1.954">1.954</option><option value="1.953">1.953</option><option value="1.952">1.952</option><option value="1.951">1.951</option><option value="1.950">1.950</option><option value="1.949">1.949</option><option value="1.948">1.948</option><option value="1.947">1.947</option><option value="1.946">1.946</option><option value="1.945">1.945</option><option value="1.944">1.944</option><option value="1.943">1.943</option><option value="1.942">1.942</option><option value="1.941">1.941</option><option value="1.940">1.940</option><option value="1.939">1.939</option><option value="1.938">1.938</option><option value="1.937">1.937</option><option value="1.936">1.936</option><option value="1.935">1.935</option><option value="1.934">1.934</option><option value="1.933">1.933</option><option value="1.932">1.932</option><option value="1.931">1.931</option><option value="1.930">1.930</option><option value="1.929">1.929</option><option value="1.928">1.928</option><option value="1.927">1.927</option><option value="1.926">1.926</option><option value="1.925">1.925</option><option value="1.924">1.924</option><option value="1.923">1.923</option><option value="1.922">1.922</option><option value="1.921">1.921</option><option value="1.920">1.920</option><option value="1.919">1.919</option><option value="1.918">1.918</option><option value="1.917">1.917</option><option value="1.916">1.916</option><option value="1.915">1.915</option><option value="1.914">1.914</option><option value="1.913">1.913</option><option value="1.912">1.912</option><option value="1.911">1.911</option><option value="1.910">1.910</option><option value="1.909">1.909</option><option value="1.908">1.908</option><option value="1.907">1.907</option><option value="1.906">1.906</option><option value="1.905">1.905</option><option value="1.904">1.904</option><option value="1.903">1.903</option><option value="1.902">1.902</option><option value="1.901">1.901</option><option value="1.900">1.900</option><option value="1.899">1.899</option><option value="1.898">1.898</option><option value="1.897">1.897</option><option value="1.896">1.896</option><option value="1.895">1.895</option><option value="1.894">1.894</option><option value="1.893">1.893</option><option value="1.892">1.892</option><option value="1.891">1.891</option><option value="1.890">1.890</option><option value="1.889">1.889</option><option value="1.888">1.888</option><option value="1.887">1.887</option><option value="1.886">1.886</option><option value="1.885">1.885</option><option value="1.884">1.884</option><option value="1.883">1.883</option><option value="1.882">1.882</option><option value="1.881">1.881</option><option value="1.880">1.880</option><option value="1.879">1.879</option><option value="1.878">1.878</option><option value="1.877">1.877</option><option value="1.876">1.876</option><option value="1.875">1.875</option><option value="1.874">1.874</option><option value="1.873">1.873</option><option value="1.872">1.872</option><option value="1.871">1.871</option><option value="1.870">1.870</option><option value="1.869">1.869</option><option value="1.868">1.868</option><option value="1.867">1.867</option><option value="1.866">1.866</option><option value="1.865">1.865</option><option value="1.864">1.864</option><option value="1.863">1.863</option><option value="1.862">1.862</option><option value="1.861">1.861</option><option value="1.860">1.860</option><option value="1.859">1.859</option><option value="1.858">1.858</option><option value="1.857">1.857</option><option value="1.856">1.856</option><option value="1.855">1.855</option><option value="1.854">1.854</option><option value="1.853">1.853</option><option value="1.852">1.852</option><option value="1.851">1.851</option><option value="1.850">1.850</option></select></div>
         </div>
         <div class="field">
           <label>Conservador de Bienes Raíces de</label>
@@ -11244,6 +11257,8 @@ function autoCbrPrincipal(){
   }
   if(aviso){
     const auto = marca.value === '1' && r && input.value === r.cbr;
+    const na = cbrAvisoNuevoAntiguo(val('comuna'), input.value, val('anioInsc'), "usarCbrPrincipal('antiguo')", "usarCbrPrincipal('nuevo')");
+    if(na){ aviso.innerHTML = na; aviso.style.color = '#6b5410'; return; }
     aviso.textContent = auto ? '✓ Conservador competente para la comuna de ' + r.comuna + '.'
       : (r && input.value && input.value !== r.cbr ? '⚠ Elegido a mano. Para ' + r.comuna + ' el competente es el de ' + r.cbr + '.' : '');
     aviso.style.color = auto ? '' : '#8a6d1f';
@@ -11305,6 +11320,93 @@ function cbrDeComuna(comuna){
   return k ? {cbr: CBR_POR_COMUNA[k], comuna: k, dudoso: CBR_DUDOSO.includes(k)} : null;
 }
 
+/* Conservadores nuevos (D.E. N° 1.515 de 2017: Maule, San Clemente y Longaví).
+   Al elegir la comuna se pone el Conservador nuevo, pero las inscripciones hechas
+   antes de su creación siguen en el Conservador antiguo (Talca o Linares). Regularito
+   pregunta cuál corresponde y el aviso bajo el campo lo recuerda. */
+const CBR_CREADO_NUEVOS = 2017;
+function cbrAntiguoDe(cbr){ return CBR_NUEVOS[normTxt(cbr)] || ''; }
+function cbrEtiqueta(c){
+  const ant = cbrAntiguoDe(c);
+  if(ant) return c + ' · CBR nuevo';
+  return Object.keys(CBR_NUEVOS).some(k => CBR_NUEVOS[k] === c) ? c + ' · también el antiguo' : c;
+}
+function cbrAnioNum(t){ const n = parseInt(String(t || '').replace(/\D/g, ''), 10); return n > 1800 && n < 2100 ? n : 0; }
+/* Aviso bajo el campo: «nuevo» (con opción de pasar al antiguo) o «antiguo». */
+function cbrAvisoNuevoAntiguo(comuna, cbr, anio, fnAntiguo, fnNuevo){
+  const r = cbrDeComuna(comuna); if(!r) return '';
+  const ant = cbrAntiguoDe(r.cbr); if(!ant) return '';
+  const a = cbrAnioNum(anio);
+  if(normTxt(cbr) === normTxt(r.cbr)){
+    return `🆕 <b>CBR de ${r.cbr} · nuevo</b> (creado en ${CBR_CREADO_NUEVOS}). Las inscripciones anteriores a su creación están en el <b>CBR de ${ant}</b>.`
+      + (a && a < CBR_CREADO_NUEVOS ? ` <b style="color:#a5301f">⚠ La inscripción es de ${a}: debiera estar en ${ant}.</b>` : '')
+      + ` <a href="#" onclick="${fnAntiguo};return false">Usar ${ant} (antiguo)</a>`;
+  }
+  if(normTxt(cbr) === normTxt(ant)){
+    return `🏛️ <b>CBR de ${ant} · antiguo</b>: la inscripción es anterior al CBR de ${r.cbr}. La nueva inscripción (Resolución C) se hace en el <b>CBR de ${r.cbr}</b>, con cambio de jurisdicción.`
+      + ` <a href="#" onclick="${fnNuevo};return false">Volver a ${r.cbr} (nuevo)</a>`;
+  }
+  return '';
+}
+/* Pregunta de Regularito: devuelve 'nuevo', 'antiguo' o null (lo reviso después). */
+async function preguntarCbrNuevoAntiguo(comuna, anio){
+  const r = cbrDeComuna(comuna); if(!r) return null;
+  const nuevo = r.cbr, ant = cbrAntiguoDe(nuevo);
+  if(!ant || typeof rgElegir !== 'function') return null;
+  const a = cbrAnioNum(anio), viejo = !!a && a < CBR_CREADO_NUEVOS;
+  const html = `<p>La comuna de <b>${r.comuna}</b> tiene <b>Conservador propio</b> desde ${CBR_CREADO_NUEVOS} (D.E. N° 1.515 del Ministerio de Justicia), por eso se puso solo el <b>CBR de ${nuevo}</b>.</p>`
+    + `<p>Pero las inscripciones hechas antes de su creación siguen en el <b>CBR de ${ant}</b>. Revisa la inscripción o el certificado de dominio vigente y dime cuál corresponde.</p>`
+    + (viejo ? `<p class="rgd-nota">📌 La inscripción es del año <b>${a}</b>, anterior a la creación del CBR de ${nuevo}: lo más probable es que esté en <b>${ant}</b>.</p>` : '');
+  return rgElegir('', {titulo: '¿CBR nuevo o antiguo?', html, no: 'Lo reviso después', opciones: [
+    {valor: 'nuevo', texto: `🆕 CBR de ${nuevo} (nuevo)`, sub: `La inscripción se hizo en el Conservador de ${nuevo}`, principal: !viejo && !!a},
+    {valor: 'antiguo', texto: `🏛️ CBR de ${ant} (antiguo)`, sub: `La inscripción es anterior a la creación del CBR de ${nuevo}`, principal: viejo}]});
+}
+/* Panel izquierdo. */
+function usarCbrPrincipal(cual){
+  const r = cbrDeComuna(val('comuna')); if(!r) return;
+  const sel = q('cbrSelect'); if(!sel) return;
+  sel.value = cual === 'antiguo' ? cbrAntiguoDe(r.cbr) : '';
+  onCbrSelectChange();
+  autoCbrPrincipal();
+}
+async function preguntarCbrPrincipal(){
+  const r = cbrDeComuna(val('comuna'));
+  if(!r || !cbrAntiguoDe(r.cbr) || normTxt(val('cbr')) !== normTxt(r.cbr)) return;
+  const v = await preguntarCbrNuevoAntiguo(val('comuna'), val('anioInsc'));
+  if(v === 'antiguo') usarCbrPrincipal('antiguo');
+  else if(v === 'nuevo'){ const sel = q('cbrSelect'); if(sel){ sel.value = r.cbr; onCbrSelectChange(); autoCbrPrincipal(); } }
+}
+/* Oficio individual. */
+function usarCbrOficio(cual){
+  const r = cbrDeComuna(val('ofComuna')); if(!r) return;
+  const sel = q('ofCbrSelect'); if(!sel) return;
+  sel.value = cual === 'antiguo' ? cbrAntiguoDe(r.cbr) : '';
+  onOfCbrSelectChange();
+  autoCbrOficio();
+}
+async function preguntarCbrOficio(){
+  const r = cbrDeComuna(val('ofComuna'));
+  if(!r || !cbrAntiguoDe(r.cbr) || normTxt(val('ofCbr')) !== normTxt(r.cbr)) return;
+  const v = await preguntarCbrNuevoAntiguo(val('ofComuna'), val('ofAnioInsc'));
+  if(v === 'antiguo') usarCbrOficio('antiguo');
+  else if(v === 'nuevo'){ const sel = q('ofCbrSelect'); if(sel){ sel.value = r.cbr; onOfCbrSelectChange(); autoCbrOficio(); } }
+}
+/* Oficio masivo: fila i. */
+function usarCbrMasivo(i, cual){
+  const f = state.masivoFilas[i]; if(!f) return;
+  const r = cbrDeComuna(f.comuna); if(!r) return;
+  if(cual === 'antiguo'){ f.insCbr = cbrAntiguoDe(r.cbr); f.insCbrAuto = false; }
+  else if(cual === 'nuevo'){ f.insCbr = r.cbr; f.insCbrAuto = false; }
+  else f.insCbrAuto = true;
+  masNormalizar(f); guardarTodo(); renderMasivoFilas(); previewOficioDiferido();
+}
+async function preguntarCbrMasivo(i){
+  const f = state.masivoFilas[i]; if(!f || f.insCbrAuto === false) return;
+  const r = cbrDeComuna(f.comuna); if(!r || !cbrAntiguoDe(r.cbr)) return;
+  const v = await preguntarCbrNuevoAntiguo(f.comuna, f.insAnio);
+  if(v) usarCbrMasivo(i, v);
+}
+
 /* Oficios: el Conservador se llena solo con la comuna del inmueble, salvo que
    se haya elegido otro a mano. */
 function autoCbrOficio(){
@@ -11316,7 +11418,9 @@ function autoCbrOficio(){
     input.value = r.cbr; input.dataset.auto = '1';
     sincronizarCbrSelect('ofCbrSelect','ofCbr');
   }
-  if(aviso){
+  const na = aviso ? cbrAvisoNuevoAntiguo(val('ofComuna'), input.value, val('ofAnioInsc'), "usarCbrOficio('antiguo')", "usarCbrOficio('nuevo')") : '';
+  if(na){ aviso.innerHTML = na; aviso.style.color = '#6b5410'; }
+  else if(aviso){
     aviso.innerHTML = (input.dataset.auto === '1' && r)
       ? (r.dudoso
           ? '⚠ Puesto según la comuna (' + r.comuna + '). Esta comuna tiene asignación dudosa: revisa que sea el Conservador correcto.'
@@ -11330,7 +11434,7 @@ function poblarCbrSelect(selectId){
   const sel = q(selectId);
   if(!sel) return;
   let html = '<option value="">— Selecciona Conservador —</option>';
-  CBR_MAULE.forEach(c=>{ html += `<option value="${c}">${c}</option>`; });
+  CBR_MAULE.forEach(c=>{ html += `<option value="${c}">${cbrEtiqueta(c)}</option>`; });
   html += '<option value="otro">Otro / escribir manualmente</option>';
   sel.innerHTML = html;
 }
@@ -11556,7 +11660,7 @@ function onOfCbrSelectChange(){
     input.value = sel.value;
   }
   if(!sel.value) autoCbrOficio();
-  else if(q('ofCbrAviso')) q('ofCbrAviso').innerHTML = '';
+  else if(q('ofCbrAviso')){ q('ofCbrAviso').innerHTML = ''; autoCbrOficio(); }
   generarOficioPreview();
 }
 
@@ -14121,7 +14225,15 @@ const CBR_NUEVOS = {'longavi': 'Linares', 'san clemente': 'Talca', 'maule': 'Tal
 function cbrAnteriorC(){
   return val('cCbrAnterior') || (inscripcionesDominio()[0] || {}).cbr || val('cbr') || '';
 }
-function cbrNuevoC(){ return val('cCbr') || val('cbr') || ((cbrDeComuna(val('comuna')) || {}).cbr) || ''; }
+/* Conservador donde se inscribe (C): si la inscripción está en el Conservador antiguo
+   de una comuna con Conservador nuevo, la nueva va en el nuevo. */
+function cbrInscribeC(){
+  if(val('cCbr')) return val('cCbr');
+  const r = cbrDeComuna(val('comuna'));
+  if(r && val('cbr') && normTxt(cbrAntiguoDe(r.cbr)) === normTxt(val('cbr'))) return r.cbr;
+  return val('cbr') || (r || {}).cbr || '';
+}
+function cbrNuevoC(){ return cbrInscribeC(); }
 function avisoJurisdiccionC(){
   const nuevo = cbrNuevoC(), padre = CBR_NUEVOS[normTxt(nuevo)];
   if(!padre || cSinInscripcion()) return '';
@@ -14238,7 +14350,7 @@ function sincronizarSiglaPlanoC(){
 }
 function cambioJurisdiccionC(d){
   if(cSinInscripcion() || val('cJurisdiccion') === 'no') return '';
-  const nuevo = val('cCbr') || val('cbr') || ((cbrDeComuna(val('comuna')) || {}).cbr) || '';
+  const nuevo = cbrInscribeC();
   const anterior = cbrAnteriorC();
   const distinto = nuevo && anterior && normTxt(nuevo) !== normTxt(anterior);
   if(!distinto && val('cJurisdiccion') !== 'si') return '';
@@ -14603,7 +14715,7 @@ function cSinInscripcion(){ return val('cTieneInscripcion') === 'sin' || sinInsc
 function partesCPositiva(tab){
   const d = encabezadoComun(), notifica = tab === 'notificacionC';
   /* Conservador: el elegido en C; si no, el de la inscripción o el competente para la comuna. */
-  d.cbr = blank(val('cCbr') || val('cbr') || ((cbrDeComuna(val('comuna')) || {}).cbr));
+  d.cbr = blank(cbrInscribeC());
   d.rolAvaluo = blank(val('cRol'));
   d.superficieTexto = superficieC();
   const nombres = tratamientoYNombre();
@@ -18337,11 +18449,12 @@ function masCampoInsc(f, i){
     + (REGISTROS_CBR.includes(f.insRegistro) ? '' : `<option selected>${esc(f.insRegistro)}</option>`);
   const auto = f.insCbrAuto !== false;
   const cbrs = `<option value=""${auto ? ' selected' : ''}>${auto && f.insCbr ? esc(f.insCbr) + ' (automático)' : 'Automático (por comuna)'}</option>`
-    + CBR_MAULE.map(c => `<option value="${esc(c)}"${!auto && c === f.insCbr ? ' selected' : ''}>${esc(c)}</option>`).join('')
+    + CBR_MAULE.map(c => `<option value="${esc(c)}"${!auto && c === f.insCbr ? ' selected' : ''}>${esc(cbrEtiqueta(c))}</option>`).join('')
     + (!auto && f.insCbr && !CBR_MAULE.includes(f.insCbr) ? `<option value="${esc(f.insCbr)}" selected>${esc(f.insCbr)}</option>` : '')
     + '<option value="__otro">Otro / escribir…</option>';
   const r = cbrDeComuna(f.comuna);
-  const nota = auto
+  const na = cbrAvisoNuevoAntiguo(f.comuna, f.insCbr, f.insAnio, `usarCbrMasivo(${i},'antiguo')`, `usarCbrMasivo(${i},'nuevo')`);
+  const nota = na ? `<p class="mas-nota" style="color:#6b5410">${na}</p>` : auto
     ? (r ? (r.dudoso ? `<p class="mas-nota" style="color:#8a6d1f">⚠ CBR de ${esc(r.cbr)} según la comuna (${esc(r.comuna)}): revisa, esta comuna tiene asignación dudosa.</p>`
                      : `<p class="mas-nota">✓ CBR de ${esc(r.cbr)} según la comuna.</p>`)
          : '<p class="mas-nota" style="color:#8a6d1f">Elige la comuna para que el Conservador se ponga solo, o elígelo en el menú.</p>')
@@ -18512,6 +18625,7 @@ function renderMasivoFilas(){
       /* El Conservador depende de la comuna: se vuelve a dibujar la fila. */
       if(k === 'comuna' || k === 'insCbr' || k === 'insRegistro') renderMasivoFilas();
       previewOficioDiferido();
+      if(k === 'comuna') preguntarCbrMasivo(i);
     });
   });
 }
