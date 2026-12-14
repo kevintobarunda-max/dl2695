@@ -1056,6 +1056,8 @@ body[data-documento="resolucionRep"][data-rep-fundamentos-auto="no"] #sidePanel 
 #navGrupo-otros .otros-productos{display:inline-flex;align-items:center;gap:4px}
 #navGrupo-otros .otros-productos[hidden]{display:none}
 
+  .sol-gen-nota{margin:4px 0 0;font-size:12px;color:#2e6b45;}
+  .sol-gen-nota.duda{color:#8a5a00;}
 </style>
 <style>
 #sidePanel[data-campos]:not([data-campos~="ampara"]) [data-lateral="ampara"],
@@ -10918,9 +10920,9 @@ function prepararImportacion(tabla){
       <fieldset id="ofFieldsetPersona">
         <legend>Solicitante</legend>
         <div class="grid2">
-          <div class="field"><label>Nombre completo</label><input type="text" id="ofNombre" placeholder=""></div>
+          <div class="field"><label>Nombre completo</label><input type="text" id="ofNombre" placeholder="" oninput="if(autoGeneroSelect(q('ofGenero'), this.value) && typeof generarOficioPreview === 'function') generarOficioPreview()"></div>
           <div class="field"><label>Género</label>
-            <select id="ofGenero"><option value="F">Femenino (doña)</option><option value="M">Masculino (don)</option><option value="J">Persona jurídica</option></select>
+            <select id="ofGenero" onchange="this.dataset.manual='1'"><option value="F">Femenino (doña)</option><option value="M">Masculino (don)</option><option value="J">Persona jurídica</option></select>
           </div>
         </div>
         <div class="grid2">
@@ -11865,6 +11867,146 @@ function onPostulanteSelectChange(){
 /* ============================================================
    SOLICITANTES (uno o varios en el mismo expediente)
    ============================================================ */
+/* ============================================================
+   TRATAMIENTO (don / doña / persona jurídica) SEGÚN EL NOMBRE
+   Se propone solo mientras no lo elijas a mano. Primero mira si el texto trae
+   «don», «doña», «Sr.», «Sra.» o una razón social; si no, el primer nombre
+   (con María José / José María) y, al final, la terminación (-a / -o).
+   Si el nombre es ambiguo o desconocido, no cambia nada.
+   ============================================================ */
+const NOMBRES_M = new Set(('juan jose luis carlos jorge manuel pedro francisco miguel antonio sergio ricardo hector victor mario raul eduardo ' +
+  'fernando patricio rodrigo cristian christian claudio gonzalo andres alejandro pablo diego felipe sebastian nicolas matias javier ignacio ' +
+  'rafael roberto arturo alberto alfredo enrique hernan osvaldo oscar rene rolando ruben samuel daniel david gabriel benjamin tomas vicente ' +
+  'joaquin agustin maximiliano martin bastian cristobal esteban marcelo mauricio fabian hugo julio cesar ramon segundo domingo santiago ' +
+  'gustavo leonardo leopoldo lorenzo luciano marcos mateo moises nelson omar orlando pascual reinaldo reynaldo rigoberto rosendo saul ' +
+  'teodoro tito ulises waldo walter william wilson ximeno abraham adolfo adrian alexis alfonso alvaro amador anibal armando aurelio benito ' +
+  'bernardo boris braulio camilo cipriano clemente dagoberto dario demetrio desiderio edgardo edmundo efrain eliseo emilio erasmo ernesto ' +
+  'eugenio evaristo ezequiel federico feliciano felix fidel florencio froilan gaston gerardo german gilberto gregorio guillermo heriberto ' +
+  'hilario horacio humberto ismael isaac israel jaime jeremias jesus juvenal leandro leonel lino lisandro luciano manuel marcial mariano ' +
+  'maximo nestor norberto octavio pascual pio ramiro rogelio rodolfo romulo salvador sandro serafin silvio simon teofilo urbano valentin ' +
+  'venancio wenceslao zacarias eleodoro eliecer exequiel juvencio nibaldo nolberto renato erwin jonathan jonatan brian bryan kevin dylan ' +
+  'jhon john jose luis elias abel ariel benedicto celestino ciro cornelio crisologo custodio doroteo eladio eleuterio eulogio fermin genaro ' +
+  'hipolito isidoro jacinto lautaro lucas marino nazario pantaleon policarpo prudencio remigio sabino secundino severino tiburcio ubaldo ' +
+  'arnoldo baldomero bartolome casimiro emiliano evaldo gumercindo herminio higinio olegario onofre ruperto anselmo patricio luka luca bautista').split(' '));
+const NOMBRES_F = new Set(('maria ana rosa carmen juana luisa elena gloria patricia margarita teresa marta martha silvia sonia veronica claudia ' +
+  'carolina andrea paola paula daniela francisca javiera camila catalina constanza valentina fernanda josefa antonia florencia ignacia isidora ' +
+  'macarena alejandra beatriz blanca cecilia cristina eliana elizabeth erika fabiola gabriela graciela hilda ines irma isabel jacqueline ' +
+  'jeannette jessica jimena ximena julia laura leonor lidia lilian liliana lorena lucia luz magdalena marcela mariela marisol mercedes ' +
+  'miriam monica nancy natalia nelly norma olga pamela pilar raquel rebeca regina rocio rosario ruth sandra sara susana tamara viviana ' +
+  'yolanda zulema adriana alicia amelia angelica angela aurora barbara berta bernardita carla clara delia dora doris edith elba elsa ' +
+  'emilia emma estela eugenia eva flor gladys haydee herminia hortensia ida irene iris isolina jovita judith karen karina katherine ' +
+  'leticia lucila lucrecia mabel matilde maribel marina mirta nora orfelina otilia pabla petronila priscila ramona rene renata rita ' +
+  'rosalia rosana rosalba sofia soledad tatiana trinidad ursula victoria violeta virginia wilma yasna yessenia yesenia zoila bernarda ' +
+  'clorinda delfina digna edelmira elcira elisa elvira emperatriz erminda etelvina eufemia filomena gumercinda hermelinda humilde ' +
+  'idalia lastenia leontina lidia luzmira melania mireya nieves oriana pascuala purisima rosaura sabina teolinda uberlinda zunilda ' +
+  'natividad ortania guacolda fresia lucinda nidia nilda noemi olivia perla scarlett yanet janet jenny jennifer genoveva aida ' +
+  'agustina martina amanda belen dominga esperanza consuelo dolores milagros mercedes asuncion concepcion encarnacion candelaria').split(' '));
+/* Pueden ser de hombre o de mujer: no se decide sólo con ellos. */
+const NOMBRES_AMBIGUOS = new Set('guadalupe cruz reyes rene renee noel alexis ariel trini andrea'.split(' '));
+/* Masculinos terminados en -a (no se toman por la terminación). */
+const TERMINAN_A_M = new Set('luca luka bautista elia joshua garcilasa nicola andrea'.split(' '));
+const RE_JURIDICA = /\b(comit[eé]|junta\s+de\s+vecinos|club|sociedad|ltda|limitada|s\.?\s?p\.?\s?a\.?|s\.\s?a\.|e\.?i\.?r\.?l|iglesia|fundaci[oó]n|corporaci[oó]n|asociaci[oó]n|cooperativa|agrupaci[oó]n|municipalidad|comunidad|sindicato|centro\s+de\s+padres|consejo|organizaci[oó]n|empresa|inmobiliaria|congregaci[oó]n|obispado|arzobispado|servicio|ministerio|fisco|universidad|colegio|escuela|liceo)(?![a-z0-9áéíóúñü])/i;
+
+function generoSegunNombre(nombre){
+  const crudo = String(nombre || '').trim();
+  if(!crudo) return {g: '', por: ''};
+  if(RE_JURIDICA.test(crudo)) return {g: 'J', por: 'razón social'};
+  const t = crudo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-zñ.\s]/g, ' ').trim();
+  if(/^(dona|sra\.?|senora)\s/.test(t)) return {g: 'F', por: 'tratamiento'};
+  if(/^(don|sr\.?|senor)\s/.test(t)) return {g: 'M', por: 'tratamiento'};
+  const p = t.replace(/\./g, ' ').split(/\s+/).filter(Boolean);
+  const [a, b] = p;
+  if(!a) return {g: '', por: ''};
+  if(a === 'maria' || (a === 'ma' && b)) return {g: 'F', por: 'nombre'};                 // María José, María Jesús
+  if((a === 'jose' || a === 'jesus') && b === 'maria') return {g: 'M', por: 'nombre'}; // José María
+  if(NOMBRES_AMBIGUOS.has(a)){
+    /* «Andrea» y «René» se resuelven con el segundo nombre si lo hay. */
+    if(b && NOMBRES_F.has(b) && !NOMBRES_M.has(b)) return {g: 'F', por: 'nombre'};
+    if(b && NOMBRES_M.has(b) && !NOMBRES_F.has(b)) return {g: 'M', por: 'nombre'};
+    if(a === 'andrea') return {g: 'F', por: 'nombre'};   // en Chile, casi siempre de mujer
+    return {g: '', por: 'ambiguo'};
+  }
+  if(NOMBRES_F.has(a) && !NOMBRES_M.has(a)) return {g: 'F', por: 'nombre'};
+  if(NOMBRES_M.has(a) && !NOMBRES_F.has(a)) return {g: 'M', por: 'nombre'};
+  if(a.length > 2 && /a$/.test(a) && !TERMINAN_A_M.has(a)) return {g: 'F', por: 'terminación'};
+  if(a.length > 2 && /o$/.test(a)) return {g: 'M', por: 'terminación'};
+  return {g: '', por: 'desconocido'};
+}
+
+/* Redacción de un documento leído: «la solicitante», «domiciliada», «casada»… */
+function generoSegunRedaccion(texto){
+  const t = String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/nacionalidad\s+chilen[oa]/g, ' ');
+  const cuenta = re => (t.match(re) || []).length;
+  const f = cuenta(/\b(?:la\s+(?:solicitante|postulante|requirente|peticionaria|recurrente|interesada|compareciente|senora)|dona\b|sra\.|domiciliada|interesada|chilena|casada|soltera|viuda|divorciada|nacida)\b/g);
+  const m = cuenta(/\b(?:el\s+(?:solicitante|postulante|requirente|peticionario|recurrente|interesado|compareciente|senor)|don\s+[a-z]|sr\.|domiciliado|interesado|chileno|casado|soltero|viudo|divorciado|nacido)\b/g);
+  if(f >= 2 && f >= 2 * m) return 'F';
+  if(m >= 2 && m >= 2 * f) return 'M';
+  if(f === 1 && m === 0) return 'F';
+  if(m === 1 && f === 0) return 'M';
+  return '';
+}
+const TRATO_TXT = {M: 'don', F: 'doña', J: 'persona jurídica'};
+
+/* Cambia el tratamiento de un solicitante y ajusta nacionalidad / estado civil
+   («chilena» ↔ «chileno», «casada» ↔ «casado»). */
+function cambiarGeneroPersona(persona, gen){
+  if(gen !== 'J' && persona.genero !== 'J') for(const campo of ['nacionalidad','estadoCivil']){
+    const indice=opcionesPersonaC(campo,persona.genero).indexOf(persona[campo]);
+    if(indice>=0) persona[campo]=opcionesPersonaC(campo,gen)[indice];
+  }
+  persona.genero = gen;
+}
+function textoNotaGenero(p){
+  if(!p) return '';
+  const trato = TRATO_TXT[p.genero] || '';
+  if(p.generoPor === 'documento') return `✓ <b>${trato}</b> según el documento leído. Si no corresponde, elige otro arriba.`;
+  if(p.generoPor === 'manual' || !String(p.nombre || '').trim()) return '';
+  const r = generoSegunNombre(p.nombre);
+  if(r.g === 'J' && p.genero !== 'J') return '🏢 Parece una <b>persona jurídica</b>: al salir del campo se marca sola.';
+  if(r.g && r.g === p.genero) return `✓ <b>${trato}</b> según ${r.por === 'tratamiento' ? 'el tratamiento escrito' : r.por === 'razón social' ? 'la razón social' : 'el nombre'}. Si no corresponde, elige otro arriba.`;
+  const primero = String(p.nombre).trim().split(/\s+/)[0];
+  if(r.por === 'ambiguo') return `⚠ «${escapeHtml(primero)}» puede ser de hombre o de mujer: elige <b>don</b> o <b>doña</b> arriba.`;
+  return '';
+}
+function notaGeneroSolicitante(i){
+  const el = q('solGenNota-' + i); if(!el) return;
+  const t = textoNotaGenero(sols()[i]);
+  el.innerHTML = t; el.hidden = !t;
+  el.classList.toggle('duda', /^⚠/.test(t));
+}
+/* Botones don / doña de una ficha sin redibujarla (para no perder el foco). */
+function marcarBotonesGenero(i){
+  const card = (q('solicitantesWrap') || {children: []}).children[i]; if(!card) return;
+  const g = sols()[i].genero;
+  card.classList.toggle('f', g === 'F'); card.classList.toggle('m', g === 'M'); card.classList.toggle('j', g === 'J');
+  card.querySelectorAll('.sol-gen button').forEach(b => {
+    const on = b.classList.contains(g === 'F' ? 'f' : g === 'J' ? 'j' : 'm');
+    b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
+  });
+}
+/* Propone el tratamiento según el nombre, salvo que se haya elegido a mano. */
+function autoGeneroSolicitante(i, alSalir){
+  const p = sols()[i]; if(!p) return false;
+  if(p.generoPor === 'manual' || p.generoPor === 'documento'){ notaGeneroSolicitante(i); return false; }
+  const r = generoSegunNombre(p.nombre);
+  let cambio = false;
+  if(r.g && r.g !== p.genero){
+    const estructura = r.g === 'J' || p.genero === 'J';
+    if(!estructura || alSalir){
+      cambiarGeneroPersona(p, r.g); p.generoPor = 'nombre'; cambio = true;
+      if(estructura) renderSolicitantes(); else marcarBotonesGenero(i);
+    }
+  } else if(r.g) p.generoPor = 'nombre';
+  notaGeneroSolicitante(i);
+  return cambio;
+}
+/* Selectores simples (causante, presunto dueño, representante, oficio). */
+function autoGeneroSelect(sel, nombre){
+  if(!sel || sel.dataset.manual === '1') return;
+  const r = generoSegunNombre(nombre);
+  if(r.g && [...sel.options].some(o => o.value === r.g) && sel.value !== r.g){ sel.value = r.g; return r.g; }
+}
+
 function solicitanteVacio(){ return {nombre:'', genero:'F', rut:'', domicilio:''}; }
 
 /* Lista siempre con al menos un solicitante. */
@@ -11961,12 +12103,13 @@ function renderSolicitantes(){
       <div class="field" data-lateral="nombre">
         <label>${esJ ? 'Razón social o nombre de la persona jurídica' : 'Nombre completo'}</label>
         <input type="text" value="${escapeAttr(p.nombre)}" placeholder=""
-               oninput="updateSolicitante(${i},'nombre',this.value)">
+               oninput="updateSolicitante(${i},'nombre',this.value)" onchange="if(autoGeneroSolicitante(${i}, true)) generar()">
+        <p class="hint sol-gen-nota${/^⚠/.test(textoNotaGenero(p)) ? ' duda' : ''}" id="solGenNota-${i}" ${textoNotaGenero(p) ? '' : 'hidden'}>${textoNotaGenero(p)}</p>
       </div>
       ${esJ ? `<div class="sol-rep" data-lateral="nombre">
         <div class="field"><label>Representante legal <span class="hint">(opcional)</span></label>
           <div class="sol-rep-fila">
-            <select aria-label="Tratamiento del representante" onchange="updateSolicitante(${i},'repGenero',this.value)">
+            <select aria-label="Tratamiento del representante" data-rep-genero="${i}" onchange="updateSolicitante(${i},'repGenero',this.value)">
               <option value="M" ${p.repGenero!=='F'?'selected':''}>don</option><option value="F" ${p.repGenero==='F'?'selected':''}>doña</option>
             </select>
             <input type="text" value="${escapeAttr(p.repNombre)}" placeholder="Nombre del representante" oninput="updateSolicitante(${i},'repNombre',this.value)">
@@ -12016,18 +12159,23 @@ function quitarSolicitante(i){
   renderSolicitantes();
   generar();
 }
-function setGeneroSolicitante(i, gen){
+/* origen: 'manual' (botón, por defecto), 'documento' (Lector) o 'nombre'. */
+function setGeneroSolicitante(i, gen, origen){
   const persona=sols()[i];
-  if(gen !== 'J' && persona.genero !== 'J') for(const campo of ['nacionalidad','estadoCivil']){
-    const indice=opcionesPersonaC(campo,persona.genero).indexOf(persona[campo]);
-    if(indice>=0) persona[campo]=opcionesPersonaC(campo,gen)[indice];
-  }
-  persona.genero = gen;
+  cambiarGeneroPersona(persona, gen);
+  persona.generoPor = origen || 'manual';
   renderSolicitantes();
   generar();
 }
 function updateSolicitante(i, campo, valor){
-  sols()[i][campo] = valor;
+  const p = sols()[i];
+  p[campo] = valor;
+  if(campo === 'nombre') autoGeneroSolicitante(i, false);
+  if(campo === 'repGenero') p.repGeneroManual = true;
+  if(campo === 'repNombre' && !p.repGeneroManual){
+    const r = generoSegunNombre(valor);
+    if(r.g === 'M' || r.g === 'F'){ p.repGenero = r.g; const sel = document.querySelector(`[data-rep-genero="${i}"]`); if(sel) sel.value = r.g; }
+  }
   generar();
 }
 
@@ -12404,7 +12552,13 @@ function setPresuntosTipo(valor){
 }
 
 function updateCausante(campo, valor){
-  causanteActual()[campo] = valor;
+  const c = causanteActual();
+  c[campo] = valor;
+  if(campo === 'genero') c.generoManual = true;
+  if(campo === 'nombre' && !c.generoManual){
+    const r = generoSegunNombre(valor);
+    if(r.g === 'M' || r.g === 'F'){ c.genero = r.g; const sel = document.querySelector(`select[onchange="updateCausante('genero',this.value)"]`); if(sel) sel.value = r.g; }
+  }
   generar();
 }
 
@@ -12420,6 +12574,11 @@ function quitarPresunto(i){
 }
 function updatePresunto(i,campo,valor){
   state.presuntos[i][campo] = valor;
+  if(campo === 'genero') state.presuntos[i].generoManual = true;
+  if(campo === 'nombre' && !state.presuntos[i].generoManual){
+    const r = generoSegunNombre(valor);
+    if(r.g === 'M' || r.g === 'F'){ state.presuntos[i].genero = r.g; const sel = document.querySelector(`select[onchange="updatePresunto(${i},'genero',this.value)"]`); if(sel) sel.value = r.g; }
+  }
   /* Se refresca sólo la línea "Quedará:" de esa ficha. No se redibuja la ficha
      completa para no perder el foco mientras se escribe. */
   const prev = q('presuntoPrev-'+i);
@@ -23074,7 +23233,7 @@ const _lector = {docs: [], ocupado: false, sec: 0};
 const PRIORIDAD_DATO = {
   deslindes: ['minuta', 'plano', 'informe'], superficie: ['minuta', 'informe', 'plano'], plano: ['plano', 'minuta', 'informe'],
   fecha: ['plano', 'informe', 'minuta'], comuna: ['minuta', 'informe', 'plano'], ubicacion: ['minuta', 'informe', 'plano'],
-  expediente: ['minuta', 'informe', 'plano'], solicitante: ['minuta', 'informe', 'plano'], genero: ['informe', 'minuta', 'plano']
+  expediente: ['minuta', 'informe', 'plano'], solicitante: ['minuta', 'informe', 'plano'], genero: ['informe', 'minuta', 'plano'], generoPor: ['informe', 'minuta', 'plano']
 };
 function lectorElegir(tipo){
   const inp = q('lectorArchivo'); if(!inp) return; inp.dataset.tipo = tipo || ''; inp.click();
@@ -23234,7 +23393,7 @@ function datosCombinados(){
   const listos = _lector.docs.filter(d => d.estado === 'listo' && d.datos);
   const out = {_fuente: {}, _otros: {}};
   const claves = ['expediente', 'comuna', 'ubicacion', 'plano', 'rol', 'rolMatriz', 'superficie', 'supRol', 'avaluoTotal', 'avaluoProporcional',
-    'hechosTexto', 'hechos', 'anios', 'suma', 'titulo', 'solicitante', 'genero', 'fecha', 'deslindes', 'tipoBien', 'rechazo', 'motivoRechazo', 'tercero', 'fechaVisita'];
+    'hechosTexto', 'hechos', 'anios', 'suma', 'titulo', 'solicitante', 'genero', 'generoPor', 'fecha', 'deslindes', 'tipoBien', 'rechazo', 'motivoRechazo', 'tercero', 'fechaVisita'];
   claves.forEach(k => {
     const orden = PRIORIDAD_DATO[k] || ['informe', 'minuta', 'rechazo', 'plano'];
     const con = listos.filter(d => d.datos[k] != null && !(Array.isArray(d.datos[k]) && !d.datos[k].length))
@@ -23467,7 +23626,16 @@ function extraerDatosInformeTecnico(t){
   /* «…por don (doña) …»: si dice sólo «doña» o sólo «don», se sabe el tratamiento. */
   if(d.solicitante){
     const tr = una.match(new RegExp('\\b(don|do[ñn]a)\\s+' + d.solicitante.split(/\s+/)[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
-    if(tr) d.genero = /^do/i.test(tr[1]) && !/^don$/i.test(tr[1]) ? 'F' : 'M';
+    if(tr){ d.genero = /^do/i.test(tr[1]) && !/^don$/i.test(tr[1]) ? 'F' : 'M'; d.generoPor = 'tratamiento'; }
+    else {
+      /* Sin «don»/«doña»: la redacción del documento («la solicitante», «domiciliada»…)
+         y, si no basta, el nombre. Si se contradicen, no se decide. */
+      const rd = generoSegunRedaccion(una), nm = generoSegunNombre(d.solicitante).g;
+      if(nm === 'J'){ d.genero = 'J'; d.generoPor = 'razón social'; }
+      else if(rd && (!nm || nm === rd)){ d.genero = rd; d.generoPor = 'redacción'; }
+      else if(nm && !rd){ d.genero = nm; d.generoPor = 'nombre'; }
+      else if(rd && nm) d.generoDuda = true;
+    }
   }
   return d;
 }
@@ -23497,7 +23665,7 @@ function filasOcrGeneralBase(d){
   if(d.anios) f.push({k: 'anios', t: 'Años de posesión', v: d.anios, actual: val('aniosPosesion') !== '10' ? val('aniosPosesion') : ''});
   if(d.suma) f.push({k: 'suma', t: 'Agrega la posesión de sus antecesores', v: d.suma === 'si' ? 'Sí' : 'No (por sí)', actual: ''});
   if(d.titulo) f.push({k: 'titulo', t: 'Título (forma de adquisición)', v: d.titulo.modo ? TITULO_APARENTE_BC[d.titulo.modo] : d.titulo.texto, modo: d.titulo.modo, actual: ''});
-  if(d.solicitante) f.push({k: 'solicitante', t: 'Solicitante', v: d.solicitante, actual: (sols()[0] || {}).nombre || ''});
+  if(d.solicitante) f.push({k: 'solicitante', t: 'Solicitante' + (d.genero ? ' · ' + TRATO_TXT[d.genero] + ' (según ' + ({tratamiento: '«don/doña» del documento', 'redacción': 'la redacción del documento', nombre: 'el nombre', 'razón social': 'la razón social'}[d.generoPor] || 'el documento') + ')' : d.generoDuda ? ' · ⚠ revisa don/doña' : ''), v: d.solicitante, actual: (sols()[0] || {}).nombre || ''});
   if(d.fecha) f.push({k: 'fecha', t: 'Fecha del informe técnico', v: d.fecha.mes + ' de ' + d.fecha.anio, actual: fechaInformeTecnicoB()});
   if(d.deslindes) f.push({k: 'deslindes', t: 'Deslindes → minuta', v: d.deslindes, actual: val('bDeslindes'), largo: true});
   if(d.tipoBien) f.push({k: 'tipoBien', t: 'Tipo de bien', v: d.tipoBien, actual: ''});
@@ -23561,9 +23729,12 @@ function aplicarOcrGeneral(){
     else if(k === 'solicitante'){
       const p0 = sols()[0];
       if(p0){
+        if(p0.nombre !== v && p0.generoPor !== 'manual') p0.generoPor = '';
         p0.nombre = v;
         const gen = _ocrGeneralDatos && _ocrGeneralDatos.genero;
-        if(gen && !esJuridica(p0)){ try{ setGeneroSolicitante(0, gen); }catch(e){ p0.genero = gen; } }
+        const por = _ocrGeneralDatos && _ocrGeneralDatos.generoPor;
+        if(gen && p0.generoPor !== 'manual'){ try{ setGeneroSolicitante(0, gen, por === 'nombre' ? 'nombre' : 'documento'); }catch(e){ p0.genero = gen; } }
+        else { try{ autoGeneroSolicitante(0, true); }catch(e){} }
         try{ renderSolicitantes(); }catch(e){}
       }
     }
@@ -25353,12 +25524,12 @@ function padronAplicar(exp){
   q('expN').value = r.exp;
   if(r.solicitante || r.rut){
     const s = sols()[0];
-    if(r.solicitante) s.nombre = r.solicitante;
+    if(r.solicitante && s.nombre !== r.solicitante){ s.nombre = r.solicitante; s.generoPor = ''; }
     if(r.rut) s.rut = r.rut;
+    /* El género no está en la tabla: se propone según el nombre y se pide revisarlo. */
+    autoGeneroSolicitante(0, true);
     renderSolicitantes();
-    /* El género no está en la tabla y cambia la redacción de todo el documento,
-       así que no se adivina. */
-    avisos.push('revisa el género del solicitante');
+    avisos.push(s.generoPor === 'nombre' ? 'revisa el tratamiento («' + TRATO_TXT[s.genero] + '», puesto según el nombre)' : 'revisa el género del solicitante');
   }
   if(r.comuna && !calzarOpcion('comuna', r.comuna)) avisos.push('la comuna «' + r.comuna + '» no está en la lista');
   else if(r.comuna) onComunaChange();
@@ -27236,7 +27407,9 @@ function restaurarTodo(){
         repNombre: p.repNombre || '', repGenero: p.repGenero === 'F' ? 'F' : 'M', repRut: p.repRut || '',
         rut: p.rut || '', domicilio: p.domicilio || '',
         nacionalidad: p.nacionalidad || '', profesion: p.profesion || '', estadoCivil: p.estadoCivil || '',
-        domicilioInscripcion: p.domicilioInscripcion || '', comunaInscripcion: p.comunaInscripcion || ''
+        domicilioInscripcion: p.domicilioInscripcion || '', comunaInscripcion: p.comunaInscripcion || '',
+        /* Guardados antes de proponer el tratamiento por nombre: se respeta lo que tenían. */
+        generoPor: p.generoPor || (String(p.nombre || '').trim() ? 'manual' : ''), repGeneroManual: !!p.repGeneroManual
       }));
     } else if('nombre' in campos || 'rut' in campos){
       /* Borradores de la versión anterior (un solo solicitante con campos
