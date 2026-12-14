@@ -23526,6 +23526,54 @@ function solicitanteEncabezadoOcr(tx){
   }
   return '';
 }
+/* Hechos posesorios tal como los escribe el informe técnico, después de
+   «…existencia de los siguientes hechos:» (o «actos/hechos posesorios:»).
+   Se copia el texto COMPLETO (con medidas, N° de empalme, materiales…) y se corta
+   exactamente donde termina la frase, sin arrastrar el párrafo siguiente
+   («Ha adquirido dicha posesión…», «3.- El inmueble…») ni encabezados de página. */
+const ABREV_HECHOS = /^(?:aprox|aprox\.?|app|apróx|mts?|mt2|m2|m|cm|kms?|km|ha|h[aá]s?|n|nº|n°|nro|núm|num|sr|sra|srta|ej|pje|av|avda|lt|lts|kv|kw|prof|aprox|c|s|ca)$/i;
+function hechosPosesoriosOcr(tx){
+  const ini = /(?:existencia\s+de\s+(?:los\s+)?siguientes\s+hechos(?:\s+posesorios|\s+positivos)?|siguientes\s+(?:hechos|actos)\s+(?:posesorios|positivos)|siguientes\s+hechos|actos\s+posesorios(?:\s+constatados)?|hechos\s+posesorios(?:\s+constatados)?)\s*[:;]?/i.exec(String(tx || ''));
+  if(!ini) return '';
+  let seg = String(tx).slice(ini.index + ini[0].length, ini.index + ini[0].length + 1500);
+  /* Fuera: encabezados y pies de página que el OCR mete entre renglones. */
+  seg = seg.split('\n').filter(l => !/^\s*(?:p[aá]g(?:ina)?\.?\s*\d+(?:\s*(?:de|\/)\s*\d+)?|\d{1,3}|[|_~=*·•]+|.*\bseremi\b.*|.*ministerio\s+de\s+bienes.*|.*bienes\s+nacionales\s+regi[oó]n.*|www\..*|gobierno\s+de\s+chile|regi[oó]n\s+del\s+maule)\s*$/i.test(l)).join('\n');
+  /* Palabra cortada con guion al final del renglón: «cie-\nrre» → «cierre». */
+  seg = seg.replace(/(\p{L})[-‐‑]\s*\n\s*(\p{Ll})/gu, '$1$2');
+  /* Viñetas: «- Casa», «• Cercos», «a) Agua» al inicio del renglón separan ítems. */
+  seg = seg.replace(/^[ \t]+/, '').replace(/(^|\n)[ \t]*(?:[-–•·*▪►✓]|[a-h]\s*\)|\d{1,2}\s*\))[ \t]+/g, '$1⁣');
+  /* Dónde termina la lista. */
+  let fin = seg.length;
+  const corte = (re) => { const m = re.exec(seg); if(m && m.index < fin) fin = m.index; };
+  corte(/\n[ \t]*\n/);                                                     // renglón en blanco
+  corte(/(?:^|\s)\d{1,2}\s*[.)]\s*[-–]\s*(?=\p{L})/u);                     // «3.- El inmueble…»
+  corte(/\n[ \t]*\d{1,2}\s*[.)][ \t]+(?=\p{Lu})/u);                        // «3. El inmueble…» al inicio de renglón
+  corte(/[\s.,;]\s*(?=(?:Ha\s+adquirido|HA\s+ADQUIRIDO|Esta\s+posesi[oó]n|La\s+posesi[oó]n|El\s+inmueble|El\s+predio\s+se|Observaci[oó]n(?:es)?\s*:|OBSERVACI|En\s+consecuencia|Por\s+lo\s+(?:tanto|expuesto)|Se\s+adjunta|Saluda|Atentamente|Rol\s+(?:N|de\s+aval)|Plano\s+N|Deslindes|Superficie\s*:)\b)/u);
+  /* Fin de frase: un punto seguido de mayúscula, de un renglón nuevo o del final
+     (salvo abreviaturas como «aprox.», «mts.», «N.»). */
+  const rePto = /\.(?=\s|$)/g; let mp;
+  while((mp = rePto.exec(seg)) && mp.index < fin){
+    const antes = (seg.slice(0, mp.index).match(/([\p{L}°º\d]+)$/u) || [])[1] || '';
+    if(ABREV_HECHOS.test(antes)) continue;
+    const resto = seg.slice(mp.index + 1);
+    const sig = resto.match(/^\s*(\S)?/)[1];
+    if(!sig || /\p{Lu}|⁣/u.test(sig) || /^[ \t]*\n/.test(resto)){ fin = mp.index; break; }
+  }
+  seg = seg.slice(0, fin);
+  /* Un renglón que sigue la misma frase se une con un espacio; la palabra que el
+     OCR dejó con mayúscula al empezar renglón («árboles\nFrutales») vuelve a minúscula. */
+  seg = seg.replace(/([\p{Ll},])[ \t]*\n[ \t]*(\p{Lu})(\p{Ll}+)/gu, (m, a, b, c) => a + ' ' + b.toLowerCase() + c)
+    .replace(/[ \t]*\n[ \t]*(?!⁣)/g, ' ');
+  let items = seg.split('⁣').map(x => x.replace(/\s+/g, ' ').replace(/^[\s:;,\-–]+|[\s.;,:\-–]+$/g, '').trim()).filter(Boolean);
+  if(!items.length) return '';
+  if(items.length > 1){
+    items = items.map((x, i) => i && /^\p{Lu}\p{Ll}/u.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x);
+    const yaTieneY = /\sy\s/.test(items[items.length - 1]) || /\sy\s/.test(items[items.length - 2]);
+    return items.slice(0, -1).join(', ') + (yaTieneY ? ', ' : ' y ') + items[items.length - 1];
+  }
+  const t = items[0];
+  return t.length >= 3 ? t.slice(0, 700) : '';
+}
 function extraerDatosInformeTecnico(t){
   /* Confusiones típicas del OCR en estos informes: «N*» por «N°», «m?» por «m²», «Ma.» por «Ha.». */
   const tx = String(t || '').replace(/\r/g, '')
@@ -23553,8 +23601,13 @@ function extraerDatosInformeTecnico(t){
   /* Superficie: «Superficie: 301,85 m²», «superficie aproximada de 0,59 há» */
   const num = '(\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+(?:,\\d+)?)';
   const unidades = '(m\\s*[²2]|mts?\\.?\\s*[²2]?|metros\\s+cuadrados|h[aá]s?\\.?(?![a-z])|hect[aá]reas?)';
+  /* Sin la palabra «superficie», cualquier «N m²» sirve, salvo la medida de una
+     construcción («casa habitación de 120 m²», «galpón de 40 m²»), que no es el terreno. */
+  const supSuelta = () => { const re = new RegExp(num + '\\s*' + unidades, 'gi'); let m;
+    while((m = re.exec(una))){ if(!/(?:casa|vivienda|construcci|edificaci|galp[oó]n|bodega|habitaci[oó]n|pieza|ampliaci|radier|quincho|cobertizo|mediagua|caba[ñn]a)[^.;,]{0,40}$/i.test(una.slice(Math.max(0, m.index - 60), m.index))) return m; }
+    return null; };
   const sup = una.match(new RegExp('(?:superficie|sup\\.)(?:\\s+(?:aproximada|total|a\\s+regularizar|del\\s+terreno|predial|mensurada))?[^\\d]{0,25}' + num + '\\s*' + unidades, 'i'))
-    || una.match(new RegExp(num + '\\s*' + unidades, 'i'));
+    || supSuelta();
   const uni = u => /^h/i.test(String(u).trim()) ? 'ha' : 'm2';
   /* Formato del informe técnico: «…el Rol N° 559-178… ampara una superficie de 0,095 Ha. y su
      avalúo es de $… En consecuencia, el AVALÚO PROPORCIONAL a la superficie de 1.205,49 m². Es de $…».
@@ -23587,8 +23640,10 @@ function extraerDatosInformeTecnico(t){
   if(comunaFila) d.comuna = comunaFila;
   else {
     /* «ubicado en la comuna de LINARES», «de la comuna de Parral», «o Comuna: Retiro» */
-    const reC = /comuna\s*(?:de|:)\s*([A-Za-zÁÉÍÓÚÑÜáéíóúñü]+(?:\s+[A-Za-zÁÉÍÓÚÑÜáéíóúñü]+){0,2})/gi;
+    const reC = /comuna\s*(?:de\b|:|\s{2,}(?=[A-ZÁÉÍÓÚÑ]))\s*([A-Za-zÁÉÍÓÚÑÜáéíóúñü]+(?:\s+[A-Za-zÁÉÍÓÚÑÜáéíóúñü]+){0,2})/gi;
     let mc; while((mc = reC.exec(una))){ const c = comunaDeTextoOcr(mc[1]); if(c){ d.comuna = c; break; } }
+    /* Tabla en un solo renglón: «LUGAR  …        COMUNA  LINARES» */
+    if(!d.comuna){ const reT = /comuna[ \t]{2,}([A-ZÁÉÍÓÚÑÜ]+(?:[ \t][A-ZÁÉÍÓÚÑÜ]+){0,2})/gi; while((mc = reT.exec(tx))){ const c = comunaDeTextoOcr(mc[1]); if(c){ d.comuna = c; break; } } }
   }
   const lugar = valorFila(/^lugar\b/i) || valorFila(/^direcci[oó]n\s+y\/o\s+nombre\s+del\s+predio\b/i);
   if(lugar && !/^(direcci|regi[oó]n|provincia|comuna)/i.test(lugar)) d.ubicacion = lugar.replace(/\s+/g, ' ').trim();
@@ -23602,22 +23657,19 @@ function extraerDatosInformeTecnico(t){
   if(prop) d.avaluoProporcional = prop[1];
   /* Actos posesorios: primero, la lista TEXTUAL que trae el informe técnico después de
      «…existencia de los siguientes hechos:» (o «actos posesorios:»). */
-  const lista = tx.match(/(?:existencia\s+de\s+(?:los\s+)?siguientes\s+hechos|siguientes\s+hechos|actos\s+posesorios(?:\s+constatados)?|hechos\s+posesorios)\s*:?\s*\n?([\s\S]{3,400}?)(?:\.\s*(?:\n|$)|\n\s*\n|\n\s*\d+\s*[.)-]\s|$)/i);
-  if(lista){
-    /* La lista termina donde empieza otro dato del informe (plano, rol, superficie, N°…). */
-    const cuerpo = lista[1].split(/\n(?=[^\n]*(?:plano|\brol\b|superficie|\bsup\.|n[°º]\s*\d|deslinde|norte|sur\b|:))/i)[0]
-      .replace(/\n(?=\s*[a-záéíóúñü])/g, ' ');   // la línea siguiente sigue la misma frase
-    const items = cuerpo.split(/\n|;|,|\s+y\s+|•|·|^\s*-\s|\n\s*-\s/).map(x => x.replace(/^[\s\-–•·*]+|[\s.;,]+$/g, '').trim())
-      .filter(x => x && x.length < 80 && !/plano|\brol\b|superficie|\d{3,}/i.test(x));
-    if(items.length) d.hechosTexto = items.join(', ').replace(/,([^,]*)$/, ' y$1');
-  }
+  const hTxt = hechosPosesoriosOcr(tx);
+  if(hTxt) d.hechosTexto = hTxt;
   /* Si no viene esa lista, se buscan los hechos típicos (en el orden en que aparecen). */
   const hechos = [];
   /* Los deslindes («…separado por cerco») no son actos posesorios: se quitan antes de buscar. */
   const sinDesl = una.replace(/siguientes\s+deslindes[\s\S]*?(?=\s+ID\s+Catastral|\s+Regi[oó]n\b|$)/i, ' ')
     .replace(/separad[oa]s?\s+por\s+(?:cerco|cercos|alambrado)/gi, ' ')
     .replace(/(?:^|\s)(?:nor|sur)?(?:este|oeste|norte|sur|oriente|poniente)\s*:[^;.]*[;.]/gi, ' ');
-  HECHOS_VPM.forEach(([re, nombre]) => { const m = sinDesl.match(re); if(m) hechos.push([m.index, nombre]); });
+  /* Solo en el párrafo de la posesión (punto 2), no en todo el informe: así no se cuelan
+     palabras de las observaciones, de los deslindes o del pie de página. */
+  const parrPos = sinDesl.match(/posesi[oó]n\s+material[\s\S]{0,900}?(?=ha\s+adquirido|\b3\s*\.\s*-|observaci[oó]n|$)/i);
+  const zonaHechos = parrPos ? parrPos[0] : sinDesl;
+  HECHOS_VPM.forEach(([re, nombre]) => { const m = zonaHechos.match(re); if(m) hechos.push([m.index, nombre]); });
   const vistos = new Set();
   d.hechos = hechos.sort((a, b) => a[0] - b[0]).map(x => x[1]).filter(h => !vistos.has(h) && vistos.add(h));
   if(d.hechos.includes('vivienda') && d.hechos.includes('casa habitación')) d.hechos = d.hechos.filter(h => h !== 'vivienda');
@@ -23641,7 +23693,8 @@ function extraerDatosInformeTecnico(t){
     d.titulo = {texto: t, modo: m ? m[1] : ''};
   }
   /* «…proporcionada por don (doña) GLORIA NATIVIDAD RIQUELME BRAVO, puedo informar…» */
-  const sol = una.match(/proporcionada\s+por\s+(?:don|do[ñn]a)?\s*(?:\(\s*do[ñn]a\s*\))?\s*([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{5,80}?)\s*,/);
+  /* El nombre termina en la coma, o antes de «RUT», «C.I.», «cédula» o de la primera palabra en minúscula. */
+  const sol = una.match(/proporcionada\s+por\s+(?:don|do[ñn]a)?\s*(?:\(\s*do[ñn]a\s*\))?\s*([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{5,80}?)\s*(?:,|\s(?=(?:RUT|R\.\s?U\.\s?T|C\.?\s?I\.?|C[EÉ]DULA|N[°º])\b)|\s(?=[a-záéíóúñ]))/);
   if(sol) d.solicitante = sol[1].trim();
   else { const enc = solicitanteEncabezadoOcr(tx); if(enc) d.solicitante = enc; }
   /* Fecha del informe técnico (mes y año): «enero 2025», «enero de 2025» */
@@ -23669,6 +23722,16 @@ function extraerDatosInformeTecnico(t){
     if(v && /\p{L}{2,}\s+\p{L}{2,}/u.test(v) && !/\d{3,}/.test(v)) d.solicitante = v;
   }
   if(!d.solicitante){ const sl = una.match(/solicitante\s*:?\s*([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{5,80}?)\s+(?=Materia|MATERIA|Plano|PLANO|Expediente|EXPEDIENTE|RUT|$)/); if(sl) d.solicitante = sl[1].trim(); }
+  /* Lo que el OCR suele pegar al nombre: «y otros», el RUT, la cédula, signos sueltos. */
+  if(d.solicitante){
+    d.solicitante = d.solicitante.replace(/[|»«_~*•·]+/g, ' ')
+      .replace(/\s+(?:RUT|R\.\s?U\.\s?T\.?|C\.?\s?I\.?|C[EÉ]DULA|N[°º])\b.*$/i, '')
+      .replace(/\s+y\s+(?:otr[oa]s?|ots?\.?)\b.*$/i, '')
+      .replace(/\s+(?:DOMICILIAD[OA]|CON\s+DOMICILIO|PARA\s+(?:LOS\s+)?EFECTOS)\b.*$/i, '')
+      .replace(/(?:\s+[A-ZÁÉÍÓÚÑ]\.?)+$/, m => /\s[A-ZÁÉÍÓÚÑ]\.$/.test(m) ? m : '')   // letra suelta al final (salvo inicial con punto)
+      .replace(/[\s,;:.\-–]+$/, '').replace(/\s+/g, ' ').trim();
+    if(!/\p{L}{2,}\s+\p{L}{2,}/u.test(d.solicitante)) delete d.solicitante;
+  }
   /* «…por don (doña) …»: si dice sólo «doña» o sólo «don», se sabe el tratamiento. */
   if(d.solicitante){
     const tr = una.match(new RegExp('\\b(don|do[ñn]a)\\s+' + d.solicitante.split(/\s+/)[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
@@ -23706,7 +23769,7 @@ function filasOcrGeneralBase(d){
   if(d.superficie) f.push({k: 'superficie', t: 'Superficie', v: d.superficie.valor, unidad: d.superficie.unidad, deTabla: d.superficie.deTabla, actual: val('superficie') ? val('superficie') + ' ' + (unidadSup() === 'ha' ? 'ha' : 'm²') : ''});
   if(d.avaluoTotal) f.push({k: 'avaluoTotal', t: 'Avalúo fiscal total', v: '$' + d.avaluoTotal, actual: val('avaluoTotal')});
   if(d.avaluoProporcional) f.push({k: 'avaluoProporcional', t: 'Avalúo fiscal proporcional', v: '$' + d.avaluoProporcional, actual: val('avaluoProporcional')});
-  if(d.hechosTexto || (d.hechos && d.hechos.length)) f.push({k: 'hechos', t: 'Actos posesorios (hechos de la verificación)', v: d.hechosTexto ? cap(d.hechosTexto) : cap(unir(d.hechos)), actual: val('vpmHechos')});
+  if(d.hechosTexto || (d.hechos && d.hechos.length)) f.push({k: 'hechos', t: 'Actos posesorios (hechos de la verificación)', v: d.hechosTexto ? cap(d.hechosTexto) : cap(unir(d.hechos)), actual: val('vpmHechos'), largo: true});
   if(d.supRol) f.push({k: 'supRol', t: 'Superficie total del rol', v: d.supRol.valor, unidad: d.supRol.unidad, actual: val('calcSupTotales') ? val('calcSupTotales') + ' ' + (unidadCalc() === 'ha' ? 'ha' : 'm²') : ''});
   if(d.anios) f.push({k: 'anios', t: 'Años de posesión', v: d.anios, actual: val('aniosPosesion')});
   if(d.suma) f.push({k: 'suma', t: 'Agrega la posesión de sus antecesores', v: d.suma === 'si' ? 'Sí' : 'No (por sí)', actual: ''});
