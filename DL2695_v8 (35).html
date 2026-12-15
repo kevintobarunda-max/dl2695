@@ -2859,7 +2859,7 @@ window.addEventListener('load', () => {
             <div class="rep-formas" role="radiogroup" aria-label="Forma de notificación">
               <label class="rep-forma"><input type="radio" name="repForma" id="repForma_ordinario" value="ordinario" onchange="aplicarSentidoRepUI(); generar();"><span><b>Por el Oficio Ordinario</b> (carta certificada)<br><small>Basta el N° y la fecha del ordinario de arriba.</small></span></label>
               <label class="rep-forma"><input type="radio" name="repForma" id="repForma_personal" value="personal" onchange="aplicarSentidoRepUI(); generar();"><span><b>Personal</b>, en oficinas de la SEREMI<br><small>Ingresa el folio SIAC y la fecha.</small></span></label>
-              <label class="rep-forma"><input type="radio" name="repForma" id="repForma_correo" value="correo" onchange="aplicarSentidoRepUI(); generar();"><span><b>Por correo electrónico</b> (Formulario N° 1)<br><small>Ingresa el folio SIAC y la fecha del correo.</small></span></label>
+              <label class="rep-forma"><input type="radio" name="repForma" id="repForma_correo" value="correo" onchange="aplicarSentidoRepUI(); generar();"><span><b>Por correo electrónico</b> (Formulario N° 1)<br><small>Ingresa sólo la fecha del correo (sin folio SIAC).</small></span></label>
               <label class="rep-forma" id="repFormaTacitaFila"><input type="radio" name="repForma" id="repForma_tacita" value="tacita" onchange="aplicarSentidoRepUI(); generar();"><span><b>Tácita</b>, con la sola presentación del recurso<br><small>No se ingresa nada más: vale la fecha del recurso.</small></span></label>
             </div>
           </div>
@@ -2869,7 +2869,7 @@ window.addEventListener('load', () => {
             <select id="repMedioNotif"><option value="personal">personal</option><option value="correo">correo</option></select>
           </div>
           <div class="grid2" id="row-repNotifPersonal">
-            <div class="field">
+            <div class="field" id="campoFolioSiac">
               <label id="lblFolioSiac">Folio SIAC de la notificación</label>
               <div class="grid2">
                 <div class="field">
@@ -13436,13 +13436,16 @@ function aplicarSentidoRepUI(){
   if(q('repMedioNotif')) q('repMedioNotif').value = forma === 'correo' ? 'correo' : 'personal';
   const filaFolio = q('row-repNotifPersonal');
   if(filaFolio) filaFolio.style.display = (forma === 'personal' || forma === 'correo') ? '' : 'none';
+  /* Por correo electrónico no se cita folio SIAC: sólo la fecha del correo. */
+  if(q('campoFolioSiac')) q('campoFolioSiac').style.display = forma === 'correo' ? 'none' : '';
+  if(filaFolio) filaFolio.classList.toggle('sin-folio', forma === 'correo');
   if(q('lblFolioSiac')) q('lblFolioSiac').textContent = forma === 'correo' ? 'Folio SIAC del correo electrónico' : 'Folio SIAC de la notificación personal';
   if(q('lblFechaNotifPersonal')) q('lblFechaNotifPersonal').textContent = forma === 'correo' ? 'Fecha del correo electrónico' : 'Fecha de la notificación personal';
   const resumen = q('repFormaResumen');
   if(resumen) resumen.innerHTML = {
     ordinario: 'El plazo se cuenta desde la notificación por carta certificada del <b>Oficio Ordinario</b>.',
     personal: 'El plazo se cuenta desde la <b>notificación personal</b> (folio SIAC y fecha).',
-    correo: 'El plazo se cuenta desde el <b>correo electrónico</b> (folio SIAC y fecha).',
+    correo: 'El plazo se cuenta desde la fecha del <b>correo electrónico</b> (no se cita folio SIAC).',
     tacita: 'Se entiende notificado el día en que presentó el recurso (<b>notificación tácita</b>).'
   }[forma];
   const filaMotivo = q('row-repMotivoRechazo');
@@ -16378,13 +16381,14 @@ function considerandoNotificacionRep(n){
      se constata en el expediente (Folio SIAC) y se cuentan los 5 días hábiles desde ahí. */
   const forma = formaNotifRep();
   const medio = medioNotificacionRepTexto();
-  const expresa = `consta en expediente administrativo, bajo el Folio N° ${folioSiacReposicion()}, ${medio.tipo} realizada con fecha ${fechaProsa(val('repFechaNotifPersonal'))} ${medio.lugar}, informándole ${alALa()} que ${v('tenía','tenían')} el plazo de 5 días hábiles para presentar ${recursoDeducido()}`;
+  const folioTxt = forma === 'correo' ? '' : `, bajo el Folio N° ${folioSiacReposicion()}`;
+  const expresa = `consta en expediente administrativo${folioTxt}, ${medio.tipo} realizada con fecha ${fechaProsa(val('repFechaNotifPersonal'))} ${medio.lugar}, informándole ${alALa()} que ${v('tenía','tenían')} el plazo de 5 días hábiles para presentar ${recursoDeducido()}`;
 
   /* Notificación personal o por correo electrónico: el párrafo parte por esa forma
      (ya no por el Oficio Ordinario). */
   const notifDirecta = `${n}.- Que, dicha Resolución Denegatoria le fue notificada `
     + (forma === 'correo' ? 'por correo electrónico, en la forma solicitada en Formulario N° 1,' : 'en forma personal, en oficinas de esta SEREMI,')
-    + ` con fecha ${fechaProsa(val('repFechaNotifPersonal'))}, según consta en expediente administrativo bajo el Folio N° ${folioSiacReposicion()}, informándole ${alALa()} que ${v('tenía','tenían')} el plazo de 5 días hábiles para presentar ${recursoDeducido()}`;
+    + ` con fecha ${fechaProsa(val('repFechaNotifPersonal'))}, según consta en expediente administrativo${forma === 'correo' ? '' : ' bajo el Folio N° ' + folioSiacReposicion()}, informándole ${alALa()} que ${v('tenía','tenían')} el plazo de 5 días hábiles para presentar ${recursoDeducido()}`;
 
   if(!esRepAcoge() && esRepExtemporaneo()){
     if(forma === 'personal' || forma === 'correo')
