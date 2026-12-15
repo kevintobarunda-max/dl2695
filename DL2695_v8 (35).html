@@ -28377,6 +28377,14 @@ try{
   .rg-seguir button{font:inherit;font-size:11.5px;background:transparent;border:1px solid #c9d5e6;color:#355b8c;border-radius:999px;padding:3px 10px;cursor:pointer;}
   .rg-seguir button:hover{background:#eef3fa;}
   .rg-burbuja ul{margin:6px 0;padding-left:18px;} .rg-burbuja li{margin:2px 0;}
+  #rgPanel .rg-pie{position:relative;}
+  .rg-sug{position:absolute;left:12px;right:12px;bottom:calc(100% - 4px);background:#fff;border:1px solid #c9d5e6;border-radius:12px;box-shadow:0 -6px 18px rgba(18,58,107,.12);padding:6px;display:flex;flex-direction:column;gap:2px;z-index:3;}
+  .rg-sug[hidden]{display:none;}
+  #rgPanel .rg-pie .rg-sug button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;font-size:12.5px;font-weight:400;color:#1d3150;background:transparent;padding:6px 10px;border-radius:8px;line-height:1.35;}
+  #rgPanel .rg-pie .rg-sug button:hover{background:#eef3fa;}
+  .rg-sug button::before{content:'🔎 ';opacity:.55;}
+  .rg-rojo{color:#c0262f;font-weight:700;} .rg-naranjo{color:#c76a00;font-weight:700;}
+  .rg-sep{border:0;border-top:1px dashed #d8e1ee;margin:10px 0;}
   .rg-chips button{border:1px solid #c6d4e9;background:#eef3fb;color:#123a6b;border-radius:999px;padding:5px 12px;font-size:11.5px;cursor:pointer;text-align:left;line-height:1.4;}
   .rg-chips button:hover{background:#dde7f6;}
   .rg-sec-tit{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#6a7a92;margin:20px 0 10px;}
@@ -29515,7 +29523,7 @@ const FAQ = [
  f:'Funcionamiento del generador', t:[]},
 {id:'uConversar', cat:'Uso', q:'¿Qué cosas le puedo preguntar a Regularito?',
  k:'regularito conversar preguntar que puedo preguntar charlar calculadora expediente seguir hilo',
- a:`<p>Además de las preguntas frecuentes y el texto de las 5 normas, puedes <b>conversar</b> conmigo:</p><ul><li><b>Sobre tu expediente</b>: «¿qué me falta?», «resumen del expediente», «¿corresponde oficiar?», «¿el avalúo cumple el tope?», «¿qué CBR corresponde?».</li><li><b>Cálculos</b>: «¿cuándo vence la reposición si notifiqué el 10/12/2026?», «días hábiles entre el 1/12 y el 15/12», «¿cuántas hectáreas son 4.500 m2?», «¿cuánto es 1000 UTM?».</li><li><b>Seguir el hilo</b>: después de una respuesta pide «explícame más», «¿dónde dice eso?», «dame un ejemplo» o «en resumen».</li></ul><p>No uso internet: leo lo que tienes escrito en el panel de este archivo.</p>`,
+ a:`<p>Además de las preguntas frecuentes y el texto de las 5 normas, puedes <b>conversar</b> conmigo:</p><ul><li><b>Sobre tu expediente</b>: «¿qué me falta?», «resumen del expediente», «¿corresponde oficiar?», «¿el avalúo cumple el tope?», «¿qué CBR corresponde?».</li><li><b>Cálculos</b>: «¿cuándo vence la reposición si notifiqué el 10/12/2026?», «días hábiles entre el 1/12 y el 15/12», «¿cuántas hectáreas son 4.500 m2?», «¿cuánto es 1000 UTM?».</li><li><b>Seguir el hilo</b>: después de una respuesta pide «explícame más», «¿dónde dice eso?», «dame un ejemplo» o «en resumen».</li><li><b>Glosario</b>: «¿qué es fojas?», «¿qué significa poseedor regular?».</li><li><b>Navegar</b>: «llévame a Oficios», «¿qué sigue?», «¿qué no debo olvidar aquí?», «revisa los errores del documento».</li><li><b>Asignaciones</b>: «mis asignaciones», «¿qué me vence esta semana?», «¿cuáles tienen modificaciones pendientes?», «busca el expediente 163662».</li><li><b>Feriados</b>: «próximo feriado», «feriados de diciembre», «¿es hábil el 18/09/2026?».</li><li><b>Memoria</b>: «repite», «¿qué te pregunté?», «borra el chat».</li></ul><p>No uso internet: leo lo que tienes escrito en el panel de este archivo.</p>`,
  f:'Funcionamiento del generador', t:[]},
 {id:'uCalcPlazo', cat:'Uso', q:'¿Cómo calculo cuándo vence un plazo en días hábiles?',
  k:'calcular plazo vence vencimiento dias habiles feriados fecha limite calculadora',
@@ -30291,7 +30299,12 @@ cuerpo.addEventListener('click', e => {
   const bf = e.target.closest('[data-fuentes]');
   if(bf){ bf.disabled = true; agregarMsg(esc('🔎 Revisa en las fuentes: ' + bf.dataset.fuentes), true); revisarFuentes(bf.dataset.fuentes); return; }
   const ir = e.target.closest('[data-ir-tab]');
-  if(ir){ const t = document.querySelector(`#mainTabs [data-tab="${ir.dataset.irTab}"]`); if(t){ t.click(); cerrar(); } }
+  if(ir){ const t = document.querySelector(`#mainTabs [data-tab="${ir.dataset.irTab}"]`); if(t){ t.click(); if(!ir.dataset.noCerrar) cerrar(); } return; }
+  const ac = e.target.closest('[data-accion]');
+  if(ac){
+    if(ac.dataset.accion === 'errores' && typeof revisarErrores === 'function') revisarErrores();
+    if(ac.dataset.accion === 'buscar'){ const bq = document.getElementById('busqGlobal'); if(bq && typeof bgBuscar === 'function'){ cerrar(); bq.value = ac.dataset.q || ''; bq.focus(); bgBuscar(bq.value); } }
+  }
 });
 
 /* Avisos según lo que hay escrito en el expediente (si se puede leer). */
@@ -30323,7 +30336,7 @@ function verChat(){
     chatIniciado = true;
     cuerpo.innerHTML = '';
     const e = ETAPAS[tabActual()];
-    agregarMsg(`<p>¡Hola! Soy <b>Regularito</b> 🏠. Respondo con la <b>Circular N°3/2022</b>, el <b>D.L. 2.695</b>, su <b>Reglamento (D.S. 541)</b>, la <b>Ley 19.880</b> y el <b>Dictamen CGR E472.530/2024</b>.</p><p>También <b>converso</b>: revisa conmigo <b>tu expediente</b> («¿qué me falta?»), calcula <b>plazos en días hábiles</b>, UTM y hectáreas, y pídeme «explícame más» o «¿dónde dice eso?».</p><p>Escribe tu duda o toca una pregunta:</p>${chipsDecir(['¿Qué me falta en el expediente?', '¿Cuándo vence la reposición si notifiqué hoy?'])}${chipsFaq((e && e.faq ? e.faq.slice(0, 3) : []).concat(['ofDom','fallecido','etapas']).filter((x, i, a) => a.indexOf(x) === i).slice(0, 6)) + `<button type="button" class="rg-btn-ir" data-todas="1">📚 Ver todas las preguntas (${FAQ.length})</button>`}`);
+    agregarMsg(`<p>¡Hola! Soy <b>Regularito</b> 🏠. Respondo con la <b>Circular N°3/2022</b>, el <b>D.L. 2.695</b>, su <b>Reglamento (D.S. 541)</b>, la <b>Ley 19.880</b> y el <b>Dictamen CGR E472.530/2024</b>.</p><p>También <b>converso</b>: reviso <b>tu expediente</b> y <b>tus asignaciones</b>, calculo <b>plazos en días hábiles</b>, explico términos, te llevo a cualquier pestaña y sigo el hilo («explícame más», «¿dónde dice eso?»). Escribe <b>ayuda</b> para ver todo.</p><p>Escribe tu duda o toca una pregunta:</p>${chipsDecir(['¿Qué me falta en el expediente?', 'Mis asignaciones', '¿Cuándo vence la reposición si notifiqué hoy?', '¿Qué sigue?'])}${chipsFaq((e && e.faq ? e.faq.slice(0, 3) : []).concat(['ofDom','fallecido','etapas']).filter((x, i, a) => a.indexOf(x) === i).slice(0, 6)) + `<button type="button" class="rg-btn-ir" data-todas="1">📚 Ver todas las preguntas (${FAQ.length})</button>`}`);
   }else{
     cuerpo.innerHTML = cuerpo.dataset.chat || cuerpo.innerHTML;
   }
@@ -30336,7 +30349,7 @@ function agregarMsg(html, deYo){
   cuerpo.appendChild(d);
   cuerpo.dataset.chat = cuerpo.innerHTML;
   cuerpo.scrollTop = cuerpo.scrollHeight;
-  if(!deYo) hablar(Math.min(3500, 700 + html.length * 3));
+  if(!deYo){ hablar(Math.min(3500, 700 + html.length * 3)); ultimoHtmlBot = html; }
 }
 function htmlRespuesta(x, relacionadas, consulta){
   return `<h4>${esc(x.q)}</h4>${x.a}<span class="rg-fuente">📚 ${esc(x.f)}</span>`
@@ -30781,12 +30794,12 @@ function respAnios(t){
 function nombrePerfil(){ try{ const p = JSON.parse(localStorage.getItem('dl2695_perfil') || 'null'); return p && p.nombre ? p.nombre.split(/\s+/)[0] : ''; }catch(e){ return ''; } }
 function saludoHora(){ const h = new Date().getHours(); return h < 12 ? 'Buenos días' : h < 20 ? 'Buenas tardes' : 'Buenas noches'; }
 const al = a => a[Math.floor(Math.random() * a.length)];
-const EJEMPLOS = ['¿Qué me falta en el expediente?', '¿Corresponde oficiar a la DOM?', '¿Cuándo vence la reposición si notifiqué el 10/12/2026?', '¿Cuántas hectáreas son 4.500 m2?', '¿Cuánto es 1000 UTM?', '¿El avalúo cumple el tope?', 'Resumen del expediente', '¿Qué hago si el solicitante falleció?'];
+const EJEMPLOS = ['¿Qué me falta en el expediente?', '¿Corresponde oficiar a la DOM?', '¿Cuándo vence la reposición si notifiqué el 10/12/2026?', '¿Cuántas hectáreas son 4.500 m2?', '¿Cuánto es 1000 UTM?', '¿El avalúo cumple el tope?', 'Resumen del expediente', '¿Qué hago si el solicitante falleció?', 'Mis asignaciones', '¿Qué sigue?', '¿Qué es la prescripción?', 'Próximo feriado'];
 const chipsDecir = arr => `<div class="rg-chips">${arr.map(t => `<button type="button" data-decir="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
 const CHARLA2 = [
   [/^(hola|holi|buenas|buenos dias|buenas tardes|buenas noches|hey|ola|saludos|que tal)\b/, () => `<p>${saludoHora()}${nombrePerfil() ? ', <b>' + esc(nombrePerfil()) + '</b>' : ''} 👋 ¿En qué te ayudo hoy?</p>${chipsDecir(EJEMPLOS.slice(0, 4))}`],
   [/^(como estas|como te va|que tal estas|como andas)/, () => `<p>${al(['¡Muy bien, ordenando deslindes! 😄', 'Bien, con ganas de regularizar. 🏠', '¡Excelente! Listo para ayudarte.'])} ¿Y tú, en qué expediente estás?</p>`],
-  [/(que puedes hacer|que sabes hacer|en que me ayudas|para que sirves|^(necesito |una )?ayuda( por favor)?$|que te puedo preguntar|como funcionas)/, () => `<p>Puedo conversar contigo sobre el D.L. 2.695 y el generador:</p><ul><li>📚 Responder <b>${FAQ.length} preguntas frecuentes</b> y buscar en las 5 normas.</li><li>📁 Revisar <b>tu expediente</b>: qué falta, si corresponde oficiar, si el avalúo cumple, qué CBR corresponde.</li><li>📅 Calcular <b>plazos en días hábiles</b> (con feriados), UTM y hectáreas.</li><li>💬 Seguir el hilo: pídeme «explícame más», «dame un ejemplo» o «¿dónde dice eso?».</li></ul>${chipsDecir(EJEMPLOS)}`],
+  [/(que puedes hacer|que sabes hacer|en que me ayudas|para que sirves|^(necesito |una )?ayuda( por favor)?$|que te puedo preguntar|como funcionas)/, () => `<p>Puedo conversar contigo sobre el D.L. 2.695 y el generador:</p><ul><li>📚 Responder <b>${FAQ.length} preguntas frecuentes</b> y buscar en las 5 normas.</li><li>📁 Revisar <b>tu expediente</b>: qué falta, si corresponde oficiar, si el avalúo cumple, qué CBR corresponde.</li><li>📅 Calcular <b>plazos en días hábiles</b> (con feriados), UTM y hectáreas.</li><li>💬 Seguir el hilo: pídeme «explícame más», «dame un ejemplo» o «¿dónde dice eso?».</li><li>📖 Explicar términos: «¿qué es fojas?», «¿qué es la prescripción?».</li><li>🧭 Llevarte a una pestaña («llévame a Resolución C»), decirte <b>qué sigue</b> y qué no olvidar en cada etapa.</li><li>🔍 Revisar errores del documento y buscar expedientes («busca el 163662»).</li><li>📋 Contarte tus <b>asignaciones</b>: pendientes, vencimientos y modificaciones.</li><li>🎉 Feriados: «¿es hábil el 18/09/2026?», «próximo feriado».</li></ul>${chipsDecir(EJEMPLOS)}`],
   [/^(chao|adios|hasta luego|nos vemos|bye|me voy)/, () => `<p>${al(['¡Hasta luego! 👋 Que salgan muchas resoluciones.', '¡Nos vemos! Aquí quedo, abajo a la derecha. 🏠', '¡Chao! Recuerda respaldar tu trabajo. 💾'])}</p>`],
   [/^(gracias|muchas gracias|vale|ok|okey|perfecto|genial|listo|excelente|buenisimo|bacan)\b/, () => `<p>${al(['¡De nada! 🏠✓', '¡Para eso estoy! 😊', '¡Con gusto!'])} ¿Algo más?</p>`],
   [/(quien eres|que eres|como te llamas|tu nombre|eres un robot|eres humano|eres una ia|eres chatgpt)/, () => '<p>Soy <b>Regularito</b> 🏠✓, el asistente del Generador 2695. No soy una persona ni me conecto a internet: respondo con las normas y los datos que hay en este mismo archivo, así que tu información no sale de tu computador.</p>'],
@@ -30814,12 +30827,327 @@ function respSeguimiento(n){
   return null;
 }
 
+/* ==================================================================
+   REGULARITO MÁS COMPLETO: glosario, navegación por el generador,
+   revisión de errores, estado de Asignaciones, búsqueda de expedientes,
+   qué sigue en el procedimiento, feriados, memoria de la conversación
+   y sugerencias mientras escribes.
+   ================================================================== */
+var ultimoHtmlBot = '', historialPreg = [];
+
+/* ---------- Glosario (definiciones breves; el detalle va en las preguntas frecuentes) ---------- */
+const GLOSARIO = [
+  ['avaluo proporcional', 'Avalúo proporcional', 'Cuando se regulariza sólo una parte del rol, el avalúo se calcula en proporción a la superficie que se pide respecto de la del rol completo.', ['uAvaluoProp','avaluoCalculo']],
+  ['avaluo(?: fiscal)?', 'Avalúo fiscal', 'Valor que el SII asigna al predio para el impuesto territorial. Para postular debe ser <b>inferior al tope</b> (1.000 UTM desde la Ley N° 21.737; antes 800 rural y 380 urbano), según el avalúo vigente a la fecha de la solicitud (art. 1° D.L. 2.695).', ['avaluo','desglose','uTopeAvaluo']],
+  ['fojas?|fs', 'Fojas', 'Es la hoja del Registro de Propiedad del Conservador donde está la inscripción. Una inscripción se cita por <b>fojas, número y año</b> (ej.: fs. 120 N° 98 del año 2022 del Registro de Propiedad del CBR de Talca). «vta.» indica el reverso de la hoja.', ['inscAnterior','certDominio']],
+  ['cbr|conservador(?: de bienes raices)?', 'Conservador de Bienes Raíces (CBR)', 'Oficina pública que lleva el Registro de Propiedad. En el D.L. 2.695 inscribe la resolución que ordena la inscripción (Resolución C); desde esa inscripción el solicitante es <b>poseedor regular</b> (art. 15).', ['cbrRehusa','cbrPlazo','uCbrNuevo']],
+  ['rol(?: de avaluo| sii)?', 'Rol de avalúo', 'Número con que el SII identifica un predio para el impuesto territorial (ej.: 123-45). Con él se consulta el avalúo fiscal.', ['rolMatriz','variosRoles']],
+  ['utm|unidad tributaria(?: mensual)?', 'UTM', 'Unidad Tributaria Mensual: unidad de cuenta reajustable que fija el SII cada mes. El tope de avalúo se calcula con la UTM del <b>mes de ingreso</b> de la solicitud.', ['uUtm','avaluoCalculo']],
+  ['minuta(?: de deslindes)?', 'Minuta de deslindes', 'Documento técnico que describe el predio: ubicación, superficie y deslindes. Acompaña al plano y es la base del texto de las resoluciones.', ['uDeslindes']],
+  ['deslindes?', 'Deslindes', 'Los límites del predio con sus vecinos o con calles, por cada punto cardinal y con su medida. La resolución que ordena inscribir debe señalarlos (art. 12 D.L. 2.695).', ['uDeslindes','superficieDistinta']],
+  ['plano|mensura', 'Plano y mensura', 'La mensura es la medición en terreno del predio; el plano la dibuja con su superficie y deslindes. Con ellos se dicta la Resolución C.', ['tecnico','superficieDistinta']],
+  ['informe tecnico', 'Informe técnico', 'Informe de la unidad técnica con la mensura del predio: ubicación, superficie, deslindes y lo que se observó en terreno.', ['tecnico']],
+  ['informe juridico', 'Informe jurídico', 'Análisis del abogado/a sobre si la solicitud cumple los requisitos legales. Es previo a que el Servicio acoja o deniegue (art. 11 D.L. 2.695).', ['etapas','motivosRechazo']],
+  ['poseedor regular', 'Poseedor regular', 'Calidad que adquiere el solicitante al inscribirse la resolución que acoge su solicitud (art. 15). Tras <b>un año completo</b> de posesión inscrita no interrumpida, se hace dueño por prescripción.', ['poseedorRegular','justoTitulo']],
+  ['posesion material|poseedor material|posesion|poseedor', 'Posesión material', 'Tener el inmueble <b>como dueño</b> (vivir, cultivar, cercar, construir) aunque no haya título inscrito. El D.L. pide 5 años, en forma continua y exclusiva, sin violencia ni clandestinidad (art. 2°), y se prueba como dice el art. 925 del Código Civil (art. 4°).', ['posesion','acreditar','sumar']],
+  ['mero tenedor|tenedor|tenencia', 'Mero tenedor', 'Quien tiene el inmueble <b>reconociendo que es de otro</b> (arrendatario, comodatario, cuidador). No es poseedor y no puede regularizar por ese título.', ['tenedor']],
+  ['prescripcion', 'Prescripción adquisitiva', 'Forma de hacerse dueño por haber poseído el tiempo que pide la ley. En el D.L. 2.695 basta <b>un año completo</b> de posesión inscrita no interrumpida desde la inscripción (art. 15); vencido ese año se extinguen las acciones y se cancelan las inscripciones anteriores (art. 16).', ['poseedorRegular','cancelacion']],
+  ['justo titulo', 'Justo título', 'La resolución del Servicio que acoge la solicitud se considera justo título (art. 15 D.L. 2.695).', ['justoTitulo']],
+  ['titulo aparente|forma de adquisicion', 'Título aparente o forma de adquisición', 'Cómo llegó el solicitante a poseer: compra, herencia, cesión de derechos, ocupación, etc. Se usa en el informe y define si hay que oficiar a la DOM.', ['tituloAparente','cesion']],
+  ['presunto dueno|dueno presunto|titular inscrito|dueno inscrito', 'Presunto dueño', 'Persona a cuyo nombre aparece inscrito el inmueble (la inscripción anterior). Debe ser notificada para que pueda ejercer sus derechos.', ['presunto','notifPresuntoDatos','paradero']],
+  ['oposicion', 'Oposición', 'Escrito con que un tercero se opone a la solicitud, dentro del plazo que corre desde la última publicación. Si se presenta, el asunto pasa a la justicia.', ['oposicion','opoHacer','sentenciaOpo']],
+  ['publicaciones?|carteles?', 'Publicaciones y carteles', 'Al acoger la solicitud se publica <b>dos veces</b> en un diario, los días 1 y 15 del mes, y se fijan carteles durante 15 días en lugares públicos (art. 11 D.L. 2.695).', ['publicaciones']],
+  ['resolucion exenta', 'Resolución exenta', 'Acto administrativo exento del trámite de toma de razón en Contraloría. La que ordena inscribir no necesita escritura pública (art. 12 D.L. 2.695).', ['resC']],
+  ['reposicion|recurso de reposicion', 'Recurso de reposición', 'Se presenta ante el <b>mismo órgano</b> que dictó el acto, dentro de 5 días hábiles; en subsidio puede pedirse el jerárquico (art. 59 Ley N° 19.880).', ['reposicion','jerarquico']],
+  ['jerarquico|recurso jerarquico', 'Recurso jerárquico', 'Se presenta para que el <b>superior jerárquico</b> revise el acto: en subsidio de la reposición o directamente si no se repuso (art. 59 Ley N° 19.880).', ['jerarquico','reposicion']],
+  ['notificacion tacita', 'Notificación tácita', 'Aunque no se haya notificado, el acto se entiende notificado si el interesado hace una gestión que supone conocerlo, por ejemplo presentar un recurso (art. 47 Ley N° 19.880).', ['notifTacita']],
+  ['carta certificada', 'Notificación por carta certificada', 'Se entiende practicada al <b>tercer día</b> desde la recepción de la carta en la oficina de Correos que corresponda.', ['notifCarta','notificar']],
+  ['dias? habiles?', 'Días hábiles', 'Los plazos de la Ley N° 19.880 son de días hábiles: no cuentan sábados, domingos ni festivos, y se computan desde el día siguiente a la notificación (art. 25).', ['diasHabiles','plazos']],
+  ['siac', 'SIAC', 'Sistema Integral de Atención Ciudadana: por donde se reciben las postulaciones y se registran atenciones; sus folios se citan en los documentos (folio SIAC).', ['dondePostular','formularios']],
+  ['sistred', 'SISTRED', 'Sistema informático donde se registra la tramitación de las solicitudes de regularización.', ['sistred']],
+  ['dom|direccion de obras(?: municipales)?', 'DOM', 'Dirección de Obras Municipales. Se le oficia, junto a SERVIU y SEREMI MINVU, en predios rurales de menos de 5.000 m² que vienen de una cesión o compra de derechos, para descartar loteos irregulares.', ['ofDom','ofDomQue','ofEspera']],
+  ['serviu|seremi minvu|minvu', 'SERVIU y SEREMI MINVU', 'Servicios de Vivienda y Urbanismo. Se les oficia junto a la DOM en los mismos casos, para saber si el predio es parte de un loteo o de un programa habitacional.', ['ofDom','comiteLoteo']],
+  ['cesion de derechos|compraventa de derechos|derechos y acciones|cesion', 'Cesión o compra de derechos', 'Cuando el solicitante compró derechos (una cuota) sobre un predio mayor. Es un título aparente frecuente y, si el predio es rural y menor a 5.000 m², obliga a oficiar a la DOM.', ['cesion','loteo','ofDom']],
+  ['posesion efectiva', 'Posesión efectiva', 'Trámite que reconoce quiénes son los herederos de una persona fallecida (en el Registro Civil o en tribunales).', ['herencia','falleHeredero']],
+  ['comunidad hereditaria|cuota hereditaria|comunero', 'Comunidad y cuota hereditaria', 'Al morir una persona, sus herederos quedan en comunidad y cada uno tiene una cuota. El generador calcula cuotas en la pestaña Cuota hereditaria.', ['comunero','cuotaHereditaria','uCuota']],
+  ['loteo(?: irregular)?', 'Loteo irregular', 'División de un predio en lotes sin aprobación municipal. Es lo que se busca descartar con el oficio a la DOM.', ['loteo','comiteLoteo']],
+  ['formularios?(?: n ?\\d)?', 'Formularios de postulación', 'Los Formularios N° 1, 2, 3 y 4 de la postulación. Son obligatorios y deben venir completos desde el ingreso. En el Formulario N° 1 el solicitante puede pedir ser notificado por correo electrónico.', ['formularios','obligatorios']],
+  ['cip|certificado de informaciones previas', 'Certificado de Informaciones Previas', 'Certificado de la DOM con las normas urbanísticas que afectan al predio. Es uno de los documentos de la postulación.', ['certMunicipales','obligatorios']],
+  ['certificado de hipotecas(?: y gravamenes)?|gravamenes|prohibiciones', 'Hipotecas, gravámenes y prohibiciones', 'Lo que pesa sobre una inscripción (hipotecas, embargos, prohibiciones). Lo informa el Conservador.', ['hipotecas','prohibicion']],
+  ['campamentos?', 'Campamento', 'Asentamiento precario catastrado por el MINVU/SERVIU. El generador avisa si la dirección podría ser un campamento y tiene la pestaña Campamentos SERVIU.', ['uCampamentos','asentamiento']],
+  ['subrogante|\\(s\\)', 'Subrogante (S)', 'Funcionario que reemplaza al titular cuando no está. Los documentos que firma llevan «(S)» junto al cargo.', ['uSubrogante']],
+  ['desarchivo', 'Desarchivo', 'Resolución que reabre un expediente archivado para continuar su tramitación.', ['abandono']],
+  ['rectificatoria|rectificacion', 'Rectificación', 'Corregir errores de copia, de referencia, de cálculo o de hecho de una resolución, de oficio o a petición del interesado (art. 62 Ley N° 19.880).', ['rectificar']],
+  ['revocacion|revocatoria', 'Revocación', 'El órgano deja sin efecto su propio acto. No procede, entre otros casos, en actos que crearon derechos adquiridos legítimamente (art. 61 Ley N° 19.880).', ['revocar','invalidar']],
+  ['termino por muerte|fallecimiento', 'Término por muerte', 'Cuando el solicitante fallece durante el trámite, el procedimiento termina con la resolución correspondiente.', ['fallecido','falleHeredero']],
+  ['ley 21\\.?737', 'Ley N° 21.737', 'Ley publicada el 21 de abril de 2025 que fijó el tope de avalúo en <b>1.000 UTM</b>, igual para inmuebles urbanos y rurales.', ['ley21737','avaluoAntiguo']],
+  ['saneamiento|regularizacion', 'Regularización (saneamiento)', 'Procedimiento del D.L. 2.695 para que quien posee materialmente un inmueble sin título inscrito obtenga la inscripción y, luego, el dominio por prescripción.', ['quien','etapas','obligatorios']],
+  ['expediente', 'Expediente', 'Conjunto de documentos de una solicitud, identificado por su número. Se cita en cada documento («Expediente N° …»).', ['expediente','uPadron']]
+].map(([p, t, d, faq]) => ({re: new RegExp('^(?:' + p + ')$'), t, d, faq}));
+function respGlosario(n){
+  const m = n.match(/^(?:que es|que son|que significa|que significan|que quiere decir|que seria|definicion de|define|defineme|explicame que es|a que se refiere|que entiendes por|significado de)\s+(?:el |la |los |las |un |una |lo )?(.+)$/)
+    || n.match(/^(?:el |la |los |las )?(.+?)\s+(?:que es|que significa|es que)$/);
+  if(!m) return null;
+  const termino = m[1].replace(/\s+(en el (dl|d l|decreto)( 2695)?|en regularizacion|en el tramite|en derecho|exactamente|por favor)$/, '').trim();
+  const g = GLOSARIO.find(x => x.re.test(termino));
+  if(!g) return null;
+  return `<p>📖 <b>${g.t}</b></p><p>${g.d}</p>` + (g.faq && g.faq.length ? `<div class="rg-sec-tit" style="margin:8px 0 3px">Para saber más</div>${chipsFaq(g.faq)}` : '');
+}
+
+/* ---------- Ir a una pestaña ---------- */
+const PESTANAS = [
+  ['notificacionRep', 'notificacion de (la )?reposicion|notificacion reposicion'], ['notificacionB', 'notificacion b'], ['notificacionC', 'notificacion c'],
+  ['notificacionPresunto', 'notificacion (al |del )?presunto( dueno)?|presunto dueno'], ['notificacionFallecimiento', 'notificacion (de )?(termino por muerte|fallecimiento)'],
+  ['notificacionRectificatoria', 'notificacion (de la )?rectificatoria'], ['notificacionRevocacion', 'notificacion (de la )?revocatoria'], ['notificacionDesarchivo', 'notificacion (del )?desarchivo'],
+  ['notificacion', 'notificacion( a)?'], ['informeB', 'informe( juridico)? b'], ['informe', 'informe( juridico)?( a)?'],
+  ['resolucionRep', '(resolucion de )?reposicion'], ['resolucionB', 'resolucion b'], ['resolucionC', 'resolucion c'],
+  ['resolucionFallecimiento', '(resolucion de )?(termino por muerte|fallecimiento)'], ['resolucionRectificatoria', '(resolucion )?rectificatoria'],
+  ['resolucionRevocacion', '(resolucion )?(revocatoria|revocacion)'], ['resolucionDesarchivo', '(resolucion de )?desarchivo'], ['resolucion', 'resolucion( a)?'],
+  ['jerarquico', '(recurso )?jerarquico'], ['posesion', '(verificacion de )?posesion( material)?'], ['cuotaHereditaria', 'cuota( hereditaria)?'],
+  ['campamentos', 'campamentos?( serviu)?'], ['lectorDocumentos', 'lector( de documentos)?|ocr'], ['oficios', 'oficios?'], ['bitacora', 'bitacora|padron'],
+  ['reporte', 'reporte'], ['asignaciones', 'asignaciones?'], ['reloj', 'reloj( control)?']
+].map(([id, p]) => ({id, re: new RegExp('^(?:la |el |los |las |pestana (de )?(la |el )?)?(?:' + p + ')$')}));
+const nombreTab = id => (ETAPAS[id] && ETAPAS[id].n) || id;
+function irTab(id){
+  const b = document.querySelector(`#mainTabs [data-tab="${id}"]`);
+  if(!b) return false;
+  b.click();
+  /* Si la pestaña abre su propia ventana (p. ej. la revisión de la Resolución C), Regularito se aparta. */
+  const apartarse = () => { if([...document.querySelectorAll('.modal-ovl')].some(m => getComputedStyle(m).display !== 'none')) cerrar(); };
+  [450, 1100, 2000].forEach(ms => setTimeout(apartarse, ms));
+  return true;
+}
+function respIr(n){
+  const m = n.match(/^(?:llevame|lleveme|ll[eé]vame|abre|abreme|abrir|ir|anda|ve|vamos|vete|muestrame|mostrar|quiero ir|quiero ver|pasa(me)?|cambia(me)?|cambiar)\s+(?:a |al |a la |hacia |la |el )?(.+)$/);
+  if(!m) return null;
+  const dest = m[m.length - 1].trim();
+  const p = PESTANAS.find(x => x.re.test(dest));
+  if(!p) return null;
+  return {html: `<p>✓ Te llevo a <b>${esc(nombreTab(p.id))}</b>.</p>`, accion: () => irTab(p.id)};
+}
+
+/* ---------- Qué sigue / qué no olvidar en esta etapa ---------- */
+const SIGUE = {
+  informe: ['resolucion', 'Con el informe listo se dicta la <b>Resolución A</b>.'],
+  resolucion: ['notificacion', 'Se <b>notifica</b> la Resolución A al solicitante.'],
+  notificacion: ['informeB', 'Notificada, el expediente pasa a la <b>Etapa B</b>: el Informe Jurídico B.'],
+  informeB: ['resolucionB', 'Con el Informe B se dicta la <b>Resolución B</b>, que acoge (y ordena publicaciones y carteles, art. 11) o deniega.'],
+  resolucionB: ['notificacionB', 'Se <b>notifica</b> la Resolución B. Si acoge, vienen las publicaciones y el plazo de oposición.'],
+  notificacionB: ['resolucionC', 'Hechas las publicaciones y los carteles, y vencido el plazo sin oposición, se dicta la <b>Resolución C</b> que ordena inscribir (art. 12).'],
+  resolucionC: ['notificacionC', 'Se <b>notifica</b> la Resolución C para su inscripción en el Conservador.'],
+  notificacionC: [null, 'Queda la <b>inscripción</b> en el Conservador. Con ella el solicitante es poseedor regular y, al año completo de posesión inscrita, dueño por prescripción (art. 15).'],
+  resolucionRep: ['notificacionRep', 'Se <b>notifica</b> la resolución de reposición.'],
+  notificacionRep: ['jerarquico', 'Si se rechazó la reposición y se pidió el jerárquico en subsidio, se eleva al <b>Recurso Jerárquico</b>.']
+};
+function respSigue(){
+  const tab = tabActual(), s = SIGUE[tab];
+  if(!s) return `<p>Estás en <b>${esc(nombreTab(tab))}</b>. El orden habitual es: Informe A → Resolución A → Notificación A → Informe B → Resolución B → Notificación B → Resolución C → Notificación C.</p>${chipsFaq(['etapas'])}`;
+  return `<p>Estás en <b>${esc(nombreTab(tab))}</b>.</p><p>👉 ${s[1]}</p>` + (s[0] ? `<button type="button" class="rg-btn-ir" data-ir-tab="${s[0]}" data-no-cerrar="1">Ir a ${esc(nombreTab(s[0]))} →</button>` : '') + chipsFaq(['etapas']);
+}
+function respRecordatorios(){
+  const tab = tabActual(), e = ETAPAS[tab];
+  if(!e) return '<p>Elige un documento del menú y te digo qué no olvidar en esa etapa.</p>';
+  let ctx = []; try{ ctx = avisosDeContexto(tab); }catch(err){}
+  return `<p>📍 En <b>${esc(e.n)}</b> no olvides:</p>` + (ctx.length ? `<ul class="rg-rec">${ctx.map(liRec).join('')}</ul>` : '') + `<ul class="rg-rec">${e.r.map(liRec).join('')}</ul>`;
+}
+
+/* ---------- Revisar errores del expediente ---------- */
+function respErrores(){
+  let lista = [];
+  try{ lista = typeof detectarErrores === 'function' ? detectarErrores() : []; }catch(e){ return '<p>No pude revisar el expediente ahora. Prueba con el botón <b>🔍 Revisar errores</b>.</p>'; }
+  const graves = lista.filter(x => x.nivel !== 'info');
+  if(!graves.length) return `<p>✅ Revisé el expediente y <b>no encontré datos que no calcen</b> entre sí.</p>${lista.length ? `<p class="rg-ctx">Hay ${lista.length} nota${lista.length === 1 ? '' : 's'} informativa${lista.length === 1 ? '' : 's'}.</p>` : ''}`;
+  const ico = x => x.nivel === 'error' ? '❌' : '⚠';
+  return `<p>Encontré <b>${graves.length}</b> cosa${graves.length === 1 ? '' : 's'} por revisar:</p><ul>${graves.slice(0, 6).map(x => `<li>${ico(x)} <b>${esc(x.titulo)}</b><br><small>${esc(textoPlano(x.detalle))}</small></li>`).join('')}</ul>`
+    + (graves.length > 6 ? `<p class="rg-ctx">…y ${graves.length - 6} más.</p>` : '')
+    + `<button type="button" class="rg-btn-ir" data-accion="errores">Ver el detalle →</button>`;
+}
+
+/* ---------- Asignaciones: lo que tengo pendiente ---------- */
+async function filasAsig(){
+  if(typeof bgFrameAsignaciones !== 'function' || typeof bgFilasAsignaciones !== 'function') return null;
+  const fr = await bgFrameAsignaciones(); if(!fr) return null;
+  const w = fr.contentWindow;
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  return bgFilasAsignaciones(fr).map(f => {
+    let cat = f.lista ? 'listos' : 'pend', p = null, mod = [];
+    try{ cat = w.categoriaFila(f.fila); }catch(e){}
+    try{ p = w.plazoDeFila(f.fila); }catch(e){}
+    try{ mod = w.modQue ? w.modQue(f.fila) : []; }catch(e){}
+    const dias = p && p.fecha ? Math.round((p.fecha - hoy) / 864e5) : null;
+    return Object.assign({}, f, {cat, plazoF: p, dias, mod});
+  });
+}
+const CAT_TXT = {pend: 'pendientes de evaluar', eval: 'evaluadas sin cerrar', mod: 'con modificaciones pendientes', listos: 'cerradas'};
+const filaHtml = f => `<li><b>${esc(f.exp)}</b> · ${esc(f.nombre || '—')}${f.comuna ? ' · ' + esc(f.comuna) : ''}`
+  + `${f.plazoF ? ` · <span class="${f.dias != null && f.dias < 0 ? 'rg-rojo' : f.dias != null && f.dias <= 2 ? 'rg-naranjo' : ''}">plazo ${esc(f.plazoF.etiqueta)}${f.dias != null ? (f.dias < 0 ? ' (vencido)' : f.dias === 0 ? ' (hoy)' : f.dias === 1 ? ' (mañana)' : '') : ''}</span>` : ''}`
+  + `${f.mod && f.mod.length ? ' · modificar: ' + esc(f.mod.map(k => ({plano: 'plano', informe: 'informe técnico', minuta: 'minuta'})[k] || k).join(', ')) : ''}</li>`;
+async function respAsignaciones(modo){
+  const filas = await filasAsig();
+  if(!filas) return '<p>No pude abrir las Asignaciones. Ábrelas desde el menú y vuelve a preguntarme.</p>';
+  if(!filas.length) return `<p>No encontré expedientes asignados a tu perfil (<b>${esc(nombrePerfil() || 'sin perfil')}</b>).</p><button type="button" class="rg-btn-ir" data-ir-tab="asignaciones" data-no-cerrar="1">Ir a Asignaciones →</button>`;
+  const abiertas = filas.filter(f => f.cat !== 'listos');
+  const ir = `<button type="button" class="rg-btn-ir" data-ir-tab="asignaciones" data-no-cerrar="1">Ir a Asignaciones →</button>`;
+  if(modo === 'vence'){
+    const prox = abiertas.filter(f => f.dias != null && f.dias >= 0 && f.dias <= 7).sort((a, b) => a.dias - b.dias);
+    const venc = abiertas.filter(f => f.dias != null && f.dias < 0).sort((a, b) => b.dias - a.dias);
+    let h = prox.length ? `<p>⏰ En los próximos 7 días vencen <b>${prox.length}</b>:</p><ul>${prox.slice(0, 10).map(filaHtml).join('')}</ul>${prox.length > 10 ? `<p class="rg-ctx">…y ${prox.length - 10} más.</p>` : ''}`
+      : '<p>✅ No tienes expedientes abiertos que venzan en los próximos 7 días.</p>';
+    if(venc.length) h += `<p>🔴 Además hay <b class="rg-rojo">${venc.length}</b> con el plazo ya vencido${venc.length > 5 ? '; los más recientes' : ''}:</p><ul>${venc.slice(0, 5).map(filaHtml).join('')}</ul>`;
+    return h + ir;
+  }
+  if(modo === 'mod'){
+    const mods = filas.filter(f => f.cat === 'mod');
+    if(!mods.length) return `<p>✅ No tienes expedientes B con modificaciones pendientes.</p>${ir}`;
+    return `<p>🛠 <b>${mods.length}</b> expediente${mods.length === 1 ? '' : 's'} no se pueden cerrar por modificaciones pendientes:</p><ul>${mods.slice(0, 12).map(filaHtml).join('')}</ul>${ir}`;
+  }
+  const porTabla = {};
+  filas.forEach(f => { const t = porTabla[f.nombreTabla] || (porTabla[f.nombreTabla] = {total: 0, pend: 0, eval: 0, mod: 0, listos: 0}); t.total++; t[f.cat]++; });
+  const venc = abiertas.filter(f => f.dias != null && f.dias < 0).length, semana = abiertas.filter(f => f.dias != null && f.dias >= 0 && f.dias <= 7).length;
+  return `<p>📋 Tus asignaciones${nombrePerfil() ? ', <b>' + esc(nombrePerfil()) + '</b>' : ''}:</p>`
+    + Object.entries(porTabla).map(([t, c]) => `<p><b>${esc(t)}</b> (${c.total}): ${['pend', 'eval', 'mod', 'listos'].filter(k => c[k]).map(k => `<b>${c[k]}</b> ${CAT_TXT[k]}`).join(' · ')}</p>`).join('')
+    + (venc || semana ? `<p>⏰ ${venc ? `<b class="rg-rojo">${venc} vencida${venc === 1 ? '' : 's'}</b>` : ''}${venc && semana ? ' y ' : ''}${semana ? `<b>${semana}</b> con plazo esta semana` : ''}.</p>` : '')
+    + chipsDecir(['¿Qué me vence esta semana?', '¿Cuáles tienen modificaciones pendientes?']) + ir;
+}
+async function respBuscarExp(texto){
+  const filas = await filasAsig() || [];
+  const qn = nrm(texto), dig = qn.replace(/\D/g, '');
+  const hallados = dig.length >= 4 ? filas.filter(f => String(f.exp).replace(/\D/g, '').includes(dig))
+    : filas.filter(f => qn.split(' ').every(p => nrm(f.nombre + ' ' + f.comuna).includes(p)));
+  const boton = `<button type="button" class="rg-btn-ir" data-accion="buscar" data-q="${esc(texto)}">🔍 Buscar también en la Bitácora →</button>`;
+  if(!hallados.length) return `<p>No encontré «${esc(texto)}» entre tus asignaciones.</p>${boton}`;
+  return `<p>Encontré <b>${hallados.length}</b> en tus asignaciones:</p><ul>${hallados.slice(0, 8).map(f => filaHtml(f).replace('</li>', ` · ${esc(f.nombreTabla)}${f.etapa ? ' · ' + esc(f.etapa) : ''}${f.eval ? ' · ' + esc(f.eval) : ''} · <i>${esc(CAT_TXT[f.cat] || '')}</i></li>`)).join('')}</ul>${boton}`;
+}
+
+/* ---------- Feriados y días ---------- */
+const NOMBRE_FERIADO = {'01-01': 'Año Nuevo', '05-01': 'Día del Trabajo', '05-21': 'Glorias Navales', '06-20': 'Día de los Pueblos Indígenas', '06-21': 'Día de los Pueblos Indígenas',
+  '06-28': 'San Pedro y San Pablo', '06-29': 'San Pedro y San Pablo', '07-16': 'Virgen del Carmen', '08-15': 'Asunción de la Virgen', '09-18': 'Independencia Nacional',
+  '09-19': 'Glorias del Ejército', '10-11': 'Encuentro de Dos Mundos', '10-12': 'Encuentro de Dos Mundos', '10-31': 'Iglesias Evangélicas y Protestantes', '11-01': 'Todos los Santos',
+  '12-08': 'Inmaculada Concepción', '12-25': 'Navidad'};
+function nombreFeriado(d){
+  const k = iso(d); if(!FERIADOS_CL.has(k)) return '';
+  const md = k.slice(5);
+  if(d.getMonth() <= 3 && !NOMBRE_FERIADO[md]) return d.getDay() === 5 ? 'Viernes Santo' : 'Sábado Santo';
+  return NOMBRE_FERIADO[md] || 'Feriado';
+}
+const fechaCorta = d => DIAS_CV[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES_CV[d.getMonth()];
+function respEsHabil(t){
+  const fs = fechasEn(t); if(!fs.length) return null;
+  const d = fs[0].d, f = nombreFeriado(d);
+  if(esHabil(d)) return `<p>✅ El <b>${largo(d)}</b> es <b>día hábil</b>.</p>`;
+  return `<p>🚫 El <b>${largo(d)}</b> <b>no es hábil</b>: ${f ? 'es feriado (' + esc(f) + ')' : d.getDay() === 0 ? 'es domingo' : 'es sábado'}.</p><p>El día hábil siguiente es el <b>${largo(sumarHabiles(d, 1))}</b>.</p>`;
+}
+function respFeriados(n){
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const todos = [...FERIADOS_CL].sort().map(k => { const [a, m, d] = k.split('-').map(Number); return new Date(a, m - 1, d); });
+  if(/proximo feriado|siguiente feriado|cuando es el proximo feriado|que feriado viene/.test(n)){
+    const p = todos.find(d => d >= hoy);
+    if(!p) return '<p>No tengo feriados cargados después de hoy.</p>';
+    const habiles = habilesEntre(hoy, p);
+    return `<p>🎉 El próximo feriado es el <b>${largo(p)}</b>: ${esc(nombreFeriado(p))}.</p><p class="rg-ctx">Faltan ${Math.round((p - hoy) / 864e5)} días corridos (${habiles} hábiles).</p>`;
+  }
+  const mMes = n.match(/feriados? (?:de |del mes de |en )?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)(?: (?:de |del )?(\d{4}))?/);
+  const mAnio = n.match(/feriados? (?:de |del |en |ano |del ano )*(20\d{2})/);
+  let lista, tit;
+  if(mMes){ const mes = MESES_CV.indexOf(mMes[1]), a = mMes[2] ? +mMes[2] : (mes < hoy.getMonth() ? hoy.getFullYear() + 1 : hoy.getFullYear()); lista = todos.filter(d => d.getMonth() === mes && d.getFullYear() === a); tit = `${mMes[1]} de ${a}`; }
+  else if(mAnio){ const a = +mAnio[1]; lista = todos.filter(d => d.getFullYear() === a); tit = String(a); }
+  else { lista = todos.filter(d => d >= hoy).slice(0, 8); tit = 'próximos'; }
+  if(!lista.length) return `<p>No tengo feriados cargados para ${esc(tit)} (tengo 2025 a 2027).</p>`;
+  return `<p>📅 Feriados ${tit === 'próximos' ? 'próximos' : 'de ' + esc(tit)}:</p><ul>${lista.map(d => `<li><b>${fechaCorta(d)}</b> · ${esc(nombreFeriado(d))}${d.getDay() === 0 || d.getDay() === 6 ? ' <small>(cae en fin de semana)</small>' : ''}</li>`).join('')}</ul><p class="rg-ctx">Feriados nacionales; revisa los regionales.</p>`;
+}
+function respDiaSemana(t){
+  const fs = fechasEn(t); if(!fs.length) return null;
+  const d = fs[0].d, f = nombreFeriado(d);
+  return `<p>El ${d.getDate()} de ${MESES_CV[d.getMonth()]} de ${d.getFullYear()} cae <b>${DIAS_CV[d.getDay()]}</b>${f ? ' y es feriado (' + esc(f) + ')' : ''}.</p>`;
+}
+
+/* ---------- Otras respuestas ---------- */
+function respConsejo(){
+  if(typeof CONSEJOS === 'undefined' || !CONSEJOS.length) return null;
+  const c = al(CONSEJOS);
+  return `<p>💡 <b>${esc(c[0])}</b></p><p>${c[1]}</p>${c[2] ? `<span class="rg-fuente">📚 ${esc(c[2])}</span>` : ''}${chipsDecir(['Otro consejo'])}`;
+}
+function respCuantoSabes(){
+  const cats = {}; FAQ.forEach(x => { cats[x.cat] = (cats[x.cat] || 0) + 1; });
+  return `<p>Sé responder <b>${FAQ.length} preguntas frecuentes</b> (${Object.entries(cats).map(([c, k]) => `${esc(c)} ${k}`).join(' · ')}), tengo <b>${GLOSARIO.length} términos</b> en el glosario y leo el texto completo de las 5 normas. Además reviso tu expediente, tus asignaciones y calculo plazos.</p><button type="button" class="rg-btn-ir" data-todas="1">📚 Ver todas las preguntas</button>`;
+}
+function respHistorial(){
+  const prev = historialPreg.slice(0, -1).slice(-8);
+  if(!prev.length) return '<p>Todavía no me has preguntado nada en esta conversación. 🙂</p>';
+  return `<p>Esto es lo que me has preguntado:</p>${chipsDecir(prev.slice().reverse())}`;
+}
+
+/* ---------- Intenciones nuevas (se revisan antes que las anteriores) ---------- */
+function intencionExtra(t, n){
+  if(/^(repite(lo)?|repitelo|otra vez|de nuevo|no alcance a leer|vuelve a decir(lo)?)$/.test(n)) return ultimoHtmlBot ? {html: ultimoHtmlBot} : null;
+  if(/(que te (he )?pregunt|mis preguntas( anteriores)?$|historial (del chat|de la conversacion|de preguntas)|de que hablamos|que hablamos)/.test(n)) return {html: respHistorial()};
+  if(/^(borra|limpia|borrar|limpiar|reinicia|reiniciar)( el| la)? (chat|conversacion|historial)$/.test(n)) return {limpiar: true};
+  if(/^(ayuda|necesito ayuda|ayudame|que puedes hacer|que sabes hacer|en que me (puedes )?ayudar|en que me ayudas|que te puedo preguntar|como funcionas|menu|opciones|que haces)( regularito)?$/.test(n)){ const c = CHARLA2.find(x => x[0].test('que puedes hacer')); if(c) return {html: c[1]()}; }
+  const ir = respIr(n); if(ir) return ir;
+  if(!/^(como|donde|cuando|para que)\b|boton/.test(n) && /(revisa|revisar|chequea|hay|busca|tiene|ver) (los |si hay )?(errores|inconsistencias|algo mal)|(esta|quedo) (todo )?bien (el|mi) documento|revisa (el|mi|este) documento/.test(n)) return {html: respErrores()};
+  if(/^(y )?(ahora )?(que sigue|que viene( ahora)?|cual es el (siguiente|proximo) paso|siguiente paso|proximo paso|que hago (despues|ahora)|y despues que|que documento sigue|ahora que hago|que sigue ahora|que sigue despues de esto)( aqui| aca| en esta etapa)?$/.test(n)) return {html: respSigue()};
+  if(/^(que no debo olvidar|recordatorios?|que reviso|que debo revisar|checklist|que tengo que revisar|que no se me puede olvidar)( de esta etapa| en esta etapa| aqui| aca| en este documento)?$/.test(n)) return {html: respRecordatorios()};
+  if((/\b(que|cuales?|cuantos?)\b.{0,25}\b(vence|vencen|vencido|vencidos|vencidas)\b.{0,20}(hoy|manana|esta semana|semana|pronto|proximos dias)/.test(n) && /\b(me|mis|tengo|expedientes|asignaciones|asignados)\b/.test(n)) || /^(que me vence|mis vencimientos|vencimientos|que tengo que entregar)/.test(n)) return {promesa: () => respAsignaciones('vence')};
+  if(/(modificaciones? pendientes|por modificar|con modificaciones)/.test(n) && /\b(mis|tengo|cuales|cuantos|cuantas|expedientes|que expedientes)\b/.test(n) && !/(como|donde) (marco|marcar|se marca)/.test(n)) return {promesa: () => respAsignaciones('mod')};
+  if(/(mis asignaciones|^cuantos? (expedientes |casos )?(pendientes|me quedan|me faltan|tengo( asignados| pendientes)?)$|que tengo pendiente|resumen de (mis )?asignaciones|^como voy|mi carga|cuantas me quedan|cuantos expedientes tengo)/.test(n) && !/(dato|campo|expediente abierto|que me falta en)/.test(n)) return {promesa: () => respAsignaciones('')};
+  const mb = n.match(/^(?:busca(?:me)?|buscar|encuentra|encuentrame|donde esta|como va|estado del?)\s+(?:el |la |al |a )?(?:expediente|exp|caso)?\s*(?:n[o°]?\s*|numero\s*)?(\d[\d.\s-]{3,})$/) || n.match(/^(?:expediente|exp)\s*(?:n[o°]?\s*)?(\d{5,})$/);
+  if(mb) return {promesa: () => respBuscarExp(mb[1].replace(/\D/g, ''))};
+  const mn = n.match(/^(?:busca(?:me)?|buscar|encuentra|encuentrame)\s+(?:a |al |el expediente de |a la |la )?([a-zñ]+(?: [a-zñ]+){0,3})$/);
+  const VACIAS = /\b(un|una|por|los|las|del|de|domicilio|certificados?|expedientes?|nombre|folio|oficios?|norma|ley|articulo|documentos?|pregunta|errores)\b/;
+  if(mn && mn[1].split(' ').length >= 2 && !VACIAS.test(mn[1]) && !GLOSARIO.some(g => g.re.test(mn[1])) && !PESTANAS.some(p => p.re.test(mn[1])) && !/(norma|ley|articulo|fuente|pregunta)/.test(mn[1])) return {promesa: () => respBuscarExp(mn[1])};
+  if(/(es|sera|seria) (un )?(dia )?habil|(es|sera) feriado/.test(n) && fechasEn(t).length){ const h = respEsHabil(t); if(h) return {html: h}; }
+  if(/feriados?/.test(n) && !/(cuentan|plazo|se cuentan|computan)/.test(n)) return {html: respFeriados(n)};
+  if(/que dia (de la semana )?(es|cae|fue|sera)/.test(n) && fechasEn(t).length && !/hoy/.test(n)){ const h = respDiaSemana(t); if(h) return {html: h}; }
+  if(/(dame|un|otro|algun) (consejo|tip|dato)|^consejo$|^otro consejo$/.test(n)){ const h = respConsejo(); if(h) return {html: h}; }
+  if(/(cuantas preguntas|cuanto sabes|que tanto sabes)/.test(n)) return {html: respCuantoSabes()};
+  const g = respGlosario(n); if(g) return {html: g, suave: true};
+  return null;
+}
+
+/* ---------- Sugerencias mientras escribes ---------- */
+const sugCaja = document.createElement('div');
+sugCaja.className = 'rg-sug'; sugCaja.hidden = true;
+(entrada.closest('form') || entrada.parentElement).appendChild(sugCaja);
+let sugTimer = null;
+function pintarSugerencias(){
+  const t = entrada.value.trim();
+  if(t.length < 3){ sugCaja.hidden = true; return; }
+  let out = [];
+  try{
+    const n = nrm(t);
+    EJEMPLOS.concat(['¿Qué me vence esta semana?', 'Mis asignaciones', 'Revisa los errores del expediente', '¿Qué sigue?', 'Próximo feriado', '¿Qué es fojas?'])
+      .forEach(e => { if(nrm(e).includes(n) && out.length < 2) out.push(e); });
+    /* Completa palabras a medio escribir («plazo repo» → reposición) buscando por inicio de palabra. */
+    const pals = n.split(' ').filter(w => w.length >= 2);
+    const toks = x => x._tk || (x._tk = {q: nrm(x.q).split(' '), k: nrm(x.k || '').split(' ')});
+    const cand = FAQ.map(x => {
+      const tk = toks(x); let p = 0;
+      for(const w of pals){ if(tk.q.some(z => z.startsWith(w))) p += 2; else if(tk.k.some(z => z.startsWith(w))) p += 1; else return null; }
+      return {x, p};
+    }).filter(Boolean).sort((a, b) => b.p - a.p || a.x.q.length - b.x.q.length);
+    cand.slice(0, 4 - out.length).forEach(c => out.push(c.x.q));
+    if(!cand.length && out.length < 4) buscar(t).filter(r => r.s >= 4).slice(0, 4 - out.length).forEach(r => out.push(r.x.q));
+  }catch(e){}
+  out = out.filter((x, i, a) => a.indexOf(x) === i);
+  if(!out.length){ sugCaja.hidden = true; return; }
+  sugCaja.innerHTML = out.map(q => `<button type="button" data-sug="${esc(q)}">${esc(q)}</button>`).join('');
+  sugCaja.hidden = false;
+}
+entrada.addEventListener('input', () => { clearTimeout(sugTimer); sugTimer = setTimeout(pintarSugerencias, 140); });
+entrada.addEventListener('keydown', e => { if(e.key === 'Escape') sugCaja.hidden = true; });
+entrada.addEventListener('blur', () => setTimeout(() => { sugCaja.hidden = true; }, 180));
+sugCaja.addEventListener('mousedown', e => {
+  const b = e.target.closest('[data-sug]'); if(!b) return;
+  e.preventDefault(); sugCaja.hidden = true; entrada.value = b.dataset.sug; rgPreguntar();
+});
+
 /* ---------- ¿Es algo que Regularito resuelve conversando? ---------- */
 function intencion(t){
   const n = nrm(t);
   const seg = respSeguimiento(n); if(seg) return seg;
+  const ex = intencionExtra(t, n); if(ex) return ex;
   const mio = /(mi|este|el|del) (expediente|caso|tramite)|(lo que|que) (me )?falta|tengo|esta completo/.test(n);
-  if(/(que (me |le )?falta|que datos faltan|faltan datos|esta completo|que esta incompleto|revisa(r)? (mi|el|este) expediente)/.test(n) && !/(postular|requisito|para pedir|para solicitar)/.test(n)) return {html: respFaltantes()};
+  if(/(que (me |le )?falta|que datos faltan|faltan datos|esta completo|que esta incompleto|revisa(r)? (mi|el|este) expediente)/.test(n) && !/(postular|requisito|para pedir|para solicitar)/.test(n)) return {html: respFaltantes() + (/revis|chequea/.test(n) ? '<hr class="rg-sep">' + respErrores() : '')};
   if(/(resumen|resume|como va|datos) (del|de mi|mi|el|este) (expediente|caso)/.test(n)) return {html: respResumen()};
   if(/(corresponde|debo|tengo que|hay que|necesito) oficiar|(a quien|que) oficio|oficio a la dom/.test(n) && (mio || /este|aca|aqui/.test(n) || datosExpediente().comuna)){ const h = respOficiar(); if(h) return {html: h}; }
   if(/(avaluo|tope)/.test(n) && !/^(como|por que|que pasa)/.test(n) && /(cumple|esta bajo|\bmi avaluo|el expediente|del expediente|este expediente|cuanto es el tope en pesos)/.test(n)) return {html: respAvaluo()};
@@ -30850,18 +31178,29 @@ function rgPreguntar(){
   entrada.value = '';
   if(!chatIniciado){ chatIniciado = true; cuerpo.dataset.chat = ''; }
   agregarMsg(esc(t), true);
+  historialPreg.push(t); sugCaja.hidden = true;
   const n = sinTildes(t);
   /* Primero lo conversacional: seguir el hilo, leer el expediente, calcular o charlar. */
   let it = null;
   try{ it = intencion(t); }catch(err){ console.error(err); }
-  if(it && !it.charla){
-    escribiendo(it.fuentes ? 350 : 600, () => {
-      if(it.fuentes){ agregarMsg(it.pre); revisarFuentes(it.fuentes, [], 'Busco en las normas…'); }
-      else agregarMsg(it.html);
+  if(it && it.limpiar){
+    cuerpo.innerHTML = ''; cuerpo.dataset.chat = ''; ultimaFaq = null; contexto = {texto: '', id: ''}; historialPreg = [];
+    agregarMsg('<p>🧹 Listo, empezamos de nuevo. ¿En qué te ayudo?</p>' + chipsDecir(EJEMPLOS.slice(0, 4)));
+    return;
+  }
+  if(it && !it.charla && !it.suave){
+    escribiendo(it.fuentes ? 350 : 600, async () => {
+      if(it.fuentes){ agregarMsg(it.pre); revisarFuentes(it.fuentes, [], 'Busco en las normas…'); return; }
+      if(it.promesa){
+        let h = ''; try{ h = await it.promesa(); }catch(err){ console.error(err); h = '<p>No pude leer esa información ahora. Inténtalo de nuevo en un momento.</p>'; }
+        agregarMsg(h); return;
+      }
+      agregarMsg(it.html);
+      if(it.accion) setTimeout(() => { try{ it.accion(); }catch(err){ console.error(err); } }, 250);
     });
     return;
   }
-  const charla = it && it.charla ? it : null;
+  const charla = it && (it.charla || it.suave) ? it : null;
   let r = buscar(t), t2 = t, porContexto = false;
   /* Pregunta corta de seguimiento («¿y el plazo?»): se lee junto con la anterior. */
   if(!calzaFaq(r, t) && contexto.texto && consulta(t).length <= 3){
@@ -30869,7 +31208,7 @@ function rgPreguntar(){
     if(calzaFaq(rc, tc) && rc[0].x.id !== contexto.id){ r = rc; t2 = tc; porContexto = true; }
   }
   escribiendo(520, () => {
-    if(charla && (!r.length || r[0].s < 6 || !calzaFaq(r, t2))){ agregarMsg(charla.html); return; }
+    if(charla && (charla.suave ? !(calzaFaq(r, t2) && r[0].sim >= .75) : (!r.length || r[0].s < 6 || !calzaFaq(r, t2)))){ agregarMsg(charla.html); return; }
     if(articuloDirecto(t)){ revisarFuentes(t); return; }
     if(calzaFaq(r, t2)){
       const otras = r.slice(1, 4).filter(y => y.s >= Math.max(4, r[0].s * 0.65)).map(y => y.x.id);
@@ -30988,7 +31327,7 @@ setTimeout(() => {
 }, 2500);
 
 /* Para probar desde la consola */
-window.Regularito = {decidir, buscarFuentes, abrir, cerrar, intencion, sumarHabiles, habilesEntre, fechasEn, preguntar: t => { entrada.value = t; rgPreguntar(); }, buscar, FAQ, ETAPAS, darConsejo,
+window.Regularito = {decidir, buscarFuentes, abrir, cerrar, intencion, GLOSARIO, sumarHabiles, habilesEntre, fechasEn, preguntar: t => { entrada.value = t; rgPreguntar(); }, buscar, FAQ, ETAPAS, darConsejo,
   avisar: t => mostrarGlobo('Regularito 🏠✓', t, '', null, 7000)};
 })();
 </script>
