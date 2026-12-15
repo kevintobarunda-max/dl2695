@@ -4097,11 +4097,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
           </div>
           <div class="mp-caja">
             <h3>⬠ Vértices del predio</h3>
-            <p class="hint">Pega el cuadro de coordenadas del plano (un vértice por línea: nombre, Este y Norte). También sirve el texto que leyó el Lector de documentos.</p>
+            <p class="hint">Pega el cuadro de coordenadas del plano (un vértice por línea: nombre, Este y Norte). Con «📄 Tomar del plano leído» se traen los puntos de la tabla de arriba.</p>
             <textarea id="mpVertices" data-temporal spellcheck="false" placeholder="V1  259.345,12  6.076.543,21&#10;V2  259.367,25  6.076.540,10&#10;V3  259.370,00  6.076.513,00&#10;V4  259.348,00  6.076.515,50"></textarea>
             <div class="mp-fila">
               <button type="button" class="btn btn-primary btn-sm" onclick="MAPA.dibujar(true)">⬠ Dibujar y calcular</button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="MAPA.delLector()" title="Toma las coordenadas del texto leído en Otros → Lector de documentos">📄 Tomar del Lector</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="MAPA.delLector()" title="Toma las coordenadas del plano leído arriba (o, si no hay, del texto leído en Otros → Lector de documentos)">📄 Tomar del plano leído</button>
               <span class="mp-esp"></span>
               <button type="button" class="btn btn-outline btn-sm" onclick="MAPA.limpiarTodo()">🗑 Limpiar</button>
             </div>
@@ -14826,11 +14826,24 @@ const MAPA = (()=>{
       ${c.tramos.map(t => `<tr><td>${escM(t.de)} – ${escM(t.a)}</td><td>${fmt(t.largo, 2)} m</td><td>${t.lado}</td></tr>`).join('')}</table>
       <p class="mp-nota">Superficie en el plano UTM (huso ${h} S, WGS84/SIRGAS). «Lado» es hacia dónde mira el tramo, útil para cotejar los deslindes de la minuta.</p>`;
   }
+  /* Llena los vértices con lo ya leído: 1° la tabla del plano de esta misma pestaña (ya revisada o
+     corregida a mano), 2° el texto del Lector de documentos y del lector de la Etapa B. */
   function delLector(){
-    const t = [...document.querySelectorAll('#ldLista textarea')].map(x => x.value).join('\n');
-    if(!t.trim()){ q('mpPoli').innerHTML = '<p class="mp-aviso">El Lector de documentos no tiene texto. Lee primero el plano o el informe técnico.</p>'; return; }
+    const est = estValidos();
+    if(est.length){
+      q('mpVertices').value = est.map(p => `${p.nombre}  ${p.e.toFixed(3)}  ${p.n.toFixed(3)}`).join('\n');
+      dibujar(true);
+      if(est.length < 3) q('mpPoli').insertAdjacentHTML('afterbegin', `<p class="mp-nota">Tomé ${est.length} punto${est.length === 1 ? '' : 's'} de «Leer coordenadas de un plano». Si el plano es un polígono, agrega los demás vértices.</p>`);
+      return;
+    }
+    const textos = [...document.querySelectorAll('#ldLista textarea')].map(x => x.value);
+    try{ if(typeof LD !== 'undefined') LD.docs.forEach(d => textos.push(d.texto || '')); }catch(e){}
+    try{ if(typeof _lector !== 'undefined') _lector.docs.forEach(d => textos.push(d.texto || '')); }catch(e){}
+    const t = textos.join('\n');
+    const nada = '<p class="mp-aviso">Todavía no hay coordenadas leídas. Sube el plano o pega el pantallazo del cuadro en <b>«📄 Leer coordenadas de un plano»</b> (arriba), escríbelas aquí, o lee el documento en <b>Otros → Lector de documentos</b>.</p>';
+    if(!t.trim()){ q('mpPoli').innerHTML = nada; q('mpPlanoZona').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
     const vs = leerVertices(t, +q('mpHuso').value || 19);
-    if(!vs.length){ q('mpPoli').innerHTML = '<p class="mp-aviso">No encontré coordenadas UTM en el texto del Lector.</p>'; return; }
+    if(!vs.length){ q('mpPoli').innerHTML = '<p class="mp-aviso">No encontré coordenadas UTM en el texto leído. Prueba con «📄 Leer coordenadas de un plano» (arriba), que lee el cuadro con más precisión.</p>'; return; }
     q('mpVertices').value = vs.map(v => `${v.nombre}  ${v.e.toFixed(2)}  ${v.n.toFixed(2)}`).join('\n');
     dibujar(true);
   }
