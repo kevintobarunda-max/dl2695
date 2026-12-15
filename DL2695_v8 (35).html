@@ -4007,7 +4007,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .mp-mini img{max-width:100%;max-height:150px;border:1px solid #d5dde8;border-radius:6px;background:#fff;}
   body.dark .mp-pegar{background:#1c2533;border-color:#46597a;color:#b9c6d8;}
   .mp-est td{white-space:nowrap;}
-  .mp-dudoso td{background:#fff4e5;color:#8a4b00;}
+  .mp-dudoso td,.mp-fuera td{background:#fff4e5;color:#8a4b00;}
+  .mp-fuera .mp-ed{border-color:#e0a050;}
+  .mp-fuera-nota{display:none;color:#8a4b00 !important;}
+  .mp-est:has(.mp-fuera) ~ .mp-acc ~ .mp-fuera-nota{display:block;}
   .mp-ver{border:1px solid #c9d6ea;background:#f5f8fd;border-radius:7px;padding:2px 7px;font-size:12px;cursor:pointer;}
   .mp-ver:hover{background:#eaf1fb;}
   .mp-ver:disabled{opacity:.4;cursor:default;}
@@ -14082,6 +14085,22 @@ const MAPA = (()=>{
   }
   const escM = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const husoNatural = lon => Math.floor((lon + 180) / 6) + 1;
+  /* ¿Dónde cae el punto? 2 = Región del Maule, 1 = Chile continental (aprox.), 0 = fuera de Chile.
+     Sirve para elegir el huso: un Este de huso 18 (costa del Maule, ~700.000) leído como huso 19
+     cae en Argentina, y uno de huso 19 leído como 18 cae en el mar. */
+  function puntajeUbic(g){
+    const la = g.lat, lo = g.lon;
+    if(!isFinite(la) || !isFinite(lo)) return 0;
+    if(la <= -34.6 && la >= -36.75 && lo <= -70.2 && lo >= -72.95) return 2;
+    if(la > -17.4 || la < -56.1 || lo < -75.8) return 0;
+    const lim = la > -27 ? -66.9 : la > -32 ? -68.9 : la > -45 ? -69.9 : la > -50 ? -71.2 : -66.4;
+    return lo <= lim ? 1 : 0;
+  }
+  function husoMejor(e, n, actual){
+    actual = +actual || 19; const otro = actual === 19 ? 18 : 19;
+    return puntajeUbic(deUtm(e, n, otro, false)) > puntajeUbic(deUtm(e, n, actual, false)) ? otro : actual;
+  }
+  const lugarDe = (e, n, h) => puntajeUbic(deUtm(e, n, h, false)) === 2 ? 'en el Maule' : 'en Chile';
 
   /* ---------- Lectura de números: «259.345,12», «259345.12», «-35,4264» ---------- */
   const RE_TOK = /[-−]?\d[\d.,]*\d|[-−]?\d/g;
@@ -14134,8 +14153,10 @@ const MAPA = (()=>{
     const vals = toks.map(valorTok);
     for(let i = 0; i < vals.length - 1; i++){
       const a = vals[i], b = vals[i + 1];
-      if(esE(a) && esN(b)) return puntoUtm(a, b, huso);
-      if(esN(a) && esE(b)) return puntoUtm(b, a, huso);
+      if((esE(a) && esN(b)) || (esN(a) && esE(b))){
+        const e = esE(a) ? a : b, n = esE(a) ? b : a, hb = husoMejor(e, n, huso);
+        return puntoUtm(e, n, hb, hb !== huso ? `Con huso ${huso} el punto quedaba fuera de Chile; usé huso ${hb} (así queda ${lugarDe(e, n, hb)}).` : '');
+      }
     }
     const dec = toks.map(valorDec).filter(v => !isNaN(v) && Math.abs(v) <= 180);
     if(dec.length >= 2){
@@ -14147,7 +14168,7 @@ const MAPA = (()=>{
     }
     return null;
   }
-  function puntoUtm(e, n, huso){ const g = deUtm(e, n, huso, false); return {lat: g.lat, lon: g.lon, e, n, huso, origen: 'utm', aviso: ''}; }
+  function puntoUtm(e, n, huso, aviso){ const g = deUtm(e, n, huso, false); return {lat: g.lat, lon: g.lon, e, n, huso, origen: 'utm', aviso: aviso || ''}; }
   function puntoGeo(lat, lon, huso, aviso){ const u = aUtm(lat, lon, huso); return {lat, lon, e: u.e, n: u.n, huso, origen: 'geo', aviso}; }
 
   /* ---------- Formatos ---------- */
@@ -14438,7 +14459,22 @@ const MAPA = (()=>{
     const res = resPrevio || extraerCoordenadasPlano(texto);
     estaciones = Object.assign(res, {nombre: nombre || '', texto: String(texto || '')});
     if(res.huso && String(res.huso) !== q('mpHuso').value) q('mpHuso').value = res.huso;
+    corregirHusoEst(!res.huso);
     pintarEstaciones(true);
+  }
+  /* Si el plano no trae el huso, se elige el que deja los puntos en Chile (o en el Maule); si lo trae
+     pero con él los puntos caen fuera de Chile, se cambia y se avisa. Devuelve true si cambió el huso. */
+  function corregirHusoEst(sinHuso){
+    const vs = estValidos(); if(!vs.length) return false;
+    const m = vs.slice().sort((a, b) => a.n - b.n)[Math.floor(vs.length / 2)];
+    const h = +q('mpHuso').value || 19, hb = husoMejor(m.e, m.n, h);
+    if(sinHuso || hb !== h){ estaciones.husoLugar = lugarDe(m.e, m.n, hb); estaciones.husoElegido = hb; }
+    if(hb === h){ if(sinHuso) estaciones.husoAuto = true; return false; }
+    q('mpHuso').value = hb; estaciones.husoAuto = true;
+    estaciones.avisoHuso = estaciones.huso && estaciones.huso !== hb
+      ? `El plano dice <b>huso ${estaciones.huso}</b>, pero con ese huso los puntos quedan fuera de Chile: usé <b>huso ${hb}</b>. Revisa el rótulo del plano.`
+      : sinHuso ? '' : `Con huso ${h} los puntos quedaban fuera de Chile: usé <b>huso ${hb}</b>.`;
+    return true;
   }
   function pintarEstaciones(ajustar){
     const caja = q('mpPlanoRes'); if(!caja || !estaciones) return;
@@ -14449,12 +14485,13 @@ const MAPA = (()=>{
     if(!r.puntos.length) r.puntos.push({nombre: 'P.C.1', n: NaN, e: NaN, editado: true});
     const nv = estValidos().length;
     const cab = r.manual
-      ? `<p class="mp-ok">✏ Coordenadas escritas a mano: <b class="mp-est-n">${nv}</b> punto${nv === 1 ? '' : 's'} · huso <b>${h} S</b> (elige el huso abajo si no es este)</p>`
+      ? `<p class="mp-ok">✏ Coordenadas escritas a mano: <b class="mp-est-n">${nv}</b> punto${nv === 1 ? '' : 's'} · huso <b>${h} S</b>${r.husoAuto && r.husoLugar && r.husoElegido === h ? ` (elegido según la ubicación: así los puntos quedan ${r.husoLugar})` : ' (se ajusta solo si los puntos quedan fuera de Chile)'}</p>`
       : sinLectura
       ? `<p class="mp-aviso">No encontré coordenadas UTM (Norte y Este) en «${escM(r.nombre)}». Escríbelas en la tabla, o prueba recortando solo el cuadro de coordenadas con más zoom.</p>`
-      : `<p class="mp-ok">✔ ${escM(r.titulo)}: <b class="mp-est-n">${nv}</b> punto${nv === 1 ? '' : 's'} · huso <b>${h} S</b>${r.huso ? ' (leído del plano)' : r.imagen ? ' (la imagen no lo trae: revisa el huso abajo)' : ' (no venía en el plano: revisa)'}${r.datum ? ' · ' + escM(r.datum) : ''}</p>`;
+      : `<p class="mp-ok">✔ ${escM(r.titulo)}: <b class="mp-est-n">${nv}</b> punto${nv === 1 ? '' : 's'} · huso <b>${h} S</b>${r.husoAuto && r.husoElegido === h ? ` (${r.huso && r.huso !== h ? 'corregido' : r.imagen ? 'la imagen no lo trae; lo elegí' : 'el plano no lo trae; lo elegí'} según la ubicación: así los puntos quedan ${r.husoLugar || 'en Chile'})` : estFuera(h) ? ' <span style="color:#8a4b00">(⚠ con este huso los puntos quedan fuera de Chile)</span>' : r.huso === h ? ' (leído del plano)' : r.huso ? ` (el plano dice huso ${r.huso})` : ' (no venía en el plano: revisa)'}${r.datum ? ' · ' + escM(r.datum) : ''}</p>`;
     const ok = p => esN(p.n) && esE(p.e);
     caja.innerHTML = cab
+      + (r.avisoHuso && r.husoElegido === h ? `<p class="mp-aviso">⚠ ${r.avisoHuso}</p>` : '')
       + r.avisos.map(a => `<p class="mp-aviso">⚠ ${a}</p>`).join('')
       + (r.imagen ? `<div class="mp-mini"><img src="${r.imagen}" alt="Imagen leída"></div>` : '')
       + `<table class="mp-tabla mp-est"><tr><th>Punto</th><th>Norte</th><th>Este</th><th></th></tr>${r.puntos.map((p, i) => `<tr class="${p.dudoso ? 'mp-dudoso' : ''}${p.editado ? ' mp-editado' : ''}"${p.dudoso ? ' title="Queda a kilómetros de los demás puntos: revisa esta cifra en el plano"' : ''}>`
@@ -14463,9 +14500,13 @@ const MAPA = (()=>{
           + `<td><input class="mp-ed mp-ed-e${isFinite(p.e) && !esE(p.e) ? ' mp-mal' : ''}" data-mp-ed="e" data-i="${i}" value="${isFinite(p.e) ? fmt(p.e, 3) : ''}" placeholder="Este" inputmode="decimal" aria-label="Este" title="Este (6 cifras). Corrígelo si el lector confundió un dígito"></td>`
           + `<td style="white-space:nowrap"><button type="button" class="mp-ver" data-mp-est="${i}" title="Ver este punto en el mapa y sus coordenadas en grados"${ok(p) ? '' : ' disabled'}>📍</button><button type="button" class="mp-quitar" data-mp-est-quitar="${i}" title="Quitar este punto">✕</button></td></tr>`).join('')}</table>`
       + `<div class="mp-acc"><button type="button" class="btn btn-outline btn-sm" data-mp-est-agregar>➕ Agregar punto</button><button type="button" class="btn btn-primary btn-sm" data-mp-est-todos>🗺 Ver todos en el mapa</button><button type="button" class="btn btn-outline btn-sm" data-mp-est-vert${nv >= 3 ? '' : ' hidden'}>⬠ Usar como vértices</button><button type="button" class="btn btn-outline btn-sm" data-mp-est-copiar>📋 Copiar</button></div>`
+      + `<p class="mp-nota mp-fuera-nota">⚠ Las filas marcadas quedan fuera de Chile con el huso elegido: revisa la cifra o el huso (pasa el mouse sobre la fila).</p>`
       + `<p class="mp-nota">${r.manual || sinLectura ? 'Escribe Norte y Este como vengan (6.105.518,911 o 6105518.911); el punto se marca en el mapa al pasar a la siguiente casilla.' : 'Revisa cada cifra con el plano: si el lector confundió un dígito, <b>corrígelo directo en la tabla</b> (✏ las filas cambiadas quedan en azul).'}</p>` + (r.texto ? verTexto : '');
+    marcarFueraEst();
     marcadoresEst(ajustar);
   }
+  /* ¿Con el huso h la mayoría de los puntos queda fuera de Chile? */
+  const estFuera = h => { const v = estValidos(); return v.length > 0 && v.filter(p => puntajeUbic(deUtm(p.e, p.n, h, false)) === 0).length * 2 > v.length; };
   const estValidos = () => (estaciones ? estaciones.puntos : []).filter(p => esN(p.n) && esE(p.e));
   function marcadoresEst(ajustar){
     if(mapa && estCapa){ mapa.removeLayer(estCapa); estCapa = null; }
@@ -14498,7 +14539,28 @@ const MAPA = (()=>{
     }
     p.editado = true; p.dudoso = false; p.auto = false;
     if(tr){ tr.classList.add('mp-editado'); tr.classList.remove('mp-dudoso'); tr.removeAttribute('title'); }
+    if(k !== 'nombre' && corregirHusoEst(false)){
+      const a = document.activeElement, fk = a && a.dataset && a.dataset.mpEd, fi = a && a.dataset && a.dataset.i;
+      pintarEstaciones(true);
+      if(fk){ const f = q('mpPlanoRes').querySelector(`[data-mp-ed="${fk}"][data-i="${fi}"]`); if(f) f.focus(); }
+      return;
+    }
     refrescarEst();
+  }
+  /* Fila cuyo punto, con el huso elegido, cae fuera de Chile (p. ej. un punto de huso 18 en una tabla de huso 19). */
+  function marcarFueraEst(){
+    const caja = q('mpPlanoRes'); if(!caja || !estaciones) return;
+    const h = +q('mpHuso').value || 19, otro = h === 19 ? 18 : 19;
+    estaciones.puntos.forEach((p, i) => {
+      const inp = caja.querySelector(`[data-mp-ed="n"][data-i="${i}"]`), tr = inp && inp.closest('tr'); if(!tr) return;
+      const fuera = esN(p.n) && esE(p.e) && puntajeUbic(deUtm(p.e, p.n, h, false)) === 0;
+      tr.classList.toggle('mp-fuera', fuera);
+      let w = tr.querySelector('.mp-fuera-ic');
+      if(fuera && !w){ w = document.createElement('span'); w.className = 'mp-fuera-ic'; w.textContent = ' ⚠'; inp.closest('td').previousElementSibling.appendChild(w); }
+      if(!fuera && w) w.remove();
+      if(fuera) tr.title = `Con huso ${h} este punto queda fuera de Chile` + (puntajeUbic(deUtm(p.e, p.n, otro, false)) ? ` (con huso ${otro} quedaría ${lugarDe(p.e, p.n, otro)}): revisa la cifra o el huso.` : ': revisa la cifra.');
+      else if(tr.classList.contains('mp-fuera') === false && /fuera de Chile/.test(tr.title || '')) tr.removeAttribute('title');
+    });
   }
   function refrescarEst(){
     const caja = q('mpPlanoRes'); if(!caja || !estaciones) return;
@@ -14506,6 +14568,7 @@ const MAPA = (()=>{
     if(nEl){ nEl.textContent = nv; const pl = nEl.nextSibling; if(pl && pl.nodeType === 3) pl.textContent = pl.textContent.replace(/^ puntos?/, nv === 1 ? ' punto' : ' puntos'); }
     estaciones.puntos.forEach((p, i) => { const b = caja.querySelector(`[data-mp-est="${i}"]`); if(b) b.disabled = !(esN(p.n) && esE(p.e)); });
     const bv = caja.querySelector('[data-mp-est-vert]'); if(bv) bv.hidden = nv < 3;
+    marcarFueraEst();
     marcadoresEst(false);
   }
   function siguienteNombre(){
@@ -14701,6 +14764,16 @@ const MAPA = (()=>{
     dibujar(false);
   }
   function dibujar(ajustar){
+    let msg = '';
+    const h0 = +q('mpHuso').value || 19, v0 = leerVertices(q('mpVertices').value, h0).filter(v => esE(v.e) && esN(v.n));
+    if(v0.length){
+      const m = v0[Math.floor(v0.length / 2)], hb = husoMejor(m.e, m.n, h0);
+      if(hb !== h0){ q('mpHuso').value = hb; msg = `<p class="mp-aviso">⚠ Con huso ${h0} los vértices quedaban fuera de Chile: usé <b>huso ${hb}</b> (así quedan ${lugarDe(m.e, m.n, hb)}).</p>`; }
+    }
+    dibujar0(ajustar);
+    if(msg && q('mpPoli')) q('mpPoli').insertAdjacentHTML('afterbegin', msg);
+  }
+  function dibujar0(ajustar){
     const h = +q('mpHuso').value || 19, vs = leerVertices(q('mpVertices').value, h);
     guardar();
     if(mapa){ if(poligono) mapa.removeLayer(poligono); if(verticesCapa) mapa.removeLayer(verticesCapa); poligono = verticesCapa = null; }
@@ -14744,7 +14817,7 @@ const MAPA = (()=>{
     const ok = () => { btn.textContent = '✔'; setTimeout(() => { btn.textContent = '📋'; }, 1200); };
     try{ navigator.clipboard.writeText(t).then(ok, ok); }catch(e){ ok(); }
   }
-  return {get mapa(){ return mapa; }, get estaciones(){ return estaciones; }, escribirAMano, pegarPantallazo, repintarEstaciones: () => pintarEstaciones(false), leerPlano, desdeTexto, extraerCoordenadasPlano, pintarPartes, abrirSii, siiDesdeExpediente, normalizarRol, buscarLugar, abrir, buscar, buscarTexto, dibujar, delLector, limpiarTodo, copiar, agregarVertice, ponerCapa, interpretar, formatos, leerVertices, calcular, aUtm, deUtm, husoNatural};
+  return {get mapa(){ return mapa; }, get estaciones(){ return estaciones; }, escribirAMano, pegarPantallazo, repintarEstaciones: () => pintarEstaciones(false), leerPlano, desdeTexto, extraerCoordenadasPlano, pintarPartes, abrirSii, siiDesdeExpediente, normalizarRol, buscarLugar, abrir, buscar, buscarTexto, dibujar, delLector, limpiarTodo, copiar, agregarVertice, ponerCapa, interpretar, formatos, leerVertices, calcular, aUtm, deUtm, husoNatural, husoMejor};
 })();
 
 
@@ -31161,8 +31234,8 @@ const FAQ = [
  a:`<p>En <b>Otros → Mapa y coordenadas</b>:</p><ul><li>📍 Escribe el punto como venga: <b>UTM</b> («259345 6076543», con o sin puntos de miles), <b>grados decimales</b> («-35.4264, -71.6554») o <b>grados-minutos-segundos</b> («35°25'35"S 71°39'55"O»). Te muestra el punto y sus equivalencias, con botón para copiar y para abrirlo en Google Maps.</li><li>🌐 Elige el <b>huso</b>: casi todo el Maule está en el <b>19 Sur</b>; la costa al oeste de 72° O (Constitución, Chanco, Pelluhue, parte de Curepto) puede venir en el <b>18 Sur</b>. Si el punto cae fuera del huso elegido, te avisa.</li><li>⬠ Pega el <b>cuadro de coordenadas del plano</b> (o tómalo del Lector de documentos): dibuja el predio y calcula <b>superficie, perímetro y largo de cada tramo</b>, con hacia dónde mira cada lado. Si el expediente tiene superficie, la compara.</li><li>🖱 Haz clic en el mapa para ver las coordenadas de cualquier punto.</li></ul><p>Las conversiones son WGS84 / SIRGAS-Chile y se hacen sin internet; sólo el fondo (satélite o calles) necesita conexión. Los planos antiguos en datum PSAD56 o SAD69 quedan desplazados cientos de metros: esas coordenadas no se convierten aquí.</p>`,
  f:'Funcionamiento del generador', t:['mapa','informeB']},
 {id:'uPlanoCoord', cat:'Uso', q:'¿Cómo leo las coordenadas UTM de un plano y las busco en el mapa?',
- k:'plano coordenadas utm estaciones de terreno pc vertices ocr leer plano huso sirgas mapa buscar norte este pantallazo captura pegar imagen cuadro recorte editar corregir manual escribir a mano',
- a:`<p>En <b>Otros → Mapa y coordenadas</b>, recuadro <b>«Leer coordenadas de un plano»</b>: abre o arrastra el plano (PDF o foto), o <b>pega un pantallazo del cuadro</b> (recórtalo con <b>Win+Shift+S</b> y presiona <b>Ctrl+V</b> en la pestaña, o usa «📋 Pegar pantallazo»). El lector busca el cuadro <b>Coordenadas UTM · Estaciones de terreno</b> (P.C.1, P.C.2…) o de vértices, toma el <b>huso</b> y el datum del rótulo (ej. «HUSO: 19», «SIRGAS-Chile») y:</p><ul><li>📋 Muestra cada punto con su Norte y Este, y lo marca en el mapa.</li><li>📍 «Ver» da sus coordenadas en grados y el enlace a Google Maps.</li><li>✏ <b>Puedes editar la tabla</b>: corrige un Norte o Este que el lector leyó mal, cambia el nombre del punto, ➕ agrega puntos o ✕ quítalos. Con «✏ Escribir a mano» las ingresas tú desde cero.</li><li>⬠ Con 3 puntos o más, «Usar como vértices» dibuja el polígono y calcula la superficie.</li></ul><p>Si el plano es escaneado, el lector hace varias lecturas del OCR y combina las cifras, porque una sola lectura puede saltarse una fila. También funciona desde <b>Otros → Lector de documentos</b>: si el texto leído trae coordenadas, aparece el botón <b>«🗺 … al mapa»</b>.</p><p class="rg-ctx">Revisa siempre cada cifra con el plano. Si el plano dice PSAD56 o SAD69, el generador lo avisa: esas coordenadas quedan desplazadas en el mapa.</p>`,
+ k:'plano coordenadas utm estaciones de terreno pc vertices ocr leer plano huso sirgas mapa buscar norte este pantallazo captura pegar imagen cuadro recorte editar corregir manual escribir a mano otro pais argentina huso equivocado fuera de chile',
+ a:`<p>En <b>Otros → Mapa y coordenadas</b>, recuadro <b>«Leer coordenadas de un plano»</b>: abre o arrastra el plano (PDF o foto), o <b>pega un pantallazo del cuadro</b> (recórtalo con <b>Win+Shift+S</b> y presiona <b>Ctrl+V</b> en la pestaña, o usa «📋 Pegar pantallazo»). El lector busca el cuadro <b>Coordenadas UTM · Estaciones de terreno</b> (P.C.1, P.C.2…) o de vértices, toma el <b>huso</b> y el datum del rótulo (ej. «HUSO: 19», «SIRGAS-Chile») y:</p><ul><li>📋 Muestra cada punto con su Norte y Este, y lo marca en el mapa.</li><li>📍 «Ver» da sus coordenadas en grados y el enlace a Google Maps.</li><li>✏ <b>Puedes editar la tabla</b>: corrige un Norte o Este que el lector leyó mal, cambia el nombre del punto, ➕ agrega puntos o ✕ quítalos. Con «✏ Escribir a mano» las ingresas tú desde cero.</li><li>⬠ Con 3 puntos o más, «Usar como vértices» dibuja el polígono y calcula la superficie.</li><li>🧭 <b>Huso automático</b>: si el plano no trae el huso, o si con el huso indicado los puntos caen fuera de Chile (un Este de ~700.000 es huso 18, costa del Maule; leído como huso 19 cae en Argentina), el generador usa el huso que deja los puntos en el Maule y lo avisa.</li></ul><p>Si el plano es escaneado, el lector hace varias lecturas del OCR y combina las cifras, porque una sola lectura puede saltarse una fila. También funciona desde <b>Otros → Lector de documentos</b>: si el texto leído trae coordenadas, aparece el botón <b>«🗺 … al mapa»</b>.</p><p class="rg-ctx">Revisa siempre cada cifra con el plano. Si el plano dice PSAD56 o SAD69, el generador lo avisa: esas coordenadas quedan desplazadas en el mapa.</p>`,
  f:'Funcionamiento del generador', t:['mapa','lectorDocumentos','informeB']},
 {id:'uRolSii', cat:'Uso', q:'¿Cómo busco un rol de avalúo en el mapa del SII?',
  k:'rol avaluo sii mapas buscar predio manzana mapa ubicar rol',
@@ -31450,7 +31523,7 @@ const VARIANTES = {
   uGeneroAuto:['como sabe si es hombre o mujer','cambiar genero del solicitante','genero automatico del ocr'],
   uOcrHechos:['el ocr corta los hechos posesorios','los hechos salen incompletos','el lector agrega palabras que no corresponden'],
   uObsAsig:['observaciones no se ven completas','agrandar recuadro de observaciones'],
-  uPlanoCoord:['leer coordenadas del plano','estaciones de terreno en el mapa','ocr de coordenadas utm','subir el plano para ver las coordenadas','buscar las coordenadas del plano','pegar pantallazo del cuadro de coordenadas','captura del cuadro de coordenadas','editar coordenadas a mano','corregir una coordenada mal leida','escribir coordenadas manualmente'],
+  uPlanoCoord:['leer coordenadas del plano','estaciones de terreno en el mapa','ocr de coordenadas utm','subir el plano para ver las coordenadas','buscar las coordenadas del plano','pegar pantallazo del cuadro de coordenadas','captura del cuadro de coordenadas','editar coordenadas a mano','corregir una coordenada mal leida','escribir coordenadas manualmente','me lleva a otro pais','el mapa me manda a argentina'],
   uRolSii:['buscar rol en el sii','ver el rol en sii mapas','donde queda este rol','mapa del sii por rol','ubicar predio por rol de avaluo'],
   uMapa:['ver coordenadas en el mapa','buscar coordenadas utm','donde queda este punto','dibujar el poligono del plano','calcular superficie con coordenadas','pestana de mapa','convertir utm a grados'],
   uHerramientasRg:['que calculos hace regularito','regularito valida rut','numero en letras con regularito','herramientas de regularito','calculadora de regularito'],
