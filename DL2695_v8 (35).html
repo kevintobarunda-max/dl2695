@@ -4001,6 +4001,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .mp-sii select{flex:1;min-width:130px;padding:7px 6px;}
   .mp-sii input{width:130px;padding:7px 9px;border:1px solid #c9d3e2;border-radius:8px;font-size:14px;}
   .mp-plano.sobre{border-color:#1f4e8c;background:#eef4fc;}
+  .mp-pegar{margin:8px 0 4px;padding:10px 12px;border:1.5px dashed #9fb4cf;border-radius:8px;font-size:12.5px;color:#4a5a70;text-align:center;cursor:pointer;background:#f8fafd;}
+  .mp-pegar:focus,.mp-plano.sobre .mp-pegar{outline:none;border-color:#1f4e8c;background:#eef4fc;color:#1f4e8c;}
+  .mp-mini{display:flex;gap:10px;align-items:flex-start;margin:8px 0;}
+  .mp-mini img{max-width:100%;max-height:150px;border:1px solid #d5dde8;border-radius:6px;background:#fff;}
+  body.dark .mp-pegar{background:#1c2533;border-color:#46597a;color:#b9c6d8;}
   .mp-est td{white-space:nowrap;}
   .mp-dudoso td{background:#fff4e5;color:#8a4b00;}
   .mp-ver{border:1px solid #c9d6ea;background:#f5f8fd;border-radius:7px;padding:2px 7px;font-size:12px;cursor:pointer;}
@@ -4037,9 +4042,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <div class="mp-col-datos">
           <div class="mp-caja mp-plano" id="mpPlanoZona">
             <h3>📄 Leer coordenadas de un plano</h3>
-            <p class="hint">Sube o arrastra el plano (PDF o foto): el lector busca el cuadro de <b>coordenadas UTM</b> (estaciones de terreno o vértices) y el <b>huso</b>, y los muestra en el mapa.</p>
+            <p class="hint">Sube o arrastra el plano (PDF o foto), o <b>pega un pantallazo</b> del cuadro: el lector busca las <b>coordenadas UTM</b> (estaciones de terreno o vértices) y el <b>huso</b>, y los muestra en el mapa.</p>
             <input type="file" id="mpPlanoArchivo" data-temporal accept="application/pdf,.pdf,image/*" hidden onchange="MAPA.leerPlano(this.files[0]); this.value=''">
-            <div class="mp-fila"><button type="button" class="btn btn-primary btn-sm" onclick="q('mpPlanoArchivo').click()">📂 Abrir plano</button><span class="hint" style="font-size:12px">o arrástralo aquí</span></div>
+            <div class="mp-fila"><button type="button" class="btn btn-primary btn-sm" onclick="q('mpPlanoArchivo').click()">📂 Abrir plano</button><button type="button" class="btn btn-outline btn-sm" onclick="MAPA.pegarPantallazo()" title="Toma un pantallazo del cuadro de coordenadas (Win+Shift+S) y pégalo aquí">📋 Pegar pantallazo</button></div>
+            <div class="mp-pegar" id="mpPegar" tabindex="0" title="Haz clic aquí y presiona Ctrl+V">✂ Recorta el cuadro de coordenadas con <b>Win+Shift+S</b> y presiona <b>Ctrl+V</b> · o arrastra el plano aquí</div>
             <div id="mpPlanoRes"></div>
           </div>
           <div class="mp-caja">
@@ -14339,6 +14345,7 @@ const MAPA = (()=>{
         if(!res.huso){ const h = extra.map(t => extraerCoordenadasPlano(t).huso).find(Boolean); if(h) res.huso = h; }
         r = {texto: r.texto + (extra.length ? '\n\n— lecturas adicionales —\n' + extra.join('\n— —\n') : '')};
       }
+      res.imagen = esPdf ? '' : datos;
       desdeTexto(r.texto, file.name || 'plano', true, res);
     }catch(err){ console.error(err); decir('<p class="mp-aviso">✕ No pude leer el archivo. Prueba con una imagen más nítida o el PDF original.</p>'); }
   }
@@ -14425,10 +14432,11 @@ const MAPA = (()=>{
     const r = estaciones, h = +q('mpHuso').value || 19;
     if(mapa && estCapa){ mapa.removeLayer(estCapa); estCapa = null; }
     const verTexto = `<details class="mp-texto"><summary>Ver el texto leído</summary><pre>${escM(r.texto.slice(0, 6000))}</pre></details>`;
-    if(!r.puntos.length){ caja.innerHTML = `<p class="mp-aviso">No encontré coordenadas UTM (Norte y Este) en «${escM(r.nombre)}». Si el plano es una foto, prueba con una imagen más nítida o escríbelas en «Buscar».</p>${verTexto}`; return; }
+    if(!r.puntos.length){ caja.innerHTML = `<p class="mp-aviso">No encontré coordenadas UTM (Norte y Este) en «${escM(r.nombre)}». Si es una foto o un pantallazo, prueba recortando solo el cuadro de coordenadas con más zoom, o escríbelas en «Buscar».</p>${r.imagen ? `<div class="mp-mini"><img src="${r.imagen}" alt="Imagen leída"></div>` : ''}${verTexto}`; return; }
     const pts = r.puntos.map(p => Object.assign({}, p, deUtm(p.e, p.n, h, false)));
-    caja.innerHTML = `<p class="mp-ok">✔ ${escM(r.titulo)}: <b>${pts.length}</b> punto${pts.length === 1 ? '' : 's'} · huso <b>${h} S</b>${r.huso ? ' (leído del plano)' : ' (no venía en el plano: revisa)'}${r.datum ? ' · ' + escM(r.datum) : ''}</p>`
+    caja.innerHTML = `<p class="mp-ok">✔ ${escM(r.titulo)}: <b>${pts.length}</b> punto${pts.length === 1 ? '' : 's'} · huso <b>${h} S</b>${r.huso ? ' (leído del plano)' : r.imagen ? ' (la imagen no lo trae: revisa el huso abajo)' : ' (no venía en el plano: revisa)'}${r.datum ? ' · ' + escM(r.datum) : ''}</p>`
       + r.avisos.map(a => `<p class="mp-aviso">⚠ ${a}</p>`).join('')
+      + (r.imagen ? `<div class="mp-mini"><img src="${r.imagen}" alt="Imagen leída"></div>` : '')
       + `<table class="mp-tabla mp-est"><tr><th>Punto</th><th>Norte</th><th>Este</th><th></th></tr>${pts.map((p, i) => `<tr${p.dudoso ? ' class="mp-dudoso" title="Queda a kilómetros de los demás puntos: revisa esta cifra en el plano"' : ''}><td><b>${escM(p.nombre)}</b>${p.dudoso ? ' ⚠' : ''}</td><td>${fmt(p.n, 3)}</td><td>${fmt(p.e, 3)}</td><td><button type="button" class="mp-ver" data-mp-est="${i}" title="Ver este punto y sus coordenadas en grados">📍 Ver</button></td></tr>`).join('')}</table>`
       + `<div class="mp-acc"><button type="button" class="btn btn-primary btn-sm" data-mp-est-todos>🗺 Ver todos en el mapa</button>${pts.length >= 3 ? '<button type="button" class="btn btn-outline btn-sm" data-mp-est-vert>⬠ Usar como vértices</button>' : ''}<button type="button" class="btn btn-outline btn-sm" data-mp-est-copiar>📋 Copiar</button></div>`
       + `<p class="mp-nota">Revisa cada cifra con el plano: el OCR puede confundir un dígito.</p>` + verTexto;
@@ -14441,6 +14449,35 @@ const MAPA = (()=>{
       }
     }
   }
+  /* Pantallazo del cuadro de coordenadas: botón (lee el portapapeles) o Ctrl+V en la pestaña. */
+  function archivoPantallazo(blob, tipo){
+    return new File([blob], 'pantallazo_' + new Date().toTimeString().slice(0, 8).replace(/:/g, '') + '.' + ((tipo || 'image/png').split('/')[1] || 'png'), {type: tipo || 'image/png'});
+  }
+  async function pegarPantallazo(){
+    const caja = q('mpPlanoRes');
+    if(navigator.clipboard && navigator.clipboard.read){
+      try{
+        for(const it of await navigator.clipboard.read()){
+          const tipo = it.types.find(t => /^image\//.test(t));
+          if(tipo) return leerPlano(archivoPantallazo(await it.getType(tipo), tipo));
+        }
+        caja.innerHTML = '<p class="mp-aviso">⚠ No hay una imagen copiada. Recorta el cuadro de coordenadas con <b>Win+Shift+S</b> y vuelve a pulsar «Pegar pantallazo».</p>';
+        return;
+      }catch(e){ /* sin permiso: se usa Ctrl+V */ }
+    }
+    const z = q('mpPegar'); if(z) z.focus();
+    caja.innerHTML = '<p class="mp-nota">👉 Presiona <b>Ctrl+V</b> ahora para pegar el pantallazo.</p>';
+  }
+  document.addEventListener('paste', e => {
+    const vista = q('mapaView'); if(!vista || vista.hidden) return;
+    const enTexto = e.target && e.target.closest && e.target.closest('textarea,input,[contenteditable="true"]');
+    const f = [...((e.clipboardData && e.clipboardData.items) || [])].find(it => it.kind === 'file' && /^image\//.test(it.type));
+    if(!f) return;                                  // texto: se pega normal (en «Buscar», vértices…)
+    if(enTexto && (e.clipboardData.getData('text') || '').trim()) return;
+    const blob = f.getAsFile(); if(!blob) return;
+    e.preventDefault();
+    leerPlano(archivoPantallazo(blob, f.type));
+  });
   function verEstacion(i){
     const p = estaciones && estaciones.puntos[i]; if(!p) return;
     const h = +q('mpHuso').value || 19, g = deUtm(p.e, p.n, h, false);
@@ -14613,7 +14650,7 @@ const MAPA = (()=>{
     const ok = () => { btn.textContent = '✔'; setTimeout(() => { btn.textContent = '📋'; }, 1200); };
     try{ navigator.clipboard.writeText(t).then(ok, ok); }catch(e){ ok(); }
   }
-  return {get mapa(){ return mapa; }, repintarEstaciones: () => pintarEstaciones(false), leerPlano, desdeTexto, extraerCoordenadasPlano, pintarPartes, abrirSii, siiDesdeExpediente, normalizarRol, buscarLugar, abrir, buscar, buscarTexto, dibujar, delLector, limpiarTodo, copiar, agregarVertice, ponerCapa, interpretar, formatos, leerVertices, calcular, aUtm, deUtm, husoNatural};
+  return {get mapa(){ return mapa; }, pegarPantallazo, repintarEstaciones: () => pintarEstaciones(false), leerPlano, desdeTexto, extraerCoordenadasPlano, pintarPartes, abrirSii, siiDesdeExpediente, normalizarRol, buscarLugar, abrir, buscar, buscarTexto, dibujar, delLector, limpiarTodo, copiar, agregarVertice, ponerCapa, interpretar, formatos, leerVertices, calcular, aUtm, deUtm, husoNatural};
 })();
 
 
@@ -31030,8 +31067,8 @@ const FAQ = [
  a:`<p>En <b>Otros → Mapa y coordenadas</b>:</p><ul><li>📍 Escribe el punto como venga: <b>UTM</b> («259345 6076543», con o sin puntos de miles), <b>grados decimales</b> («-35.4264, -71.6554») o <b>grados-minutos-segundos</b> («35°25'35"S 71°39'55"O»). Te muestra el punto y sus equivalencias, con botón para copiar y para abrirlo en Google Maps.</li><li>🌐 Elige el <b>huso</b>: casi todo el Maule está en el <b>19 Sur</b>; la costa al oeste de 72° O (Constitución, Chanco, Pelluhue, parte de Curepto) puede venir en el <b>18 Sur</b>. Si el punto cae fuera del huso elegido, te avisa.</li><li>⬠ Pega el <b>cuadro de coordenadas del plano</b> (o tómalo del Lector de documentos): dibuja el predio y calcula <b>superficie, perímetro y largo de cada tramo</b>, con hacia dónde mira cada lado. Si el expediente tiene superficie, la compara.</li><li>🖱 Haz clic en el mapa para ver las coordenadas de cualquier punto.</li></ul><p>Las conversiones son WGS84 / SIRGAS-Chile y se hacen sin internet; sólo el fondo (satélite o calles) necesita conexión. Los planos antiguos en datum PSAD56 o SAD69 quedan desplazados cientos de metros: esas coordenadas no se convierten aquí.</p>`,
  f:'Funcionamiento del generador', t:['mapa','informeB']},
 {id:'uPlanoCoord', cat:'Uso', q:'¿Cómo leo las coordenadas UTM de un plano y las busco en el mapa?',
- k:'plano coordenadas utm estaciones de terreno pc vertices ocr leer plano huso sirgas mapa buscar norte este',
- a:`<p>En <b>Otros → Mapa y coordenadas</b>, recuadro <b>«Leer coordenadas de un plano»</b>: abre o arrastra el plano (PDF o foto). El lector busca el cuadro <b>Coordenadas UTM · Estaciones de terreno</b> (P.C.1, P.C.2…) o de vértices, toma el <b>huso</b> y el datum del rótulo (ej. «HUSO: 19», «SIRGAS-Chile») y:</p><ul><li>📋 Muestra cada punto con su Norte y Este, y lo marca en el mapa.</li><li>📍 «Ver» da sus coordenadas en grados y el enlace a Google Maps.</li><li>⬠ Con 3 puntos o más, «Usar como vértices» dibuja el polígono y calcula la superficie.</li></ul><p>Si el plano es escaneado, el lector hace varias lecturas del OCR y combina las cifras, porque una sola lectura puede saltarse una fila. También funciona desde <b>Otros → Lector de documentos</b>: si el texto leído trae coordenadas, aparece el botón <b>«🗺 … al mapa»</b>.</p><p class="rg-ctx">Revisa siempre cada cifra con el plano. Si el plano dice PSAD56 o SAD69, el generador lo avisa: esas coordenadas quedan desplazadas en el mapa.</p>`,
+ k:'plano coordenadas utm estaciones de terreno pc vertices ocr leer plano huso sirgas mapa buscar norte este pantallazo captura pegar imagen cuadro recorte',
+ a:`<p>En <b>Otros → Mapa y coordenadas</b>, recuadro <b>«Leer coordenadas de un plano»</b>: abre o arrastra el plano (PDF o foto), o <b>pega un pantallazo del cuadro</b> (recórtalo con <b>Win+Shift+S</b> y presiona <b>Ctrl+V</b> en la pestaña, o usa «📋 Pegar pantallazo»). El lector busca el cuadro <b>Coordenadas UTM · Estaciones de terreno</b> (P.C.1, P.C.2…) o de vértices, toma el <b>huso</b> y el datum del rótulo (ej. «HUSO: 19», «SIRGAS-Chile») y:</p><ul><li>📋 Muestra cada punto con su Norte y Este, y lo marca en el mapa.</li><li>📍 «Ver» da sus coordenadas en grados y el enlace a Google Maps.</li><li>⬠ Con 3 puntos o más, «Usar como vértices» dibuja el polígono y calcula la superficie.</li></ul><p>Si el plano es escaneado, el lector hace varias lecturas del OCR y combina las cifras, porque una sola lectura puede saltarse una fila. También funciona desde <b>Otros → Lector de documentos</b>: si el texto leído trae coordenadas, aparece el botón <b>«🗺 … al mapa»</b>.</p><p class="rg-ctx">Revisa siempre cada cifra con el plano. Si el plano dice PSAD56 o SAD69, el generador lo avisa: esas coordenadas quedan desplazadas en el mapa.</p>`,
  f:'Funcionamiento del generador', t:['mapa','lectorDocumentos','informeB']},
 {id:'uRolSii', cat:'Uso', q:'¿Cómo busco un rol de avalúo en el mapa del SII?',
  k:'rol avaluo sii mapas buscar predio manzana mapa ubicar rol',
@@ -31319,7 +31356,7 @@ const VARIANTES = {
   uGeneroAuto:['como sabe si es hombre o mujer','cambiar genero del solicitante','genero automatico del ocr'],
   uOcrHechos:['el ocr corta los hechos posesorios','los hechos salen incompletos','el lector agrega palabras que no corresponden'],
   uObsAsig:['observaciones no se ven completas','agrandar recuadro de observaciones'],
-  uPlanoCoord:['leer coordenadas del plano','estaciones de terreno en el mapa','ocr de coordenadas utm','subir el plano para ver las coordenadas','buscar las coordenadas del plano'],
+  uPlanoCoord:['leer coordenadas del plano','estaciones de terreno en el mapa','ocr de coordenadas utm','subir el plano para ver las coordenadas','buscar las coordenadas del plano','pegar pantallazo del cuadro de coordenadas','captura del cuadro de coordenadas'],
   uRolSii:['buscar rol en el sii','ver el rol en sii mapas','donde queda este rol','mapa del sii por rol','ubicar predio por rol de avaluo'],
   uMapa:['ver coordenadas en el mapa','buscar coordenadas utm','donde queda este punto','dibujar el poligono del plano','calcular superficie con coordenadas','pestana de mapa','convertir utm a grados'],
   uHerramientasRg:['que calculos hace regularito','regularito valida rut','numero en letras con regularito','herramientas de regularito','calculadora de regularito'],
