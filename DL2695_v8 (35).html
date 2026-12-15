@@ -14634,10 +14634,12 @@ const MAPA = (()=>{
   /* ---------- Mapa (Leaflet) ---------- */
   let mapa = null, capas = {}, capaAct = '', marcador = null, poligono = null, verticesCapa = null, errTiles = 0, okTiles = 0, ultimo = null;
   const CAPAS = {
-    sat: {n: 'Satélite', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', at: 'Imágenes © Esri, Maxar, Earthstar Geographics', max: 19,
+    /* «?blankTile=false»: si Esri no tiene imagen de ese sector a ese acercamiento, responde «no existe»
+       en vez de la imagen «Map data not yet available», y se muestra ampliada la del nivel anterior. */
+    sat: {n: 'Satélite', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false', at: 'Imágenes © Esri, Maxar, Earthstar Geographics', max: 21, nativa: 18,
       rot: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'},
-    calles: {n: 'Calles', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', at: 'Mapa © Esri y colaboradores', max: 19},
-    osm: {n: 'OpenStreetMap', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', at: '© colaboradores de OpenStreetMap', max: 19}
+    calles: {n: 'Calles', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}?blankTile=false', at: 'Mapa © Esri y colaboradores', max: 21, nativa: 19},
+    osm: {n: 'OpenStreetMap', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', at: '© colaboradores de OpenStreetMap', max: 21, nativa: 19}
   };
   function guardar(){
     try{ localStorage.setItem('dl2695_mapa', JSON.stringify({b: q('mpBuscar').value, h: q('mpHuso').value, v: q('mpVertices').value, c: capaAct})); }catch(e){}
@@ -14653,15 +14655,39 @@ const MAPA = (()=>{
     const av = q('mpSinRed'); if(!av) return;
     av.hidden = !(errTiles >= 4 && okTiles === 0);
   }
+  /* Capa de teselas que, si falta la de un acercamiento, muestra ampliada la del nivel anterior
+     (hasta 5 niveles). Solo avisa error cuando no hay ninguna, p. ej. sin internet. */
+  let CapaRespaldo = null;
+  function crearCapaRespaldo(){
+    CapaRespaldo = L.TileLayer.extend({
+      createTile(coords, done){
+        const t = L.TileLayer.prototype.createTile.call(this, coords, done);
+        t._orig = {x: coords.x, y: coords.y, z: this._getZoomForUrl()}; t._nivel = 0;
+        return t;
+      },
+      _tileOnError(done, tile, e){
+        const o = tile._orig, n = (tile._nivel || 0) + 1;
+        if(!o || n > 5 || o.z - n < 1) return L.TileLayer.prototype._tileOnError.call(this, done, tile, e);
+        tile._nivel = n;
+        const f = 1 << n, size = this.getTileSize();
+        const px = {x: Math.floor(o.x / f), y: Math.floor(o.y / f), z: o.z - n};
+        tile.style.width = size.x * f + 'px'; tile.style.height = size.y * f + 'px';
+        tile.style.marginLeft = -((o.x % f) * size.x) + 'px'; tile.style.marginTop = -((o.y % f) * size.y) + 'px';
+        tile.style.clipPath = `inset(${(o.y % f) * size.y}px ${(f - 1 - o.x % f) * size.x}px ${(f - 1 - o.y % f) * size.y}px ${(o.x % f) * size.x}px)`;
+        tile.src = L.Util.template(this._url, L.extend({s: this._getSubdomain(px), x: px.x, y: px.y, z: px.z, r: ''}, this.options));
+      }
+    });
+  }
   function ponerCapa(c){
     if(!mapa || !CAPAS[c]) return;
+    if(!CapaRespaldo) crearCapaRespaldo();
     Object.values(capas).forEach(l => mapa.removeLayer(l));
     capas = {};
     const d = CAPAS[c];
-    const base = L.tileLayer(d.url, {maxZoom: d.max, maxNativeZoom: 19, attribution: d.at, crossOrigin: false});
+    const base = new CapaRespaldo(d.url, {maxZoom: d.max, maxNativeZoom: d.nativa || 19, attribution: d.at, crossOrigin: false});
     base.on('tileerror', () => { errTiles++; avisoSinRed(); }).on('tileload', () => { okTiles++; avisoSinRed(); });
     capas.base = base.addTo(mapa);
-    if(d.rot) capas.rot = L.tileLayer(d.rot, {maxZoom: d.max, maxNativeZoom: 19}).addTo(mapa);
+    if(d.rot) capas.rot = L.tileLayer(d.rot, {maxZoom: d.max, maxNativeZoom: 18}).addTo(mapa);
     capaAct = c;
     document.querySelectorAll('#mapaView [data-mp-capa]').forEach(b => b.classList.toggle('activo', b.dataset.mpCapa === c));
     guardar();
@@ -14691,7 +14717,7 @@ const MAPA = (()=>{
       if(sig) sig.focus(); else if(ult && esN(ult.n) && esE(ult.e)) agregarEst();
     });
     siiDesdeExpediente(true);
-    mapa = L.map('mpMapa', {zoomControl: true, attributionControl: true}).setView([-35.55, -71.6], 8);
+    mapa = L.map('mpMapa', {zoomControl: true, attributionControl: true, maxZoom: 21}).setView([-35.55, -71.6], 8);
     mapa.attributionControl.setPrefix('Leaflet');
     L.control.scale({metric: true, imperial: false}).addTo(mapa);
     const g = cargar();
