@@ -4010,6 +4010,19 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .mp-dudoso td{background:#fff4e5;color:#8a4b00;}
   .mp-ver{border:1px solid #c9d6ea;background:#f5f8fd;border-radius:7px;padding:2px 7px;font-size:12px;cursor:pointer;}
   .mp-ver:hover{background:#eaf1fb;}
+  .mp-ver:disabled{opacity:.4;cursor:default;}
+  .mp-est .mp-ed{border:1px solid #d5dde8;border-radius:6px;padding:3px 5px;font-family:inherit;font-size:12.5px;line-height:1.3;font-variant-numeric:tabular-nums;background:#fff;color:inherit;width:110px;box-sizing:border-box;margin:0;}
+  .mp-est .mp-ed.mp-ed-e{width:98px;} .mp-est .mp-ed.mp-ed-nom{width:78px;font-weight:600;}
+  .mp-est td,.mp-est th{padding-left:3px;padding-right:3px;}
+  .mp-est .mp-ver{padding:2px 6px;}
+  .mp-ed:hover{border-color:#9fb4cf;} .mp-ed:focus{outline:none;border-color:#1f6fd1;box-shadow:0 0 0 2px #1f6fd133;}
+  .mp-ed.mp-mal{border-color:#c0392b;background:#fdecea;}
+  .mp-editado .mp-ed{background:#f2f8ff;}
+  .mp-quitar{border:0;background:none;color:#9aa6b5;cursor:pointer;font-size:13px;padding:2px 5px;border-radius:6px;}
+  .mp-quitar:hover{color:#c0392b;background:#fdecea;}
+  .mp-est td{padding-top:3px;padding-bottom:3px;}
+  .mp-est .mp-ed::placeholder{color:#a9b4c2;font-style:italic;}
+  body.dark .mp-ed{background:#1c2533;border-color:#46597a;} body.dark .mp-editado .mp-ed{background:#1d2c42;}
   .mp-texto{margin-top:8px;font-size:12px;}
   .mp-texto summary{cursor:pointer;color:#1f4e8c;}
   .mp-texto pre{max-height:220px;overflow:auto;white-space:pre-wrap;background:#f6f8fb;border-radius:8px;padding:8px;font-size:11px;}
@@ -4044,7 +4057,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             <h3>📄 Leer coordenadas de un plano</h3>
             <p class="hint">Sube o arrastra el plano (PDF o foto), o <b>pega un pantallazo</b> del cuadro: el lector busca las <b>coordenadas UTM</b> (estaciones de terreno o vértices) y el <b>huso</b>, y los muestra en el mapa.</p>
             <input type="file" id="mpPlanoArchivo" data-temporal accept="application/pdf,.pdf,image/*" hidden onchange="MAPA.leerPlano(this.files[0]); this.value=''">
-            <div class="mp-fila"><button type="button" class="btn btn-primary btn-sm" onclick="q('mpPlanoArchivo').click()">📂 Abrir plano</button><button type="button" class="btn btn-outline btn-sm" onclick="MAPA.pegarPantallazo()" title="Toma un pantallazo del cuadro de coordenadas (Win+Shift+S) y pégalo aquí">📋 Pegar pantallazo</button></div>
+            <div class="mp-fila"><button type="button" class="btn btn-primary btn-sm" onclick="q('mpPlanoArchivo').click()">📂 Abrir plano</button><button type="button" class="btn btn-outline btn-sm" onclick="MAPA.pegarPantallazo()" title="Toma un pantallazo del cuadro de coordenadas (Win+Shift+S) y pégalo aquí">📋 Pegar pantallazo</button><button type="button" class="btn btn-outline btn-sm" onclick="MAPA.escribirAMano()" title="Escribe tú el Norte y el Este de cada punto">✏ Escribir a mano</button></div>
             <div class="mp-pegar" id="mpPegar" tabindex="0" title="Haz clic aquí y presiona Ctrl+V">✂ Recorta el cuadro de coordenadas con <b>Win+Shift+S</b> y presiona <b>Ctrl+V</b> · o arrastra el plano aquí</div>
             <div id="mpPlanoRes"></div>
           </div>
@@ -14432,22 +14445,92 @@ const MAPA = (()=>{
     const r = estaciones, h = +q('mpHuso').value || 19;
     if(mapa && estCapa){ mapa.removeLayer(estCapa); estCapa = null; }
     const verTexto = `<details class="mp-texto"><summary>Ver el texto leído</summary><pre>${escM(r.texto.slice(0, 6000))}</pre></details>`;
-    if(!r.puntos.length){ caja.innerHTML = `<p class="mp-aviso">No encontré coordenadas UTM (Norte y Este) en «${escM(r.nombre)}». Si es una foto o un pantallazo, prueba recortando solo el cuadro de coordenadas con más zoom, o escríbelas en «Buscar».</p>${r.imagen ? `<div class="mp-mini"><img src="${r.imagen}" alt="Imagen leída"></div>` : ''}${verTexto}`; return; }
-    const pts = r.puntos.map(p => Object.assign({}, p, deUtm(p.e, p.n, h, false)));
-    caja.innerHTML = `<p class="mp-ok">✔ ${escM(r.titulo)}: <b>${pts.length}</b> punto${pts.length === 1 ? '' : 's'} · huso <b>${h} S</b>${r.huso ? ' (leído del plano)' : r.imagen ? ' (la imagen no lo trae: revisa el huso abajo)' : ' (no venía en el plano: revisa)'}${r.datum ? ' · ' + escM(r.datum) : ''}</p>`
+    const sinLectura = !r.puntos.length && !r.manual;
+    if(!r.puntos.length) r.puntos.push({nombre: 'P.C.1', n: NaN, e: NaN, editado: true});
+    const nv = estValidos().length;
+    const cab = r.manual
+      ? `<p class="mp-ok">✏ Coordenadas escritas a mano: <b class="mp-est-n">${nv}</b> punto${nv === 1 ? '' : 's'} · huso <b>${h} S</b> (elige el huso abajo si no es este)</p>`
+      : sinLectura
+      ? `<p class="mp-aviso">No encontré coordenadas UTM (Norte y Este) en «${escM(r.nombre)}». Escríbelas en la tabla, o prueba recortando solo el cuadro de coordenadas con más zoom.</p>`
+      : `<p class="mp-ok">✔ ${escM(r.titulo)}: <b class="mp-est-n">${nv}</b> punto${nv === 1 ? '' : 's'} · huso <b>${h} S</b>${r.huso ? ' (leído del plano)' : r.imagen ? ' (la imagen no lo trae: revisa el huso abajo)' : ' (no venía en el plano: revisa)'}${r.datum ? ' · ' + escM(r.datum) : ''}</p>`;
+    const ok = p => esN(p.n) && esE(p.e);
+    caja.innerHTML = cab
       + r.avisos.map(a => `<p class="mp-aviso">⚠ ${a}</p>`).join('')
       + (r.imagen ? `<div class="mp-mini"><img src="${r.imagen}" alt="Imagen leída"></div>` : '')
-      + `<table class="mp-tabla mp-est"><tr><th>Punto</th><th>Norte</th><th>Este</th><th></th></tr>${pts.map((p, i) => `<tr${p.dudoso ? ' class="mp-dudoso" title="Queda a kilómetros de los demás puntos: revisa esta cifra en el plano"' : ''}><td><b>${escM(p.nombre)}</b>${p.dudoso ? ' ⚠' : ''}</td><td>${fmt(p.n, 3)}</td><td>${fmt(p.e, 3)}</td><td><button type="button" class="mp-ver" data-mp-est="${i}" title="Ver este punto y sus coordenadas en grados">📍 Ver</button></td></tr>`).join('')}</table>`
-      + `<div class="mp-acc"><button type="button" class="btn btn-primary btn-sm" data-mp-est-todos>🗺 Ver todos en el mapa</button>${pts.length >= 3 ? '<button type="button" class="btn btn-outline btn-sm" data-mp-est-vert>⬠ Usar como vértices</button>' : ''}<button type="button" class="btn btn-outline btn-sm" data-mp-est-copiar>📋 Copiar</button></div>`
-      + `<p class="mp-nota">Revisa cada cifra con el plano: el OCR puede confundir un dígito.</p>` + verTexto;
-    if(mapa){
-      estCapa = L.layerGroup(pts.map(p => L.circleMarker([p.lat, p.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#1f6fd1', fillOpacity: 1})
+      + `<table class="mp-tabla mp-est"><tr><th>Punto</th><th>Norte</th><th>Este</th><th></th></tr>${r.puntos.map((p, i) => `<tr class="${p.dudoso ? 'mp-dudoso' : ''}${p.editado ? ' mp-editado' : ''}"${p.dudoso ? ' title="Queda a kilómetros de los demás puntos: revisa esta cifra en el plano"' : ''}>`
+          + `<td><input class="mp-ed mp-ed-nom" data-mp-ed="nombre" data-i="${i}" value="${escM(p.nombre)}" aria-label="Nombre del punto" title="Nombre del punto (puedes cambiarlo)">${p.dudoso ? ' ⚠' : ''}</td>`
+          + `<td><input class="mp-ed mp-ed-n${isFinite(p.n) && !esN(p.n) ? ' mp-mal' : ''}" data-mp-ed="n" data-i="${i}" value="${isFinite(p.n) ? fmt(p.n, 3) : ''}" placeholder="Norte" inputmode="decimal" aria-label="Norte" title="Norte (7 cifras). Corrígelo si el lector confundió un dígito"></td>`
+          + `<td><input class="mp-ed mp-ed-e${isFinite(p.e) && !esE(p.e) ? ' mp-mal' : ''}" data-mp-ed="e" data-i="${i}" value="${isFinite(p.e) ? fmt(p.e, 3) : ''}" placeholder="Este" inputmode="decimal" aria-label="Este" title="Este (6 cifras). Corrígelo si el lector confundió un dígito"></td>`
+          + `<td style="white-space:nowrap"><button type="button" class="mp-ver" data-mp-est="${i}" title="Ver este punto en el mapa y sus coordenadas en grados"${ok(p) ? '' : ' disabled'}>📍</button><button type="button" class="mp-quitar" data-mp-est-quitar="${i}" title="Quitar este punto">✕</button></td></tr>`).join('')}</table>`
+      + `<div class="mp-acc"><button type="button" class="btn btn-outline btn-sm" data-mp-est-agregar>➕ Agregar punto</button><button type="button" class="btn btn-primary btn-sm" data-mp-est-todos>🗺 Ver todos en el mapa</button><button type="button" class="btn btn-outline btn-sm" data-mp-est-vert${nv >= 3 ? '' : ' hidden'}>⬠ Usar como vértices</button><button type="button" class="btn btn-outline btn-sm" data-mp-est-copiar>📋 Copiar</button></div>`
+      + `<p class="mp-nota">${r.manual || sinLectura ? 'Escribe Norte y Este como vengan (6.105.518,911 o 6105518.911); el punto se marca en el mapa al pasar a la siguiente casilla.' : 'Revisa cada cifra con el plano: si el lector confundió un dígito, <b>corrígelo directo en la tabla</b> (✏ las filas cambiadas quedan en azul).'}</p>` + (r.texto ? verTexto : '');
+    marcadoresEst(ajustar);
+  }
+  const estValidos = () => (estaciones ? estaciones.puntos : []).filter(p => esN(p.n) && esE(p.e));
+  function marcadoresEst(ajustar){
+    if(mapa && estCapa){ mapa.removeLayer(estCapa); estCapa = null; }
+    const h = +q('mpHuso').value || 19;
+    const pts = estValidos().map(p => Object.assign({}, p, deUtm(p.e, p.n, h, false)));
+    if(mapa && pts.length){
+      estCapa = L.layerGroup(pts.map(p => L.circleMarker([p.lat, p.lon], {radius: 7, color: '#fff', weight: 2, fillColor: p.editado ? '#0b8a5f' : '#1f6fd1', fillOpacity: 1})
         .bindTooltip(p.nombre, {permanent: true, direction: 'right', className: 'mp-etq mp-etq-azul', offset: [7, 0]}))).addTo(mapa);
       if(ajustar !== false){
         const b = L.latLngBounds(pts.map(p => [p.lat, p.lon]));
         if(pts.length === 1) mapa.setView(b.getCenter(), 18); else mapa.fitBounds(b.pad(.8), {maxZoom: 19});
       }
     }
+  }
+  /* ---------- Edición manual de la tabla de coordenadas ---------- */
+  function editarEst(inp){
+    const i = +inp.dataset.i, k = inp.dataset.mpEd, p = estaciones && estaciones.puntos[i]; if(!p) return;
+    const tr = inp.closest('tr');
+    if(k === 'nombre'){
+      const v = inp.value.trim(); if(v === p.nombre) return;
+      p.nombre = v || ('P' + (i + 1)); inp.value = p.nombre;
+    } else {
+      const raw = inp.value.replace(/\s+/g, '').replace(/^[NE]\s*[:=]?/i, '').replace(/m\.?$/i, '');
+      const v = raw ? valorTok(raw) : NaN, bien = k === 'n' ? esN(v) : esE(v);
+      if(bien && Math.abs(v - p[k]) < 0.0005){ inp.value = fmt(v, 3); return; }
+      inp.classList.toggle('mp-mal', !!raw && !bien);
+      inp.title = raw && !bien ? (k === 'n' ? (esE(v) ? 'Esta cifra parece un Este (6 cifras): ¿están cambiadas las columnas?' : 'El Norte tiene 7 cifras, ej. 6.105.518,911') : (esN(v) ? 'Esta cifra parece un Norte (7 cifras): ¿están cambiadas las columnas?' : 'El Este tiene 6 cifras, ej. 300.013,680')) : '';
+      p[k] = bien ? v : NaN;
+      if(bien) inp.value = fmt(v, 3);
+    }
+    p.editado = true; p.dudoso = false; p.auto = false;
+    if(tr){ tr.classList.add('mp-editado'); tr.classList.remove('mp-dudoso'); tr.removeAttribute('title'); }
+    refrescarEst();
+  }
+  function refrescarEst(){
+    const caja = q('mpPlanoRes'); if(!caja || !estaciones) return;
+    const nv = estValidos().length, nEl = caja.querySelector('.mp-est-n');
+    if(nEl){ nEl.textContent = nv; const pl = nEl.nextSibling; if(pl && pl.nodeType === 3) pl.textContent = pl.textContent.replace(/^ puntos?/, nv === 1 ? ' punto' : ' puntos'); }
+    estaciones.puntos.forEach((p, i) => { const b = caja.querySelector(`[data-mp-est="${i}"]`); if(b) b.disabled = !(esN(p.n) && esE(p.e)); });
+    const bv = caja.querySelector('[data-mp-est-vert]'); if(bv) bv.hidden = nv < 3;
+    marcadoresEst(false);
+  }
+  function siguienteNombre(){
+    const ps = estaciones.puntos, u = ps.length ? ps[ps.length - 1].nombre : '';
+    const m = String(u).match(/^(.*?)(\d+)$/);
+    return m ? m[1] + (+m[2] + 1) : (estaciones.manual ? 'P.C.' : 'P') + (ps.length + 1);
+  }
+  function agregarEst(){
+    if(!estaciones) return escribirAMano();
+    estaciones.puntos.push({nombre: siguienteNombre(), n: NaN, e: NaN, editado: true});
+    pintarEstaciones(false);
+    const ins = q('mpPlanoRes').querySelectorAll('[data-mp-ed="n"]'); if(ins.length) ins[ins.length - 1].focus();
+  }
+  function quitarEst(i){
+    if(!estaciones) return;
+    estaciones.puntos.splice(i, 1);
+    if(!estaciones.puntos.length && estaciones.manual) estaciones.puntos.push({nombre: 'P.C.1', n: NaN, e: NaN, editado: true});
+    pintarEstaciones(false);
+  }
+  function escribirAMano(){
+    if(!mapa) abrir();
+    if(estaciones && (estaciones.manual || estaciones.puntos.length)){ agregarEst(); return; }
+    estaciones = {puntos: [{nombre: 'P.C.1', n: NaN, e: NaN, editado: true}], huso: 0, datum: '', titulo: 'Coordenadas escritas a mano', avisos: [], nombre: '', texto: '', manual: true};
+    pintarEstaciones(false);
+    const inp = q('mpPlanoRes').querySelector('[data-mp-ed="n"]'); if(inp) inp.focus();
   }
   /* Pantallazo del cuadro de coordenadas: botón (lee el portapapeles) o Ctrl+V en la pestaña. */
   function archivoPantallazo(blob, tipo){
@@ -14479,7 +14562,7 @@ const MAPA = (()=>{
     leerPlano(archivoPantallazo(blob, f.type));
   });
   function verEstacion(i){
-    const p = estaciones && estaciones.puntos[i]; if(!p) return;
+    const p = estaciones && estaciones.puntos[i]; if(!p || !(esN(p.n) && esE(p.e))) return;
     const h = +q('mpHuso').value || 19, g = deUtm(p.e, p.n, h, false);
     mostrarPunto({lat: g.lat, lon: g.lon, e: p.e, n: p.n, huso: h, origen: 'utm', aviso: p.nombre + (estaciones.nombre ? ' · ' + estaciones.nombre : '')}, true);
     q('mpRes').scrollIntoView({behavior: 'smooth', block: 'nearest'});
@@ -14528,10 +14611,21 @@ const MAPA = (()=>{
       const l = e.target.closest('[data-mp-lugar]'); if(l){ elegirLugar(+l.dataset.mpLugar); return; }
       const pt = e.target.closest('[data-mp-parte]'); if(pt){ copiarParte(pt); return; }
       const ve = e.target.closest('[data-mp-est]'); if(ve){ verEstacion(+ve.dataset.mpEst); return; }
-      if(e.target.closest('[data-mp-est-todos]')){ pintarEstaciones(true); return; }
-      if(e.target.closest('[data-mp-est-vert]') && estaciones){ q('mpVertices').value = estaciones.puntos.map(p => `${p.nombre}  ${p.e.toFixed(3)}  ${p.n.toFixed(3)}`).join('\n'); dibujar(true); return; }
+      if(e.target.closest('[data-mp-est-todos]')){ marcadoresEst(true); return; }
+      if(e.target.closest('[data-mp-est-agregar]')){ agregarEst(); return; }
+      const qe = e.target.closest('[data-mp-est-quitar]'); if(qe){ quitarEst(+qe.dataset.mpEstQuitar); return; }
+      if(e.target.closest('[data-mp-est-vert]') && estaciones){ q('mpVertices').value = estValidos().map(p => `${p.nombre}  ${p.e.toFixed(3)}  ${p.n.toFixed(3)}`).join('\n'); dibujar(true); return; }
       const cpE = e.target.closest('[data-mp-est-copiar]');
-      if(cpE && estaciones){ copiarTexto(estaciones.puntos.map(p => `${p.nombre}\tN ${fmt(p.n, 3)}\tE ${fmt(p.e, 3)}`).join('\n')); cpE.textContent = '✔ Copiado'; setTimeout(() => { cpE.textContent = '📋 Copiar'; }, 1400); }
+      if(cpE && estaciones){ copiarTexto(estValidos().map(p => `${p.nombre}\tN ${fmt(p.n, 3)}\tE ${fmt(p.e, 3)}`).join('\n')); cpE.textContent = '✔ Copiado'; setTimeout(() => { cpE.textContent = '📋 Copiar'; }, 1400); }
+    });
+    /* edición de la tabla de coordenadas: se aplica al salir de la casilla o con Enter */
+    q('mapaView').addEventListener('change', e => { const inp = e.target.closest('[data-mp-ed]'); if(inp) editarEst(inp); });
+    q('mapaView').addEventListener('keydown', e => {
+      const inp = e.target.closest && e.target.closest('[data-mp-ed]'); if(!inp || e.key !== 'Enter') return;
+      e.preventDefault(); editarEst(inp);
+      const todos = [...q('mpPlanoRes').querySelectorAll('[data-mp-ed]')], sig = todos[todos.indexOf(inp) + 1];
+      const ult = estaciones && estaciones.puntos[estaciones.puntos.length - 1];
+      if(sig) sig.focus(); else if(ult && esN(ult.n) && esE(ult.e)) agregarEst();
     });
     siiDesdeExpediente(true);
     mapa = L.map('mpMapa', {zoomControl: true, attributionControl: true}).setView([-35.55, -71.6], 8);
@@ -14650,7 +14744,7 @@ const MAPA = (()=>{
     const ok = () => { btn.textContent = '✔'; setTimeout(() => { btn.textContent = '📋'; }, 1200); };
     try{ navigator.clipboard.writeText(t).then(ok, ok); }catch(e){ ok(); }
   }
-  return {get mapa(){ return mapa; }, pegarPantallazo, repintarEstaciones: () => pintarEstaciones(false), leerPlano, desdeTexto, extraerCoordenadasPlano, pintarPartes, abrirSii, siiDesdeExpediente, normalizarRol, buscarLugar, abrir, buscar, buscarTexto, dibujar, delLector, limpiarTodo, copiar, agregarVertice, ponerCapa, interpretar, formatos, leerVertices, calcular, aUtm, deUtm, husoNatural};
+  return {get mapa(){ return mapa; }, get estaciones(){ return estaciones; }, escribirAMano, pegarPantallazo, repintarEstaciones: () => pintarEstaciones(false), leerPlano, desdeTexto, extraerCoordenadasPlano, pintarPartes, abrirSii, siiDesdeExpediente, normalizarRol, buscarLugar, abrir, buscar, buscarTexto, dibujar, delLector, limpiarTodo, copiar, agregarVertice, ponerCapa, interpretar, formatos, leerVertices, calcular, aUtm, deUtm, husoNatural};
 })();
 
 
@@ -31067,8 +31161,8 @@ const FAQ = [
  a:`<p>En <b>Otros → Mapa y coordenadas</b>:</p><ul><li>📍 Escribe el punto como venga: <b>UTM</b> («259345 6076543», con o sin puntos de miles), <b>grados decimales</b> («-35.4264, -71.6554») o <b>grados-minutos-segundos</b> («35°25'35"S 71°39'55"O»). Te muestra el punto y sus equivalencias, con botón para copiar y para abrirlo en Google Maps.</li><li>🌐 Elige el <b>huso</b>: casi todo el Maule está en el <b>19 Sur</b>; la costa al oeste de 72° O (Constitución, Chanco, Pelluhue, parte de Curepto) puede venir en el <b>18 Sur</b>. Si el punto cae fuera del huso elegido, te avisa.</li><li>⬠ Pega el <b>cuadro de coordenadas del plano</b> (o tómalo del Lector de documentos): dibuja el predio y calcula <b>superficie, perímetro y largo de cada tramo</b>, con hacia dónde mira cada lado. Si el expediente tiene superficie, la compara.</li><li>🖱 Haz clic en el mapa para ver las coordenadas de cualquier punto.</li></ul><p>Las conversiones son WGS84 / SIRGAS-Chile y se hacen sin internet; sólo el fondo (satélite o calles) necesita conexión. Los planos antiguos en datum PSAD56 o SAD69 quedan desplazados cientos de metros: esas coordenadas no se convierten aquí.</p>`,
  f:'Funcionamiento del generador', t:['mapa','informeB']},
 {id:'uPlanoCoord', cat:'Uso', q:'¿Cómo leo las coordenadas UTM de un plano y las busco en el mapa?',
- k:'plano coordenadas utm estaciones de terreno pc vertices ocr leer plano huso sirgas mapa buscar norte este pantallazo captura pegar imagen cuadro recorte',
- a:`<p>En <b>Otros → Mapa y coordenadas</b>, recuadro <b>«Leer coordenadas de un plano»</b>: abre o arrastra el plano (PDF o foto), o <b>pega un pantallazo del cuadro</b> (recórtalo con <b>Win+Shift+S</b> y presiona <b>Ctrl+V</b> en la pestaña, o usa «📋 Pegar pantallazo»). El lector busca el cuadro <b>Coordenadas UTM · Estaciones de terreno</b> (P.C.1, P.C.2…) o de vértices, toma el <b>huso</b> y el datum del rótulo (ej. «HUSO: 19», «SIRGAS-Chile») y:</p><ul><li>📋 Muestra cada punto con su Norte y Este, y lo marca en el mapa.</li><li>📍 «Ver» da sus coordenadas en grados y el enlace a Google Maps.</li><li>⬠ Con 3 puntos o más, «Usar como vértices» dibuja el polígono y calcula la superficie.</li></ul><p>Si el plano es escaneado, el lector hace varias lecturas del OCR y combina las cifras, porque una sola lectura puede saltarse una fila. También funciona desde <b>Otros → Lector de documentos</b>: si el texto leído trae coordenadas, aparece el botón <b>«🗺 … al mapa»</b>.</p><p class="rg-ctx">Revisa siempre cada cifra con el plano. Si el plano dice PSAD56 o SAD69, el generador lo avisa: esas coordenadas quedan desplazadas en el mapa.</p>`,
+ k:'plano coordenadas utm estaciones de terreno pc vertices ocr leer plano huso sirgas mapa buscar norte este pantallazo captura pegar imagen cuadro recorte editar corregir manual escribir a mano',
+ a:`<p>En <b>Otros → Mapa y coordenadas</b>, recuadro <b>«Leer coordenadas de un plano»</b>: abre o arrastra el plano (PDF o foto), o <b>pega un pantallazo del cuadro</b> (recórtalo con <b>Win+Shift+S</b> y presiona <b>Ctrl+V</b> en la pestaña, o usa «📋 Pegar pantallazo»). El lector busca el cuadro <b>Coordenadas UTM · Estaciones de terreno</b> (P.C.1, P.C.2…) o de vértices, toma el <b>huso</b> y el datum del rótulo (ej. «HUSO: 19», «SIRGAS-Chile») y:</p><ul><li>📋 Muestra cada punto con su Norte y Este, y lo marca en el mapa.</li><li>📍 «Ver» da sus coordenadas en grados y el enlace a Google Maps.</li><li>✏ <b>Puedes editar la tabla</b>: corrige un Norte o Este que el lector leyó mal, cambia el nombre del punto, ➕ agrega puntos o ✕ quítalos. Con «✏ Escribir a mano» las ingresas tú desde cero.</li><li>⬠ Con 3 puntos o más, «Usar como vértices» dibuja el polígono y calcula la superficie.</li></ul><p>Si el plano es escaneado, el lector hace varias lecturas del OCR y combina las cifras, porque una sola lectura puede saltarse una fila. También funciona desde <b>Otros → Lector de documentos</b>: si el texto leído trae coordenadas, aparece el botón <b>«🗺 … al mapa»</b>.</p><p class="rg-ctx">Revisa siempre cada cifra con el plano. Si el plano dice PSAD56 o SAD69, el generador lo avisa: esas coordenadas quedan desplazadas en el mapa.</p>`,
  f:'Funcionamiento del generador', t:['mapa','lectorDocumentos','informeB']},
 {id:'uRolSii', cat:'Uso', q:'¿Cómo busco un rol de avalúo en el mapa del SII?',
  k:'rol avaluo sii mapas buscar predio manzana mapa ubicar rol',
@@ -31356,7 +31450,7 @@ const VARIANTES = {
   uGeneroAuto:['como sabe si es hombre o mujer','cambiar genero del solicitante','genero automatico del ocr'],
   uOcrHechos:['el ocr corta los hechos posesorios','los hechos salen incompletos','el lector agrega palabras que no corresponden'],
   uObsAsig:['observaciones no se ven completas','agrandar recuadro de observaciones'],
-  uPlanoCoord:['leer coordenadas del plano','estaciones de terreno en el mapa','ocr de coordenadas utm','subir el plano para ver las coordenadas','buscar las coordenadas del plano','pegar pantallazo del cuadro de coordenadas','captura del cuadro de coordenadas'],
+  uPlanoCoord:['leer coordenadas del plano','estaciones de terreno en el mapa','ocr de coordenadas utm','subir el plano para ver las coordenadas','buscar las coordenadas del plano','pegar pantallazo del cuadro de coordenadas','captura del cuadro de coordenadas','editar coordenadas a mano','corregir una coordenada mal leida','escribir coordenadas manualmente'],
   uRolSii:['buscar rol en el sii','ver el rol en sii mapas','donde queda este rol','mapa del sii por rol','ubicar predio por rol de avaluo'],
   uMapa:['ver coordenadas en el mapa','buscar coordenadas utm','donde queda este punto','dibujar el poligono del plano','calcular superficie con coordenadas','pestana de mapa','convertir utm a grados'],
   uHerramientasRg:['que calculos hace regularito','regularito valida rut','numero en letras con regularito','herramientas de regularito','calculadora de regularito'],
