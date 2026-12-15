@@ -4000,6 +4000,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .mp-nota{font-size:11.5px;color:#6a7889;margin:8px 0 0;}
   .mp-sii select{flex:1;min-width:130px;padding:7px 6px;}
   .mp-sii input{width:130px;padding:7px 9px;border:1px solid #c9d3e2;border-radius:8px;font-size:14px;}
+  .mp-partes{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:6px;margin-top:8px;}
+  .mp-parte{display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid #c9d6ea;background:#f5f8fd;border-radius:9px;padding:6px 9px;cursor:pointer;text-align:left;color:#1d2b3e;min-width:0;}
+  .mp-parte:hover{background:#eaf1fb;border-color:#1f4e8c;}
+  .mp-parte small{font-size:10.5px;color:#5b6b80;text-transform:uppercase;letter-spacing:.03em;}
+  .mp-parte b{font-size:16px;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .mp-parte span{font-size:11px;color:#1f4e8c;font-weight:600;}
+  .mp-parte.copiado{background:#eaf7ef;border-color:#2a9d5c;}
+  .mp-parte.copiado span{color:#1d6e3f;}
+  .mp-parte[disabled]{opacity:.5;cursor:default;}
   .mp-pasos{margin:8px 0 0;padding-left:20px;font-size:12.5px;line-height:1.5;}
   .mp-lugares{display:flex;flex-direction:column;gap:5px;margin-top:6px;}
   .mp-lugares button{text-align:left;border:1px solid #d6deea;background:#f7f9fc;border-radius:8px;padding:6px 9px;font-size:12.5px;cursor:pointer;color:#1d2b3e;}
@@ -4037,10 +4046,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
             <h3>🏛 Rol de avalúo · SII Mapas</h3>
             <p class="hint">Copia el rol y abre SII Mapas en una ventana al lado, para ubicar el predio y marcarlo aquí.</p>
             <div class="mp-fila mp-sii">
-              <select id="mpSiiComuna" data-temporal aria-label="Comuna del rol"><option value="">— Comuna —</option></select>
+              <select id="mpSiiComuna" data-temporal aria-label="Comuna del rol" onchange="MAPA.pintarPartes()"><option value="">— Comuna —</option></select>
               <input type="text" id="mpSiiRol" data-temporal autocomplete="off" placeholder="Rol: 502-703" aria-label="Rol de avalúo (manzana-predio)"
-                     onkeydown="if(event.key==='Enter'){event.preventDefault();MAPA.abrirSii();}">
+                     oninput="MAPA.pintarPartes()" onkeydown="if(event.key==='Enter'){event.preventDefault();MAPA.abrirSii();}">
             </div>
+            <div id="mpSiiPartes"></div>
             <div class="mp-fila">
               <button type="button" class="btn btn-primary btn-sm" onclick="MAPA.abrirSii()">🏛 Buscar en SII Mapas</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="MAPA.siiDesdeExpediente(false)" title="Toma el Rol de avalúo y la comuna del expediente abierto">📁 Del expediente</button>
@@ -14196,7 +14206,24 @@ const MAPA = (()=>{
     const rol = ((q('rolAvaluo') || {}).value || '').trim(), com = ((q('comuna') || {}).value || '').trim();
     if(rol) q('mpSiiRol').value = rol;
     if(com) q('mpSiiComuna').value = com;
+    pintarPartes();
     if(!silencioso && !rol) q('mpSiiRes').innerHTML = '<p class="mp-aviso">El expediente no tiene <b>Rol de avalúo</b>. Escríbelo aquí.</p>';
+  }
+  /* Comuna, manzana y predio por separado, cada uno con su botón para copiar y pegar en SII Mapas. */
+  function htmlPartes(r, com){
+    const parte = (et, v, n) => `<button type="button" class="mp-parte" data-mp-parte="${escM(v)}" ${v ? '' : 'disabled'}><small>${n}. ${et}</small><b>${escM(v || '—')}</b><span>📋 Copiar</span></button>`;
+    return `<div class="mp-partes">${parte('Comuna', com, 1)}${parte('Manzana', r ? r.mz : '', 2)}${parte('Predio', r ? r.pr : '', 3)}</div>`;
+  }
+  function pintarPartes(){
+    const r = normalizarRol(q('mpSiiRol').value), com = q('mpSiiComuna').value;
+    const caja = q('mpSiiPartes'); if(!caja) return;
+    caja.innerHTML = (r || com) ? htmlPartes(r, com) : '';
+  }
+  function copiarParte(b){
+    const v = b.dataset.mpParte; if(!v) return;
+    copiarTexto(v);
+    document.querySelectorAll('#mapaView .mp-parte.copiado').forEach(x => { x.classList.remove('copiado'); x.querySelector('span').textContent = '📋 Copiar'; });
+    b.classList.add('copiado'); b.querySelector('span').textContent = '✔ Copiado';
   }
   function abrirSii(rolTxt, comuna){
     llenarComunasSii();
@@ -14204,14 +14231,15 @@ const MAPA = (()=>{
     if(comuna) q('mpSiiComuna').value = comuna;
     const r = normalizarRol(q('mpSiiRol').value), com = q('mpSiiComuna').value;
     if(!r){ q('mpSiiRes').innerHTML = '<p class="mp-aviso">✕ Escribe el rol como <b>manzana-predio</b>, por ejemplo <b>502-703</b>.</p>'; return; }
-    copiarTexto(r.txt);
+    pintarPartes();
+    const primera = document.querySelector('#mpSiiPartes .mp-parte:not([disabled])'); if(primera) copiarParte(primera);
     const w = Math.round((screen.availWidth || 1400) / 2), h = screen.availHeight || 900;
     const v = window.open(URL_SII_MAPAS, 'siiMapas', `width=${w},height=${h},left=${(screen.availWidth || 1400) - w},top=0`);
     if(!v){ const a = document.createElement('a'); a.href = URL_SII_MAPAS; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
-    q('mpSiiRes').innerHTML = `<div class="mp-ok">✔ Rol <b>${escM(r.txt)}</b> copiado. SII Mapas se abrió en otra ventana.</div>
+    q('mpSiiRes').innerHTML = `<div class="mp-ok">✔ SII Mapas se abrió en otra ventana.${com ? ' Ya copié la <b>comuna</b>.' : ''}</div>
       <ol class="mp-pasos">
-        <li>En SII Mapas, busca por <b>rol</b> en la comuna de <b>${escM(com || '(elige la comuna)')}</b>.</li>
-        <li>Escribe manzana <b>${escM(r.mz)}</b> y predio <b>${escM(r.pr)}</b> (o pega con <b>Ctrl+V</b>).</li>
+        <li>En SII Mapas, en la búsqueda por <b>rol</b>, pega la <b>comuna</b> (${escM(com || 'elígela arriba')}).</li>
+        <li>Toca <b>Manzana</b> arriba y pégala (<b>Ctrl+V</b>); luego toca <b>Predio</b> y pégalo.</li>
         <li>Cuando veas el predio, haz clic en ese mismo lugar en el mapa de aquí (fondo <b>Satélite</b>) para tener sus coordenadas, o pega la coordenada arriba.</li>
       </ol>
       <p class="mp-nota">El generador no puede leer SII Mapas por sí solo: el SII no ofrece una conexión abierta para otros programas.</p>`;
@@ -14283,7 +14311,8 @@ const MAPA = (()=>{
     if(typeof L === 'undefined'){ q('mpMapa').innerHTML = '<p class="mp-nota">No se pudo cargar el componente del mapa.</p>'; return; }
     q('mapaView').addEventListener('click', e => {
       const b = e.target.closest('[data-mp-copiar]'); if(b){ copiar(b, b.dataset.mpCopiar); return; }
-      const l = e.target.closest('[data-mp-lugar]'); if(l) elegirLugar(+l.dataset.mpLugar);
+      const l = e.target.closest('[data-mp-lugar]'); if(l){ elegirLugar(+l.dataset.mpLugar); return; }
+      const pt = e.target.closest('[data-mp-parte]'); if(pt) copiarParte(pt);
     });
     siiDesdeExpediente(true);
     mapa = L.map('mpMapa', {zoomControl: true, attributionControl: true}).setView([-35.55, -71.6], 8);
@@ -14394,7 +14423,7 @@ const MAPA = (()=>{
     const ok = () => { btn.textContent = '✔'; setTimeout(() => { btn.textContent = '📋'; }, 1200); };
     try{ navigator.clipboard.writeText(t).then(ok, ok); }catch(e){ ok(); }
   }
-  return {get mapa(){ return mapa; }, abrirSii, siiDesdeExpediente, normalizarRol, buscarLugar, abrir, buscar, buscarTexto, dibujar, delLector, limpiarTodo, copiar, agregarVertice, ponerCapa, interpretar, formatos, leerVertices, calcular, aUtm, deUtm, husoNatural};
+  return {get mapa(){ return mapa; }, pintarPartes, abrirSii, siiDesdeExpediente, normalizarRol, buscarLugar, abrir, buscar, buscarTexto, dibujar, delLector, limpiarTodo, copiar, agregarVertice, ponerCapa, interpretar, formatos, leerVertices, calcular, aUtm, deUtm, husoNatural};
 })();
 
 
@@ -30802,7 +30831,7 @@ const FAQ = [
  f:'Funcionamiento del generador', t:['mapa','informeB']},
 {id:'uRolSii', cat:'Uso', q:'¿Cómo busco un rol de avalúo en el mapa del SII?',
  k:'rol avaluo sii mapas buscar predio manzana mapa ubicar rol',
- a:`<p>En <b>Otros → Mapa y coordenadas</b>, recuadro <b>«Rol de avalúo · SII Mapas»</b>:</p><ol><li>Elige la <b>comuna</b> y escribe el <b>rol</b> (manzana-predio, ej. 502-703), o toca <b>«Del expediente»</b> para tomarlos del expediente abierto.</li><li>Toca <b>«Buscar en SII Mapas»</b>: el rol queda copiado y SII Mapas se abre en una ventana al lado.</li><li>En SII Mapas busca por rol (manzana y predio). Cuando veas el predio, haz clic en ese lugar en el mapa del generador (fondo Satélite) para tener sus coordenadas y medir.</li></ol><p>También puedes pedírselo a Regularito: «busca el rol 502-703 de Retiro».</p><p class="rg-ctx">El generador no lee SII Mapas directamente: el SII no ofrece una conexión abierta para otros programas, y el navegador bloquea esas consultas desde un archivo.</p>`,
+ a:`<p>En <b>Otros → Mapa y coordenadas</b>, recuadro <b>«Rol de avalúo · SII Mapas»</b>:</p><ol><li>Elige la <b>comuna</b> y escribe el <b>rol</b> (manzana-predio, ej. 502-703), o toca <b>«Del expediente»</b> para tomarlos del expediente abierto.</li><li>Aparecen <b>Comuna, Manzana y Predio</b> por separado: toca cada uno para copiarlo y pégalo en SII Mapas. <b>«Buscar en SII Mapas»</b> lo abre en una ventana al lado y deja copiada la comuna.</li><li>En SII Mapas busca por rol (manzana y predio). Cuando veas el predio, haz clic en ese lugar en el mapa del generador (fondo Satélite) para tener sus coordenadas y medir.</li></ol><p>También puedes pedírselo a Regularito: «busca el rol 502-703 de Retiro».</p><p class="rg-ctx">El generador no lee SII Mapas directamente: el SII no ofrece una conexión abierta para otros programas, y el navegador bloquea esas consultas desde un archivo.</p>`,
  f:'Funcionamiento del generador', t:['mapa','informe']},
 {id:'uHerramientasRg', cat:'Uso', q:'¿Qué cálculos y utilidades tiene Regularito?',
  k:'regularito calculos utilidades rut digito verificador numero en letras fecha en palabras edad mayusculas minusculas avaluo proporcional dias faltan corridos',
@@ -32583,7 +32612,7 @@ function respRolSii(t){
   if(typeof MAPA === 'undefined') return null;
   const r = MAPA.normalizarRol(t.replace(/^.*?\brol\b/i, '')); if(!r) return null;
   let com = ''; try{ const nt = nrm(t); com = comunasMaulePlanas().find(c => new RegExp('\\b' + nrm(c) + '\\b').test(nt)) || campo('comuna'); }catch(e){}
-  return `<p>🏛 Para ver el rol <b>${esc(r.txt)}</b>${com ? ' de <b>' + esc(com) + '</b>' : ''} en el mapa del SII:</p><ol><li>Te copio el rol y abro <b>SII Mapas</b> en una ventana al lado.</li><li>Allí buscas por rol: manzana <b>${esc(r.mz)}</b>, predio <b>${esc(r.pr)}</b>${com ? ', comuna ' + esc(com) : ''}.</li><li>Luego marcas el lugar en <b>Mapa y coordenadas</b> para tener las coordenadas.</li></ol>`
+  return `<p>🏛 Para ver el rol <b>${esc(r.txt)}</b>${com ? ' de <b>' + esc(com) + '</b>' : ''} en el mapa del SII:</p><ol><li>Abro <b>SII Mapas</b> en una ventana al lado y te dejo <b>comuna, manzana y predio</b> por separado, cada uno con su botón para copiar.</li><li>Allí buscas por rol: manzana <b>${esc(r.mz)}</b>, predio <b>${esc(r.pr)}</b>${com ? ', comuna ' + esc(com) : ''}.</li><li>Luego marcas el lugar en <b>Mapa y coordenadas</b> para tener las coordenadas.</li></ol>`
     + `<button type="button" class="rg-btn-ir" data-accion="sii" data-rol="${esc(r.txt)}" data-comuna="${esc(com)}">🏛 Buscar en SII Mapas →</button>`
     + `<p class="rg-ctx">El SII no ofrece una conexión abierta para que otro programa lea su mapa; por eso se abre en su propia ventana.</p>`;
 }
