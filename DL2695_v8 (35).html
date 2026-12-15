@@ -617,11 +617,38 @@
   .bit-tbl-ancha td:nth-child(6){min-width:300px;}
 
   /* ---- Impresión: sólo sale la bitácora o el oficio, según cuál se pidió ---- */
-  #bitacoraImpresion, #oficioImpresion{display:none;}
+  #bitacoraImpresion, #oficioImpresion, #asigImpresion{display:none;}
   @media print{
     body > *{display:none !important;}
     body > #bitacoraImpresion{display:block !important;}
     body > #oficioImpresion{display:block !important;}
+    body > #asigImpresion{display:block !important;}
+    /* Mientras se imprime Asignaciones: fondo blanco, solo esa hoja y en A4 horizontal. */
+    html.imprimiendo-asig, html.imprimiendo-asig body{background:#fff !important;zoom:1 !important;}
+    html.imprimiendo-asig body > :not(#asigImpresion){display:none !important;}
+    #asigImpresion{page:asighoja;}
+    @page asighoja{size:A4 landscape;margin:8mm;}
+    #asigImpresion{font-family:'Segoe UI',Arial,sans-serif;color:#212529;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    #asigImpresion .ai-cab{border-bottom:2px solid #2c3e50;padding-bottom:4pt;margin-bottom:6pt;display:flex;justify-content:space-between;align-items:flex-end;gap:10pt;}
+    #asigImpresion .ai-cab h1{font-size:13pt;margin:0;letter-spacing:.04em;color:#2c3e50;}
+    #asigImpresion .ai-cab h2{font-size:10.5pt;margin:2pt 0 0;color:#bb2430;}
+    #asigImpresion .ai-meta{font-size:7.5pt;color:#555;text-align:right;line-height:1.35;}
+    #asigImpresion .ai-filtro{font-size:8pt;margin:0 0 5pt;padding:3pt 6pt;background:#fff8e1;border-left:3pt solid #f0b429;}
+    #asigImpresion .ai-stats{display:flex;gap:6pt;margin:0 0 7pt;}
+    #asigImpresion .ai-stat{flex:1;border-left:4pt solid #999;border-radius:3pt;padding:4pt 7pt;display:flex;justify-content:space-between;align-items:center;gap:6pt;}
+    #asigImpresion .ai-stat b{display:block;font-size:6.8pt;text-transform:uppercase;letter-spacing:.03em;color:#333;}
+    #asigImpresion .ai-stat i{font-style:normal;font-size:6.5pt;color:#666;}
+    #asigImpresion .ai-stat span{font-size:11pt;font-weight:700;white-space:nowrap;}
+    #asigImpresion table{width:100%;border-collapse:collapse;font-size:7pt;}
+    #asigImpresion th{background:#2c3e50 !important;color:#fff;text-transform:uppercase;font-size:6.3pt;padding:3pt 3pt;border:1px solid #1a252f;text-align:left;}
+    #asigImpresion td{padding:2.5pt 3pt;border:1px solid #dee2e6;vertical-align:middle;}
+    #asigImpresion td.c,#asigImpresion th.c{text-align:center;}
+    #asigImpresion td.obs{min-width:120pt;}
+    #asigImpresion thead{display:table-header-group;}
+    #asigImpresion tr{page-break-inside:avoid;}
+    #asigImpresion .ai-pie{font-size:7pt;color:#555;margin-top:6pt;display:flex;justify-content:space-between;}
+    #asigImpresion .ai-ley{display:inline-flex;gap:8pt;}
+    #asigImpresion .ai-ley span::before{content:'';display:inline-block;width:7pt;height:7pt;border-radius:2pt;margin-right:3pt;vertical-align:-1pt;background:var(--c);}
     #bitacoraImpresion h1{font-size:13pt;text-align:center;margin:0 0 8pt;}
     #bitacoraImpresion table{width:100%;border-collapse:collapse;font-size:8pt;}
     #bitacoraImpresion th,#bitacoraImpresion td{border:1px solid #666;padding:2pt 3pt;
@@ -5404,6 +5431,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   /* Tarjeta «No se pueden cerrar · modificaciones pendientes» */
   #statsTramitacion{grid-template-columns:repeat(4,minmax(0,1fr));}
   .stat-card.card-modificar{border-left-color:#e8590c;background:#fff1e6;cursor:pointer;}
+  .btn-export.btn-pdf{background:#bb2430;}
+  .btn-export.btn-pdf:hover{background:#9a1d27;}
   .stat-card.card-modificar .stat-value{color:#c2410c;}
   .stat-card.card-modificar:hover{box-shadow:0 0 0 2px #fbd3b6;}
   .stat-card.card-modificar.activa{box-shadow:0 0 0 2px #e8590c;}
@@ -5501,6 +5530,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
         &lt;div class=&quot;action-bar&quot;&gt;
             &lt;button class=&quot;btn-export&quot; onclick=&quot;exportarExcel(&#x27;tablaTramitaciones&#x27;, &#x27;Tramitacion_B.xlsx&#x27;)&quot;&gt;📊 Exportar Tramitación B a Excel&lt;/button&gt;
+            &lt;button class=&quot;btn-export btn-pdf&quot; onclick=&quot;exportarPdf(&#x27;tablaTramitaciones&#x27;, &#x27;Tramitación B&#x27;)&quot; title=&quot;Se abre el diálogo de impresión: elige «Guardar como PDF». Sale lo que estás viendo (con el filtro activo).&quot;&gt;📄 Exportar Tramitación B a PDF&lt;/button&gt;
             &lt;span class=&quot;storage-status&quot;&gt;💾 Guardado automático activo&lt;/span&gt;
         &lt;/div&gt;
         
@@ -9583,6 +9613,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
         &lt;div class=&quot;action-bar&quot;&gt;
             &lt;button class=&quot;btn-export&quot; onclick=&quot;exportarExcel(&#x27;tablaReposiciones&#x27;, &#x27;Reposiciones_1_a_50.xlsx&#x27;)&quot;&gt;📊 Exportar Reposiciones a Excel&lt;/button&gt;
+            &lt;button class=&quot;btn-export btn-pdf&quot; onclick=&quot;exportarPdf(&#x27;tablaReposiciones&#x27;, &#x27;Reposiciones (1 a 50)&#x27;)&quot; title=&quot;Se abre el diálogo de impresión: elige «Guardar como PDF». Sale lo que estás viendo (con el filtro activo).&quot;&gt;📄 Exportar Reposiciones a PDF&lt;/button&gt;
             &lt;span class=&quot;storage-status&quot;&gt;💾 Avance del Excel cargado y autoguardado activo&lt;/span&gt;
         &lt;/div&gt;
         
@@ -11111,7 +11142,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             barra.innerHTML = &#x27;&lt;span class=&quot;ver-lbl&quot;&gt;Ver:&lt;/span&gt;&#x27; + VER_OPC.filter(o =&gt; esB || !o.soloB)
                 .map(o =&gt; &#x27;&lt;button type=&quot;button&quot; data-ver=&quot;&#x27; + o.k + &#x27;&quot;&#x27; + (o.k ? &#x27;&#x27; : &#x27; class=&quot;on&quot;&#x27;) + &#x27; title=&quot;&#x27; + (o.k ? &#x27;Ver aparte solo las &#x27; + o.aviso : &#x27;Ver todas&#x27;) + &#x27;&quot;&gt;&#x27; + o.t + &#x27;&lt;span class=&quot;n&quot;&gt;0&lt;/span&gt;&lt;/button&gt;&#x27;).join(&#x27;&#x27;);
             barra.addEventListener(&quot;click&quot;, e =&gt; { const b = e.target.closest(&quot;button[data-ver]&quot;); if(b) verEstado(t.id, b.dataset.ver); });
-            const ab = cont.querySelector(&quot;.action-bar&quot;); const exp = ab &amp;&amp; ab.querySelector(&quot;.btn-export&quot;);
+            const ab = cont.querySelector(&quot;.action-bar&quot;); const exp = ab &amp;&amp; (ab.querySelector(&quot;.btn-export.btn-pdf&quot;) || ab.querySelector(&quot;.btn-export&quot;));
             if(exp) exp.after(barra); else if(ab) ab.prepend(barra);
             const aviso = document.createElement(&quot;div&quot;); aviso.className = &quot;ver-aviso&quot;; aviso.hidden = true; aviso.dataset.tabla = t.id;
             const tr = t.closest(&quot;.table-responsive&quot;) || t; tr.before(aviso);
@@ -11720,6 +11751,42 @@ function prepararImportacion(tabla){
 
     }
 
+    /* PDF con el mismo aspecto de la vista: tarjetas de avance, encabezado oscuro y filas con sus
+       colores (positiva, negativa, lista, modificar, tercero). Sale solo lo visible (filtro y perfil). */
+    function exportarPdf(tableId, titulo) {
+        const table = document.getElementById(tableId); if(!table) return;
+        const tab = table.closest(&#x27;.tab-content&#x27;);
+        const colorDe = sh =&gt; { const m = String(sh || &#x27;&#x27;).match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/i); return m &amp;&amp; !/rgba\(0, 0, 0, 0\)/.test(m[0]) ? m[0] : &#x27;&#x27;; };
+        const stats = Array.from((tab &amp;&amp; tab.querySelectorAll(&#x27;.stats-panel .stat-card&#x27;)) || []).map(c =&gt; {
+            const cs = getComputedStyle(c), v = c.querySelector(&#x27;.stat-value&#x27;);
+            return {t: (c.querySelector(&#x27;.stat-title&#x27;) || {}).innerText || &#x27;&#x27;, v: v ? v.innerText : &#x27;&#x27;, s: (c.querySelector(&#x27;.stat-sub&#x27;) || {}).innerText || &#x27;&#x27;,
+                    bg: cs.backgroundColor, bd: cs.borderLeftColor, vc: v ? getComputedStyle(v).color : &#x27;&#x27;};
+        });
+        const ths = Array.from(table.tHead.rows[0].cells);
+        const cols = ths.map(th =&gt; ({t: th.innerText.replace(/\s+/g, &#x27; &#x27;).trim(), c: th.classList.contains(&#x27;center&#x27;) || th.classList.contains(&#x27;col-check&#x27;) || th.classList.contains(&#x27;col-tercero&#x27;), obs: th.classList.contains(&#x27;col-obs&#x27;)}));
+        const filas = Array.from(table.tBodies[0].rows).filter(r =&gt; getComputedStyle(r).display !== &#x27;none&#x27;).map(row =&gt; {
+            const tds = Array.from(row.cells), ref = tds[1] || tds[0], cs = getComputedStyle(ref);
+            const celdas = tds.map(td =&gt; {
+                const chk = td.querySelector(&quot;input[type=&#x27;checkbox&#x27;]&quot;), sel = td.querySelector(&#x27;select&#x27;), inp = td.querySelector(&quot;input[type=&#x27;text&#x27;], textarea&quot;);
+                if (td.classList.contains(&#x27;col-modificar&#x27;)) {
+                    const que = MOD_OPCIONES.filter(o =&gt; modQue(row).includes(o.k)).map(o =&gt; o.t);
+                    return chk &amp;&amp; chk.checked ? &#x27;SÍ&#x27; + (que.length ? &#x27;: &#x27; + que.join(&#x27;, &#x27;) : &#x27;&#x27;) : &#x27;&#x27;;
+                }
+                if (chk) return chk.checked ? &#x27;✔&#x27; : &#x27;&#x27;;
+                if (sel) return sel.value;
+                if (inp) return inp.value;
+                return Array.from(td.childNodes).filter(n =&gt; !(n.tagName === &#x27;BUTTON&#x27;)).map(n =&gt; n.textContent).join(&#x27;&#x27;).replace(/\s+/g, &#x27; &#x27;).trim();
+            });
+            return {celdas, bg: cs.backgroundColor, color: cs.color, peso: cs.fontWeight, marca: colorDe(getComputedStyle(tds[0]).boxShadow) || (row.classList.contains(&#x27;fila-lista&#x27;) ? &#x27;#17a2b8&#x27; : &#x27;&#x27;)};
+        });
+        const nombresVer = {pend: &#x27;Pendientes&#x27;, eval: &#x27;Sin cerrar (evaluadas)&#x27;, mod: &#x27;Modificaciones pendientes&#x27;, listos: &#x27;Listas&#x27;};
+        const filtros = [];
+        if (table.dataset.ver &amp;&amp; nombresVer[table.dataset.ver]) filtros.push(&#x27;Ver: &#x27; + nombresVer[table.dataset.ver]);
+        const avPlazo = document.getElementById(&#x27;filtroPlazoAviso&#x27;);
+        if (tableId === &#x27;tablaTramitaciones&#x27; &amp;&amp; avPlazo &amp;&amp; !avPlazo.hidden &amp;&amp; avPlazo.innerText.trim()) filtros.push(avPlazo.innerText.trim());
+        parent.exportarAsignacionesPdf({titulo, stats, cols, filas, filtros, total: table.tBodies[0].rows.length, abogado: perfilNombre()});
+    }
+
     window.onload = function() {
         document.querySelectorAll(&#x27;table&#x27;).forEach(tabla=&gt;Array.from(tabla.tBodies[0].rows).forEach(fila=&gt;{
           fila.dataset.origen=fila.cells[2].textContent.trim();fila.dataset.dueno=DUENO_INICIAL;botonEditarFila(tabla,fila);
@@ -11894,6 +11961,9 @@ function prepararImportacion(tabla){
      rellena con el mismo HTML de la vista previa del oficio y las reglas de
      @media print hacen que sea lo único visible al imprimir. -->
 <div id="oficioImpresion"></div>
+
+<!-- Exportación a PDF de Asignaciones (Tramitación B / Reposiciones), con el aspecto de la vista. -->
+<div id="asigImpresion"></div>
 
 <div class="layout" id="oficiosView" style="display:none">
   <aside class="panel">
@@ -27950,6 +28020,32 @@ function guardarAsignaciones(tabla, filas){
   guardarTodo();
   try{ actualizarBotonCerrada(); }catch(e){}
 }
+/* Recibe desde Asignaciones lo que se ve (tarjetas, columnas y filas con sus colores) y lo imprime
+   en A4 horizontal con el mismo aspecto: el usuario elige «Guardar como PDF». */
+function exportarAsignacionesPdf(d){
+  const cont = q('asigImpresion'); if(!cont || !d) return;
+  const e = escaparHtml, hoy = new Date();
+  const fecha = hoy.toLocaleDateString('es-CL', {day: '2-digit', month: '2-digit', year: 'numeric'}) + ' ' + hoy.toLocaleTimeString('es-CL', {hour: '2-digit', minute: '2-digit'});
+  const usar = d.cols.map((c, i) => !/^editar$/i.test(c.t) && c.t !== '' || d.filas.some(f => (f.celdas[i] || '').trim()));
+  const cols = d.cols.filter((c, i) => usar[i]);
+  const filas = d.filas.map(f => Object.assign({}, f, {celdas: f.celdas.filter((x, i) => usar[i])}));
+  cont.innerHTML = `<div class="ai-cab"><div><h1>SISTEMA DE GESTIÓN Y SEGUIMIENTO DE TRÁMITES</h1><h2>${e(d.titulo)}</h2></div>`
+    + `<div class="ai-meta">Unidad de Regularización · SEREMI de Bienes Nacionales, Región del Maule<br>Abogado/a: ${e(d.abogado || '—')} · Exportado el ${e(fecha)}</div></div>`
+    + (d.filtros && d.filtros.length ? `<p class="ai-filtro">Filtro aplicado: ${d.filtros.map(e).join(' · ')} — ${filas.length} de ${d.total} expedientes.</p>` : '')
+    + (d.stats.length ? `<div class="ai-stats">${d.stats.map(st => `<div class="ai-stat" style="background:${st.bg};border-left-color:${st.bd}"><div><b>${e(st.t)}</b><i>${e(st.s)}</i></div><span style="color:${st.vc}">${e(st.v)}</span></div>`).join('')}</div>` : '')
+    + `<table><thead><tr>${cols.map(c => `<th${c.c ? ' class="c"' : ''}>${e(c.t)}</th>`).join('')}</tr></thead><tbody>`
+    + filas.map(f => `<tr>${f.celdas.map((x, i) => `<td class="${cols[i].c ? 'c' : ''}${cols[i].obs ? ' obs' : ''}" style="background:${f.bg};color:${f.color};font-weight:${f.peso}${i === 0 && f.marca ? ';box-shadow:inset 4pt 0 0 ' + f.marca : ''}">${e(x)}</td>`).join('')}</tr>`).join('')
+    + `</tbody></table>`
+    + `<div class="ai-pie"><span class="ai-ley"><span style="--c:#d4edda">Positiva</span><span style="--c:#f8d7da">Negativa</span><span style="--c:#17a2b8">Lista (check)</span><span style="--c:#e8590c">Modificaciones pendientes</span><span style="--c:#6f42c1">Cerrada por tercero</span></span><span>${filas.length} expediente${filas.length === 1 ? '' : 's'}</span></div>`;
+  const t = document.title;
+  document.title = d.titulo.replace(/[^\wÁÉÍÓÚÑáéíóúñ]+/g, '_').replace(/^_|_$/g, '') + '_' + hoy.toISOString().slice(0, 10);
+  document.documentElement.classList.add('imprimiendo-asig');
+  const fin = () => { document.documentElement.classList.remove('imprimiendo-asig'); document.title = t; window.removeEventListener('afterprint', fin); };
+  window.addEventListener('afterprint', fin);
+  window.print();
+  setTimeout(() => { if(!window.matchMedia('print').matches) document.title = t; }, 1500);
+}
+
 async function exportarAsignacionesExcel(filas,nombre){
   try{
     const entradas = zipLeerBase64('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');
