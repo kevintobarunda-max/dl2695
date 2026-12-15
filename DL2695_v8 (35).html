@@ -30341,6 +30341,19 @@ function verChat(){
     cuerpo.innerHTML = cuerpo.dataset.chat || cuerpo.innerHTML;
   }
 }
+/* La respuesta se muestra desde su comienzo (con la pregunta arriba si cabe);
+   sólo se baja hasta el final cuando la respuesta entera cabe en pantalla. */
+function verInicioMsg(d){
+  const alto = cuerpo.clientHeight;
+  const arriba = el => el.getBoundingClientRect().top - cuerpo.getBoundingClientRect().top + cuerpo.scrollTop;
+  const iniMsg = arriba(d), finMsg = iniMsg + d.offsetHeight;
+  const prev = d.previousElementSibling, iniPreg = prev && prev.classList.contains('yo') ? arriba(prev) : iniMsg;
+  let destino;
+  if(finMsg - iniPreg <= alto - 16) destino = cuerpo.scrollHeight;          // pregunta y respuesta caben
+  else if(finMsg - iniMsg <= alto - 16) destino = finMsg - alto + 16;       // cabe la respuesta completa
+  else destino = (iniMsg - iniPreg <= alto * .35 ? iniPreg : iniMsg) - 12; // respuesta larga: desde el comienzo
+  cuerpo.scrollTo({top: Math.max(0, destino), behavior: 'smooth'});
+}
 function agregarMsg(html, deYo){
   if(vista !== 'chat'){ vista = 'chat'; panel.querySelectorAll('.rg-pest button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === 'chat' ? 'true' : 'false')); cuerpo.innerHTML = cuerpo.dataset.chat || ''; }
   const d = document.createElement('div');
@@ -30348,7 +30361,7 @@ function agregarMsg(html, deYo){
   d.innerHTML = deYo ? `<div class="rg-burbuja">${html}</div>` : `${AV}<div class="rg-burbuja">${html}</div>`;
   cuerpo.appendChild(d);
   cuerpo.dataset.chat = cuerpo.innerHTML;
-  cuerpo.scrollTop = cuerpo.scrollHeight;
+  if(deYo) cuerpo.scrollTop = cuerpo.scrollHeight; else verInicioMsg(d);
   if(!deYo){ hablar(Math.min(3500, 700 + html.length * 3)); ultimoHtmlBot = html; }
 }
 function htmlRespuesta(x, relacionadas, consulta){
