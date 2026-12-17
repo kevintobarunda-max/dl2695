@@ -15691,7 +15691,7 @@ function inscripcionCesionEnDetalle(c, texto){
 }
 function inscripcionCesionTxt(c){
   if(!c || !c.inscrita) return '';
-  return `, e inscrita a Fojas ${fojasTxt(c.iFojas, c.iVta)}, N° ${blank(c.iNum, '____')} del año ${blank(c.iAnio, '____')} del Registro de Propiedad del Conservador de Bienes Raíces de ${blank(c.iCbr || val('cbr'), '____________')}`;
+  return `, e inscrita a Fojas ${fojasTxt(c.iFojas, c.iVta)}, N° ${blank(c.iNum, '____')}, del año ${blank(c.iAnio, '____')}, del Registro de Propiedad del Conservador de Bienes Raíces de ${blank(c.iCbr || val('cbr'), '____________')}`;
 }
 function detalleInstrumentoCesion(c){
   return inscripcionCesionEnDetalle(c, `celebrada con fecha ${fechaProsa(c.fecha)}, en la Notaría Pública de ${blank(c.notario)}, anotada bajo el repertorio N° ${blank(c.repertorio)}, donde ${v('adquiere','adquieren')} de parte de ${blank(c.contraparte)} ${objetoAdquiridoDe(c, 'de los derechos que a '+elLa()+' cedente le correspondían en la propiedad a mayor extensión donde se encuentra el inmueble que se pretende regularizar mediante el presente procedimiento administrativo', 'la propiedad a mayor extensión donde se encuentra el inmueble que se pretende regularizar mediante el presente procedimiento administrativo')}`);
@@ -15720,7 +15720,7 @@ function textoCesionesDerechos(){
 function textoHerenciaCesion(){
   const fojas = blank(val('fojas')), numInsc = blank(val('numInsc')), anioInsc = blank(val('anioInsc')), cbr = blank(val('cbr'));
   const h = inscripcionHerencia();
-  const herencia = `${SolicitanteMay()} ${v('funda','fundan')} su pretensión en la calidad de ${herederoCalidad()} de la sucesión de ${blank(val('modoContraparte'))}, cuya Inscripción Especial de Herencia rola a fojas ${h.fojas}, N° ${h.num} del año ${h.anio} en el Conservador de Bienes Raíces de ${h.cbr}, título aparente citado en la inscripción conservatoria.${CH.textoDocumento() ? ' ' + CH.textoDocumento() : ''}`;
+  const herencia = `${SolicitanteMay()} ${v('funda','fundan')} su pretensión en la calidad de ${herederoCalidad()} de la sucesión de ${blank(val('modoContraparte'))}, cuya Inscripción Especial de Herencia rola a fojas ${h.fojas}, N° ${h.num}, del año ${h.anio}, del Registro de Propiedad del Conservador de Bienes Raíces de ${h.cbr}, título aparente citado en la inscripción conservatoria.${CH.textoDocumento() ? ' ' + CH.textoDocumento() : ''}`;
   const lista = cesiones();
   let cesion;
   if(lista.length === 1){
@@ -15778,7 +15778,7 @@ function textoModoAdquisicion(){
   }
   if(modo==='herencia'){
     const h = inscripcionHerencia();
-    return `${SolicitanteMay()} ${v('funda','fundan')} su pretensión en la calidad de ${herederoCalidad()} de la sucesión de ${blank(val('modoContraparte'))}, cuya Inscripción Especial de Herencia rola a fojas ${h.fojas}, N° ${h.num} del año ${h.anio} en el Conservador de Bienes Raíces de ${h.cbr}, la cual constituye, en base al Art. 3° del D.L. 2695, el título aparente citado en la inscripción conservatoria, idóneo para presumir la continuidad de la posesión en los términos del Artículo 3° inciso 2° de la ley.${CH.textoDocumento() ? ' ' + CH.textoDocumento() : ''}`;
+    return `${SolicitanteMay()} ${v('funda','fundan')} su pretensión en la calidad de ${herederoCalidad()} de la sucesión de ${blank(val('modoContraparte'))}, cuya Inscripción Especial de Herencia rola a fojas ${h.fojas}, N° ${h.num}, del año ${h.anio}, del Registro de Propiedad del Conservador de Bienes Raíces de ${h.cbr}, la cual constituye, en base al Art. 3° del D.L. 2695, el título aparente citado en la inscripción conservatoria, idóneo para presumir la continuidad de la posesión en los términos del Artículo 3° inciso 2° de la ley.${CH.textoDocumento() ? ' ' + CH.textoDocumento() : ''}`;
   }
   if(modo==='conyugal'){
     return `${SolicitanteMay()} ${v('ampara','amparan')} su posesión en Escritura Pública de Liquidación de Bienes en Sociedad Conyugal, celebrada con fecha ${fechaProsa(val('modoFecha'))} en la Notaría Pública de ${blank(val('modoNotario'))}, donde ${elLa()} ${v('requirente se adjudica','requirentes se adjudican')} de la disolución de la sociedad conyugal conformada con ${blank(val('modoContraparte'))}, ${objetoAdquirido('de los derechos de dominio que a ellos les corresponde sobre el inmueble a mayor extensión que ampara la propiedad objeto del procedimiento administrativo que nos convoca','el inmueble a mayor extensión que ampara la propiedad objeto del procedimiento administrativo que nos convoca')}. ${fundamentoTituloAparente('la escritura pública de liquidación de la sociedad conyugal')}`;
@@ -16264,10 +16264,10 @@ function esDerechoPublico(p){
   return /\b(municipalidad|gobierno regional|ministerio|servicio|serviu|fisco|subsecretar[ií]a|intendencia|delegaci[oó]n presidencial|universidad de (chile|talca))\b/i.test(String(p.nombre || ''));
 }
 /* «debiendo requerirse la cancelación material, en su oportunidad, de la inscripción de
-   Fojas 22.428, Nº7.859 de 2004 del Registro de Propiedad del Conservador de Talca.» */
+   Fojas 22.428, Nº 7.859, del año 2004, del Registro de Propiedad del Conservador de Bienes Raíces de Talca.» */
 function cancelacionInformeB(){
   const lista = inscripcionesDominio();
-  const una = x => `Fojas ${fojasTxt(x.fojas, x.vta)}, Nº${blank(x.num, '____')} de ${blank(x.anio, '____')}`;
+  const una = x => `Fojas ${fojasTxt(x.fojas, x.vta)}, Nº ${blank(x.num, '____')}, del año ${blank(x.anio, '____')}`;
   const grupos = [];
   lista.forEach(x => {
     const c = blank(x.cbr || val('cbr'), '____________');
@@ -16275,8 +16275,8 @@ function cancelacionInformeB(){
     if(g) g.items.push(x); else grupos.push({cbr: c, items: [x]});
   });
   const partes = grupos.map(g => g.items.length === 1
-    ? `${una(g.items[0])} del Registro de Propiedad del Conservador de ${g.cbr}`
-    : `${unirConY(g.items.map(una), ', ')}, ${g.items.length === 2 ? 'ambas' : 'todas'} del Registro de Propiedad del Conservador de ${g.cbr}`);
+    ? `${una(g.items[0])}, del Registro de Propiedad del Conservador de Bienes Raíces de ${g.cbr}`
+    : `${unirConY(g.items.map(una), ', ')}, ${g.items.length === 2 ? 'ambas' : 'todas'} del Registro de Propiedad del Conservador de Bienes Raíces de ${g.cbr}`);
   return `debiendo requerirse la cancelación material, en su oportunidad, de ${lista.length > 1 ? 'las inscripciones' : 'la inscripción'} de ${unirConY(partes, '; ')}.`;
 }
 function capitalizarInicial(t){ t = String(t || '').trim(); return t ? t.charAt(0).toLocaleUpperCase('es-CL') + t.slice(1) : t; }
@@ -16567,7 +16567,7 @@ function cancelacionC(){
      inscripciones del panel izquierdo (o la escrita en C como la total). */
   if(tipo === 'mixta'){
     const lista = inscripcionesDominio();
-    const f = x => `Fojas ${fojasTxt(x.fojas, x.vta)}, N° ${blank(x.num, '____')} del año ${blank(x.anio, '____')}`;
+    const f = x => `Fojas ${fojasTxt(x.fojas, x.vta)}, N° ${blank(x.num, '____')}, del año ${blank(x.anio, '____')}`;
     const total = propias ? listaC[0] : {...lista[0], cbr: val('cCbrAnterior') || lista[0].cbr};
     const parcial = propias ? (listaC[1] || lista[0]) : (lista[1] || {});
     const cbrT = blank(total.cbr || val('cbr'), '____________'), cbrP = parcial.cbr || val('cbr');
@@ -17373,13 +17373,13 @@ function inscripcionesDominio(){
   });
   return lista;
 }
-/* «Fojas 12 vuelta, N° 34 del año 1990 del Registro de Propiedad del Conservador de
-   Bienes Raíces de Talca». Con varias del mismo Conservador: «Fojas …, N° … del año …
-   y Fojas …, N° … del año …, ambas del Registro de Propiedad del Conservador …». */
+/* «Fojas 12 vuelta, N° 34, del año 1990, del Registro de Propiedad del Conservador de
+   Bienes Raíces de Talca». Con varias del mismo Conservador: «Fojas …, N° …, del año …
+   y Fojas …, N° …, del año …, ambas del Registro de Propiedad del Conservador …». */
 function inscripcionFormula(nSimbolo){ return inscripcionFormulaDe(inscripcionesDominio(), nSimbolo); }
 function inscripcionFormulaDe(listaInsc, nSimbolo){
   const N = nSimbolo || 'N°';
-  const una = x => `Fojas ${fojasTxt(x.fojas, x.vta)}, ${N} ${blank(x.num, '____')} del año ${blank(x.anio, '____')}`;
+  const una = x => `Fojas ${fojasTxt(x.fojas, x.vta)}, ${N} ${blank(x.num, '____')}, del año ${blank(x.anio, '____')}`;
   const grupos = [];
   listaInsc.forEach(x => {
     const c = blank(x.cbr, '____________');
@@ -17387,12 +17387,12 @@ function inscripcionFormulaDe(listaInsc, nSimbolo){
     if(gr) gr.items.push(x); else grupos.push({cbr: c, items: [x]});
   });
   return unirConY(grupos.map(gr => gr.items.length === 1
-    ? `${una(gr.items[0])} del Registro de Propiedad del Conservador de Bienes Raíces de ${gr.cbr}`
+    ? `${una(gr.items[0])}, del Registro de Propiedad del Conservador de Bienes Raíces de ${gr.cbr}`
     : `${unirConY(gr.items.map(una), ', ')}, ${gr.items.length === 2 ? 'ambas' : 'todas'} del Registro de Propiedad del Conservador de Bienes Raíces de ${gr.cbr}`), '; ');
 }
 /* Sólo fojas, número y año (para la cancelación del Informe B). */
 function inscripcionesCortas(){
-  return unirConY(inscripcionesDominio().map(x => `Fojas ${fojasTxt(x.fojas, x.vta)}, Nº ${blank(x.num, '____')} de ${blank(x.anio, '____')}`), ', ');
+  return unirConY(inscripcionesDominio().map(x => `Fojas ${fojasTxt(x.fojas, x.vta)}, Nº ${blank(x.num, '____')}, del año ${blank(x.anio, '____')}`), ', ');
 }
 function hayVariasInscripciones(){ return !sinInscripcion() && inscripcionesDominio().length > 1; }
 
@@ -17749,7 +17749,7 @@ function partesInformeB(){
        material, en su oportunidad, de la inscripción de Fojas …, Nº… de … del Registro de
        Propiedad del Conservador de …». Sin inscripción o con «Rol vecino» no se pide
        cancelación (el alcance parcial o total se ordena en la Resolución C). */
-    bloques.push(bl('p4', `4.- En lo demás, habiéndose cumplido las diligencias sugeridas, y de conformidad a lo expuesto en el primer Informe Jurídico, se estima pertinente continuar con la tramitación de la solicitud y disponer las diligencias necesarias, de acuerdo con el Art. 11º y siguientes del D.L. Nº 2.695 y su Reglamento, para que en definitiva el inmueble se inscriba a nombre ${delSolicitante()} en el Registro de Propiedad del Conservador de Bienes Raíces ${(sinInscripcion() || chk('ibRolVecino')) ? 'de ' + d.cbr + '.' : 'correspondiente, ' + cancelacionInformeB()}${chk('ibRolVecino') ? ` Atendido a que el predio en cuestión no cuenta con inscripción vigente ni rol propio, sino que se acompañó un Rol Vecino, no resulta procedente solicitar la cancelación de la inscripción de ${inscripcionesDominio().map(x => `Fojas ${fojasTxt(x.fojas, x.vta)}, Nº ${blank(x.num, '____')} del año ${blank(x.anio, '____')}`).join(' y ')} del mismo Conservador, debiendo en consecuencia requerirse la práctica de una nueva inscripción a favor ${delSolicitante()}.` : ''}`));
+    bloques.push(bl('p4', `4.- En lo demás, habiéndose cumplido las diligencias sugeridas, y de conformidad a lo expuesto en el primer Informe Jurídico, se estima pertinente continuar con la tramitación de la solicitud y disponer las diligencias necesarias, de acuerdo con el Art. 11º y siguientes del D.L. Nº 2.695 y su Reglamento, para que en definitiva el inmueble se inscriba a nombre ${delSolicitante()} en el Registro de Propiedad del Conservador de Bienes Raíces ${(sinInscripcion() || chk('ibRolVecino')) ? 'de ' + d.cbr + '.' : 'correspondiente, ' + cancelacionInformeB()}${chk('ibRolVecino') ? ` Atendido a que el predio en cuestión no cuenta con inscripción vigente ni rol propio, sino que se acompañó un Rol Vecino, no resulta procedente solicitar la cancelación de la inscripción de ${inscripcionesDominio().map(x => `Fojas ${fojasTxt(x.fojas, x.vta)}, Nº ${blank(x.num, '____')}, del año ${blank(x.anio, '____')}`).join(' y ')}, del Registro de Propiedad del mismo Conservador, debiendo en consecuencia requerirse la práctica de una nueva inscripción a favor ${delSolicitante()}.` : ''}`));
   } else {
     bloques.push(bl('p3', `3.- Que, ${solicitanteMin()} no ${v('logra','logran')} acreditar el hecho de tener la posesión material indicada en la postulación, ni que esta reúna los requisitos de plazo, continuidad y exclusividad, contemplados y exigidos por el Artículo 2° del Decreto Ley antes citado, ni los requisitos ordenados por el artículo 4° del D.L. N° 2.695/79, en concordancia con lo dispuesto en el Artículo 925° del Código Civil, que dispone que: "Se deberá probar la posesión del suelo por hechos positivos, de aquellos que da el dominio como el corte de maderas, la construcción de edificios, la de cerramientos, las plantaciones o sementeras, y otros de igual significación, ejecutados sin el consentimiento del que disputa la posesión".`));
     if(usaSuperficieB()) bloques[bloques.length - 1] = bl('p3', '3.- ' + textoDiscrepanciaSuperficie());
