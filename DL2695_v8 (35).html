@@ -1143,6 +1143,57 @@ body[data-documento="resolucionRep"][data-rep-fundamentos-auto="no"] #sidePanel 
 .rx-ir:hover{background:#1f4e8c;color:#fff}
 @keyframes rxDestacar{0%,100%{box-shadow:0 0 0 0 rgba(46,139,87,0)}25%,75%{box-shadow:0 0 0 4px rgba(46,139,87,.55)}}
 .rx-destacar{animation:rxDestacar 1.2s ease 2;border-radius:6px}
+/* ➕ Agregar asignaciones */
+.ai-box{max-width:1180px !important;width:min(1180px,96vw);max-height:92vh;overflow:auto;position:relative}
+.ai-dest{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:#445;margin:0 0 10px}
+.ai-dest label{display:inline-flex;align-items:center;gap:5px;border:1px solid #d6dee8;border-radius:16px;padding:3px 12px;cursor:pointer;background:#fff}
+.ai-dest label:has(input:checked){background:#1f4e8c;border-color:#1f4e8c;color:#fff;font-weight:700}
+.ai-dest input{accent-color:#fff;margin:0}
+.ai-pasos{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px}
+.ai-paso{background:#f6f9fc;border:1px solid #e1e8f1;border-radius:12px;padding:10px 12px;min-width:0}
+.ai-paso.ancho{grid-column:1 / -1;background:#fff}
+.ai-paso-t{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;color:#233;margin:0 0 8px}
+.ai-paso-t>span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1f4e8c;color:#fff;font-size:12px}
+.ai-paso-t small{font-weight:400;color:#778}
+.ai-paso-t .ai-der{margin-left:auto}
+.ai-fuentes{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.ai-fuentes button{border:1px solid #cfd9e5;background:#fff;border-radius:9px;padding:6px 11px;font-size:13px;cursor:pointer;color:#234}
+.ai-fuentes button.on{background:#e6eef9;border-color:#1f4e8c;color:#1f4e8c;font-weight:700;box-shadow:inset 0 -2px 0 #1f4e8c}
+.ai-panel textarea{width:100%;min-height:118px;resize:vertical;border:1px solid #cfd9e5;border-radius:8px;padding:8px 10px;font:13px/1.45 ui-monospace,Consolas,monospace;box-sizing:border-box;background:#fff}
+.ai-acc{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}.ai-acc small{color:#667;font-size:12px;flex:1;min-width:200px}
+.ai-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed #b9c6d8;border-radius:10px;padding:22px 12px;text-align:center;cursor:pointer;background:#fff;color:#345;font-size:13.5px;margin-top:6px}
+.ai-drop b{font-size:15px}.ai-drop small{color:#778}.ai-drop:hover,.ai-drop.sobre{border-color:#1f4e8c;background:#eef4fc}
+.ai-drop input{display:none}
+.ai-estado{font-size:12.8px;margin-top:8px;color:#345}.ai-estado:empty{display:none}
+.ai-estado.ok{color:#1f5e3a}.ai-estado.aviso{color:#8a5a00}.ai-estado.leyendo{color:#1f4e8c}
+.ai-estado details{margin-top:4px}.ai-estado pre{max-height:140px;overflow:auto;background:#f3f5f8;border-radius:6px;padding:6px 8px;font-size:11.5px;white-space:pre-wrap}
+.ai-plazo{display:flex;flex-direction:column;gap:8px}
+.ai-plazo input[type=date]{font-size:15px;padding:6px 8px;border:1px solid #cfd9e5;border-radius:8px;width:100%;box-sizing:border-box}
+.ai-atajos{display:flex;flex-wrap:wrap;gap:6px}
+.ai-atajos button{border:1px solid #cfd9e5;background:#fff;border-radius:14px;padding:4px 10px;font-size:12.3px;cursor:pointer;color:#234}
+.ai-atajos button:hover{background:#1f4e8c;color:#fff;border-color:#1f4e8c}
+#aiPlazoInfo{font-size:13px;color:#1f4e8c;font-weight:700}
+.ai-plazo small{color:#667;font-size:12px;line-height:1.4}
+.ai-tabla-wrap{max-height:42vh;overflow:auto;border:1px solid #e1e8f1;border-radius:8px}
+.ai-tabla{width:100%;border-collapse:collapse;font-size:13px}
+.ai-tabla th{position:sticky;top:0;background:#eef3f9;color:#234;font-size:12px;text-align:left;padding:6px;border-bottom:1px solid #d9e2ec;z-index:1;white-space:nowrap}
+.ai-tabla td{padding:4px 5px;border-bottom:1px solid #eef1f5;vertical-align:top}
+.ai-tabla td.c{text-align:center;vertical-align:middle}
+.ai-tabla input:not([type=checkbox]){width:100%;box-sizing:border-box;border:1px solid #d6dee8;border-radius:6px;padding:5px 7px;font-size:13px;background:#fff}
+.ai-tabla input[data-k=codigo]{font-weight:700;font-variant-numeric:tabular-nums}
+.ai-tabla input.ai-pl.propio{border-color:#7a9cc9;background:#f2f7fd}
+.ai-tabla th:nth-child(1),.ai-tabla td:nth-child(1){width:30px}.ai-tabla td:nth-child(2){width:150px}.ai-tabla td:nth-child(3){width:150px}
+.ai-tabla td:nth-child(5){width:120px}.ai-tabla td:nth-child(6){width:120px}.ai-tabla td:nth-child(7){width:34px}
+.ai-cod{display:flex;align-items:center;gap:4px}.ai-ori{font-size:14px;cursor:default}
+.ai-nota{display:block;font-size:11.3px;margin-top:2px;line-height:1.25}.ai-nota.mal{color:#b3261e;font-weight:700}.ai-nota.ojo{color:#9a6400}
+.ai-dias{display:block;font-size:11.3px;color:#667;margin-top:2px}.ai-dias.mal{color:#b3261e;font-weight:700}.ai-dias.ojo{color:#b86b00;font-weight:700}
+.ai-tabla tr.ai-mal td{background:#fdf1f0}.ai-tabla tr.ai-mal input[data-k=codigo]{border-color:#d9776f}
+.ai-tabla tr.fuera td{opacity:.45;background:#f6f6f6}
+.ai-quitar{border:0;background:#f1f3f6;border-radius:50%;width:24px;height:24px;cursor:pointer;color:#666}.ai-quitar:hover{background:#b3261e;color:#fff}
+.ai-vacio{margin:0;padding:18px;text-align:center;color:#778;border:1px dashed #ccd5e0;border-radius:8px;font-size:13px}
+.ai-pie{align-items:center}.ai-pie #aiResumen{margin-right:auto;font-size:13px;color:#345}.ai-mal{color:#b3261e;font-weight:700}.ai-sinp{color:#9a6400}
+.ai-link{border:0;background:none;color:#1f4e8c;cursor:pointer;font-size:12px;text-decoration:underline;padding:0}
+@media (max-width:860px){.ai-pasos{grid-template-columns:1fr}}
 </style>
 <style>
 #sidePanel[data-campos]:not([data-campos~="ampara"]) [data-lateral="ampara"],
@@ -1362,7 +1413,7 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
   }
   window.rgFirmarVentana = firmar;
   const VENTANAS = [['#perfilOverlay .perfil-box', 'Regularito te pregunta'], ['#modalRevisionC .modal-box', 'Regularito revisa contigo'],
-    ['#modalErrores .modal-box', 'Regularito revisó el documento'], ['#modalRevExp .modal-box', 'Regularito revisó el expediente'], ['#cpAviso .cp-box', 'Regularito te avisa']];
+    ['#modalErrores .modal-box', 'Regularito revisó el documento'], ['#modalRevExp .modal-box', 'Regularito revisó el expediente'], ['#modalAsigAdd .modal-box', 'Regularito te ayuda a cargar asignaciones'], ['#cpAviso .cp-box', 'Regularito te avisa']];
   function firmarTodas(){
     VENTANAS.forEach(([sel, v]) => firmar(document.querySelector(sel), v));
     document.querySelectorAll('dialog:not(.rg-dlg)').forEach(d => firmar(d, 'Regularito te ayuda'));
@@ -1806,6 +1857,57 @@ window.addEventListener('load', () => {
     <div id="revcCuerpo"></div>
     <div class="revc-pie"><span class="revc-prog" id="revcProgModal"></span>
       <button type="button" class="btn btn-primary btn-sm" onclick="cerrarRevisionC()">Listo</button></div>
+  </div>
+</div>
+<div id="modalAsigAdd" class="modal-ovl" style="display:none" onclick="if(event.target===this) cerrarAgregarAsignaciones()">
+  <div class="modal-box ai-box" role="dialog" aria-modal="true" aria-labelledby="aiTitulo">
+    <button type="button" class="rx-x" onclick="cerrarAgregarAsignaciones()" aria-label="Cerrar">✕</button>
+    <h3 id="aiTitulo">➕ Agregar asignaciones</h3>
+    <p class="me-sub">Pega una lista o una tabla, o sube un PDF, una imagen o un Excel. Revisa las filas, pon el plazo de entrega y agrégalas.</p>
+    <div class="ai-dest">Agregar a: <label><input type="radio" name="aiDest" value="tablaTramitaciones" checked> Tramitación B</label><label><input type="radio" name="aiDest" value="tablaReposiciones"> Reposiciones</label></div>
+    <div class="ai-pasos">
+      <div class="ai-paso">
+        <div class="ai-paso-t"><span>1</span> ¿De dónde vienen las asignaciones?</div>
+        <div class="ai-fuentes" role="tablist">
+          <button type="button" data-fuente="texto" role="tab">📝 Lista de texto</button><button type="button" data-fuente="tabla" role="tab">📊 Tabla / Excel</button><button type="button" data-fuente="pdf" role="tab">📄 PDF</button><button type="button" data-fuente="imagen" role="tab">🖼️ Imagen</button><button type="button" data-fuente="mano" role="tab">✍️ A mano</button>
+        </div>
+        <div class="ai-panel" data-panel="texto">
+          <textarea id="aiTexto" spellcheck="false" placeholder="Un expediente por línea, por ejemplo:&#10;163662 Pelluhue JORGE CANALES HERNÁNDEZ&#10;160787 - Chanco - MARÍA SOTO PÉREZ - plazo 24.12&#10;Exp. 158411, Talca, PEDRO ROJAS ROJAS"></textarea>
+          <div class="ai-acc"><button type="button" class="btn btn-primary" id="aiLeerTexto">Leer la lista →</button><small>N° de expediente, comuna y nombre en cualquier orden. Si la línea trae una fecha, queda como su plazo.</small></div>
+        </div>
+        <div class="ai-panel" data-panel="tabla" hidden>
+          <textarea id="aiTabla" spellcheck="false" placeholder="Copia las filas en Excel, Word o el correo (mejor con el encabezado) y pégalas aquí.&#10;Código / ID	Comuna	Nombre Completo	Plazo&#10;163662	Pelluhue	JORGE CANALES HERNÁNDEZ	24-12-2026"></textarea>
+          <div class="ai-acc"><button type="button" class="btn btn-primary" id="aiLeerTabla">Leer la tabla →</button><small>Reconozco las columnas por su encabezado (Código, Comuna, Nombre, Plazo, Unidad, Estado, Etapa) o por su contenido.</small></div>
+          <label class="ai-drop"><b>📊 …o sube el archivo</b><small>Excel (.xlsx) o CSV · también puedes arrastrarlo aquí</small><input type="file" accept=".xlsx,.csv,.tsv,.txt,text/csv"></label>
+        </div>
+        <div class="ai-panel" data-panel="pdf" hidden>
+          <label class="ai-drop"><b>📄 Arrastra aquí el PDF o haz clic para elegirlo</b><small>Memo u oficio de asignación, planilla impresa o escaneada. Busco los N° de expediente, la comuna, el nombre y el plazo. El PDF queda adjunto a cada fila.</small><input type="file" accept=".pdf,application/pdf" multiple></label>
+        </div>
+        <div class="ai-panel" data-panel="imagen" hidden>
+          <label class="ai-drop"><b>🖼️ Arrastra la foto o el pantallazo, o haz clic para elegirla</b><small>También puedes pegar un pantallazo con <b>Ctrl + V</b> en esta ventana.</small><input type="file" accept="image/*" multiple></label>
+        </div>
+        <div class="ai-panel" data-panel="mano" hidden>
+          <div class="ai-acc"><button type="button" class="btn btn-primary" id="aiFilaVacia">➕ Agregar una fila</button><small>Escribe los datos directamente en la tabla de abajo (paso 3).</small></div>
+        </div>
+        <div id="aiEstado" class="ai-estado" role="status"></div>
+      </div>
+      <div class="ai-paso">
+        <div class="ai-paso-t"><span>2</span> Plazo de entrega</div>
+        <div class="ai-plazo">
+          <input type="date" id="aiPlazo" aria-label="Plazo de entrega">
+          <div class="ai-atajos"><button type="button" data-pl="+7">+7 días</button><button type="button" data-pl="+15">+15 días</button><button type="button" data-pl="h5">5 días hábiles</button><button type="button" data-pl="h10">10 días hábiles</button><button type="button" data-pl="fin">Fin de mes</button><button type="button" data-pl="">Sin plazo</button></div>
+          <div id="aiPlazoInfo"></div>
+          <small>Se aplica a las filas que no traen su propio plazo. Puedes cambiar el plazo de cada fila en la tabla. <button type="button" class="ai-link" id="aiPlazoTodas">Poner este plazo a todas</button></small>
+        </div>
+      </div>
+      <div class="ai-paso ancho">
+        <div class="ai-paso-t"><span>3</span> Revisa antes de agregar <small id="aiCuenta"></small><button type="button" class="ai-link ai-der" id="aiVaciar" hidden>Vaciar la lista</button></div>
+        <p class="ai-vacio" id="aiVacio">Todavía no hay filas. Lee una lista, una tabla, un PDF o una imagen (paso 1).</p>
+        <div class="ai-tabla-wrap" id="aiTablaWrap" hidden><table class="ai-tabla"><thead><tr><th>✓</th><th>N° expediente</th><th>Comuna</th><th>Nombre completo</th><th>Unidad / tipo</th><th>Plazo de entrega</th><th></th></tr></thead><tbody id="aiFilas"></tbody></table></div>
+      </div>
+    </div>
+    <div class="me-pie ai-pie"><span id="aiResumen"></span><button type="button" class="btn btn-outline" onclick="cerrarAgregarAsignaciones()">Cancelar</button><button type="button" class="btn btn-primary" id="aiConfirmar" disabled>➕ Agregar asignaciones</button></div>
+    <datalist id="aiComunasLista"></datalist>
   </div>
 </div>
 <div id="modalRevExp" class="modal-ovl" style="display:none" onclick="if(event.target===this) cerrarRevisionExpediente()">
@@ -5470,6 +5572,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
   /* Tarjeta «No se pueden cerrar · modificaciones pendientes» */
   #statsTramitacion{grid-template-columns:repeat(4,minmax(0,1fr));}
   .stat-card.card-modificar{border-left-color:#e8590c;background:#fff1e6;cursor:pointer;}
+  td:nth-child(11) button.btn-adjunto{display:block;margin:4px 0 0;font-size:11px;padding:2px 8px;white-space:nowrap;color:#1f4e8c;}
+  td:nth-child(9) input[type=&quot;text&quot;]{min-width:76px;padding-left:2px;padding-right:2px;}
+  .btn-export.btn-agregar-asig{background:#1f7a4d;font-weight:700;}
+  .btn-export.btn-agregar-asig:hover{background:#17603c;}
   .btn-export.btn-pdf{background:#bb2430;}
   .btn-export.btn-pdf:hover{background:#9a1d27;}
   .stat-card.card-modificar .stat-value{color:#c2410c;}
@@ -11323,7 +11429,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             let vacio = caja.nextElementSibling &amp;&amp; caja.nextElementSibling.classList.contains(&#x27;sin-asignaciones&#x27;) ? caja.nextElementSibling : null;
             if(!vacio){ vacio = document.createElement(&#x27;p&#x27;); vacio.className = &#x27;sin-asignaciones&#x27;; vacio.style.cssText = &#x27;margin:10px 0;padding:10px 12px;border:1px dashed #b9c3d0;border-radius:8px;color:#4b5868;font-size:14px;background:#f7f9fc&#x27;; caja.after(vacio); }
             vacio.hidden = n &gt; 0 || (tabla.id === &#x27;tablaTramitaciones&#x27; &amp;&amp; !!PLAZO_FILTRO);
-            vacio.textContent = &#x27;No tienes asignaciones en esta tabla&#x27; + (perfilNombre() ? &#x27; (&#x27; + perfilNombre() + &#x27;)&#x27; : &#x27;&#x27;) + &#x27;. Agrégalas con «Agregar manualmente» o «Agregar expedientes desde fotos o PDF».&#x27;;
+            vacio.textContent = &#x27;No tienes asignaciones en esta tabla&#x27; + (perfilNombre() ? &#x27; (&#x27; + perfilNombre() + &#x27;)&#x27; : &#x27;&#x27;) + &#x27;. Agrégalas con «➕ Agregar asignaciones» (lista de texto, tabla, PDF o imagen, con plazo de entrega).&#x27;;
         });
         calcularEstadisticas();
     }
@@ -11538,90 +11644,27 @@ function agregarFilaAsignada(tabla, item){
   { const m = fila.querySelector(&#x27;.modificarcheck&#x27;); if(m) m.checked = false; fila.querySelectorAll(&#x27;.modopc&#x27;).forEach(c =&gt; c.checked = false); pintarModificar(fila); }
   fila.querySelectorAll(&#x27;select,input[type=text],textarea&#x27;).forEach(el=&gt;{el.value=&#x27;&#x27;;el.style.height=&#x27;&#x27;;});
   { const ta = fila.querySelector(&#x27;textarea.autotext&#x27;); if(ta) ta.addEventListener(&#x27;input&#x27;, () =&gt; { altoObs(ta); guardarDatos(); }); }
+  botonEditarFila(tabla,fila);
   if(item.adjunto){
     const enlace=document.createElement(&#x27;button&#x27;);
-    enlace.type=&#x27;button&#x27;; enlace.textContent=&#x27;Descargar adjunto&#x27;;
-    enlace.title=item.archivo; enlace.onclick=()=&gt;parent.descargarAdjuntoAsignado(item.adjunto,item.archivo);
+    enlace.type=&#x27;button&#x27;; enlace.className=&#x27;btn-adjunto&#x27;; enlace.textContent=&#x27;📎 Adjunto&#x27;;
+    enlace.title=&#x27;Descargar el adjunto: &#x27;+item.archivo; enlace.onclick=()=&gt;parent.descargarAdjuntoAsignado(item.adjunto,item.archivo);
     fila.cells[10].append(enlace);
   }
-  botonEditarFila(tabla,fila);
   cuerpo.append(fila);
   actualizarFilaVisualmente(fila);
   if(document.readyState === &#x27;complete&#x27;) aplicarFiltroPerfil();
   return fila;
 }
 function prepararImportacion(tabla){
+  /* «➕ Agregar asignaciones» abre la ventana de la página principal: lista de texto,
+     tabla o Excel, PDF, imagen o a mano, con plazo de entrega. */
   const barra=tabla.closest(&#x27;.tab-content&#x27;).querySelector(&#x27;.action-bar&#x27;);
-  const entrada=document.createElement(&#x27;input&#x27;);
-  entrada.type=&#x27;file&#x27;; entrada.accept=&#x27;image/*,.pdf&#x27;; entrada.multiple=true; entrada.hidden=true;
   const boton=document.createElement(&#x27;button&#x27;);
-  boton.className=&#x27;btn-export&#x27;; boton.textContent=&#x27;Agregar expedientes desde fotos o PDF&#x27;;
-  boton.onclick=()=&gt;entrada.click();
-  const revision=document.createElement(&#x27;div&#x27;);
-  const manual=document.createElement(&#x27;button&#x27;);manual.className=&#x27;btn-export&#x27;;manual.textContent=&#x27;Agregar manualmente&#x27;;manual.onclick=()=&gt;editarFicha(tabla,null);
-  barra.append(manual,boton,entrada); barra.after(revision);
-  entrada.onchange=async()=&gt;{
-    const archivos=Array.from(entrada.files); entrada.value=&#x27;&#x27;;
-    if(!archivos.length)return;
-    boton.disabled=true;
-    try{
-      for(const archivo of archivos){
-        const caja=document.createElement(&#x27;fieldset&#x27;),titulo=document.createElement(&#x27;legend&#x27;);
-        titulo.textContent=archivo.name; caja.append(titulo); revision.append(caja);
-        const aviso=document.createElement(&#x27;p&#x27;);aviso.setAttribute(&#x27;role&#x27;,&#x27;status&#x27;);caja.append(aviso);
-        const progreso=t=&gt;aviso.textContent=&#x27;Leyendo &#x27;+t;
-        progreso(&#x27;archivo…&#x27;);
-        let texto=&#x27;&#x27;;
-        try{
-          const pdf=archivo.type===&#x27;application/pdf&#x27;||/\.pdf$/i.test(archivo.name);
-          const datos=pdf?await parent.leerArchivoB(archivo):await parent.reducirImagenB(archivo);
-          const r=pdf?await parent.textoDePdfB(datos,progreso,false,true):await parent.textoDeImagenB(datos,progreso,true);
-          texto=r.texto || &#x27;&#x27;;
-        }catch(e){aviso.textContent=&#x27;No se pudo leer el contenido. Puedes completar los datos a mano.&#x27;;}
-        if(texto){
-          aviso.textContent=&#x27;Revisa los datos antes de confirmar.&#x27;;
-          const detalles=document.createElement(&#x27;details&#x27;), resumen=document.createElement(&#x27;summary&#x27;),pre=document.createElement(&#x27;pre&#x27;);
-          resumen.textContent=&#x27;Ver texto leído&#x27;;pre.textContent=texto;pre.style.whiteSpace=&#x27;pre-wrap&#x27;;detalles.append(resumen,pre);caja.append(detalles);
-        }else if(aviso.textContent.startsWith(&#x27;Leyendo&#x27;)) aviso.textContent=&#x27;Completa los datos a mano.&#x27;;
-        const esB=tabla.id===&#x27;tablaTramitaciones&#x27;;
-        const filas=document.createElement(&#x27;div&#x27;);caja.append(filas);
-        function editar(codigo=&#x27;&#x27;,comuna=&#x27;&#x27;,nombre=&#x27;&#x27;){
-          const fila=document.createElement(&#x27;div&#x27;);fila.style.cssText=&#x27;display:flex;gap:8px;flex-wrap:wrap;margin:8px 0&#x27;;
-          for(const [clave,etiqueta,valor] of [[&#x27;codigo&#x27;,&#x27;N° expediente&#x27;,codigo],[&#x27;comuna&#x27;,&#x27;Comuna&#x27;,comuna],[&#x27;nombre&#x27;,&#x27;Nombre completo&#x27;,nombre],[&#x27;estado&#x27;,&#x27;Estado / tramitación&#x27;,&#x27;&#x27;],[&#x27;unidad&#x27;,&#x27;Unidad / tipo&#x27;,esB?&#x27;JURÍDICO 2&#x27;:&#x27;REPOSICIÓN&#x27;]]){
-            const label=document.createElement(&#x27;label&#x27;),input=document.createElement(&#x27;input&#x27;);
-            label.textContent=etiqueta;input.value=valor;input.dataset.campo=clave;label.append(input);fila.append(label);
-          }
-          const quitar=document.createElement(&#x27;button&#x27;);quitar.textContent=&#x27;Quitar&#x27;;quitar.onclick=()=&gt;fila.remove();fila.append(quitar);filas.append(fila);
-        }
-        const ids=Array.from(new Set(Array.from(texto.matchAll(/(?:expediente|exp\.?|c[oó]digo(?:\s*\/\s*ID)?)\s*(?:n[º°o.]*)?\s*[:#-]?\s*(\d{4,10})\b/gi),m=&gt;m[1])));
-        const nom=texto.match(/(?:nombre completo|solicitante)\s*:\s*([^\n;]+)/i);
-        const com=texto.match(/\bcomuna\s*(?:de\s+|:\s*)([^\n,;.]+)/i);
-        for(const id of ids.length?ids:[&#x27;&#x27;]) editar(id,ids.length&lt;=1&amp;&amp;com?com[1].trim():&#x27;&#x27;,ids.length&lt;=1&amp;&amp;nom?nom[1].trim():&#x27;&#x27;);
-        const otro=document.createElement(&#x27;button&#x27;),ok=document.createElement(&#x27;button&#x27;),cancelar=document.createElement(&#x27;button&#x27;);
-        otro.textContent=&#x27;Otra fila del mismo archivo&#x27;;otro.onclick=()=&gt;editar();
-        cancelar.textContent=&#x27;Cancelar&#x27;;cancelar.onclick=()=&gt;caja.remove();
-        ok.textContent=&#x27;Confirmar incorporación&#x27;;ok.onclick=async()=&gt;{
-          const registros=Array.from(filas.children,f=&gt;Object.fromEntries(Array.from(f.querySelectorAll(&#x27;input&#x27;),i=&gt;[i.dataset.campo,i.value.trim()])));
-          const usados=new Set(Array.from(tabla.tBodies[0].rows,r=&gt;r.cells[2].textContent.trim()));
-          for(const r of registros){
-            if(!/^\d+$/.test(r.codigo)){aviso.textContent=&#x27;Revisa el número de expediente de cada fila.&#x27;;return;}
-            if(usados.has(r.codigo)){aviso.textContent=&#x27;Expediente &#x27;+r.codigo+&#x27; repetido. Corrige o quita esa fila.&#x27;;return;}
-            usados.add(r.codigo);
-          }
-          if(!registros.length){aviso.textContent=&#x27;Agrega una fila para confirmar.&#x27;;return;}
-          if(tabla.dataset.guardando)return;
-          tabla.dataset.guardando=&#x27;1&#x27;;caja.disabled=true;
-          try{
-            const adjunto=await parent.guardarAdjuntoAsignado(archivo);
-            for(const r of registros)agregarFilaAsignada(tabla,{...r,adjunto,archivo:archivo.name});
-            guardarDatos();calcularEstadisticas();caja.remove();
-          }catch(e){aviso.textContent=&#x27;No se pudo guardar el archivo. Revisa el espacio disponible y vuelve a intentar.&#x27;;}
-          finally{delete tabla.dataset.guardando;caja.disabled=false;}
-        };
-        caja.append(otro,ok,cancelar);
-      }
-    }finally{boton.disabled=false;}
-  };
+  boton.type=&#x27;button&#x27;; boton.className=&#x27;btn-export btn-agregar-asig&#x27;; boton.textContent=&#x27;➕ Agregar asignaciones&#x27;;
+  boton.title=&#x27;Desde una lista de texto, una tabla o Excel, un PDF o una imagen, con plazo de entrega&#x27;;
+  boton.onclick=()=&gt;parent.abrirAgregarAsignaciones(tabla.id);
+  barra.prepend(boton);
 }
 
     function guardarDatos() {
@@ -28273,6 +28316,511 @@ function bitacoraTareaDeTab(tab){
   return {nombre: nombre, numero: info.num ? val(info.num) : ''};
 }
 
+/* ===== ➕ Agregar asignaciones =====
+   Desde una lista de texto, una tabla (pegada desde Excel/Word, o un archivo .xlsx/.csv),
+   un PDF o una imagen (OCR), o a mano. Se revisan las filas, se pone el plazo de entrega
+   (para todas o para cada una) y se agregan a Tramitación B o a Reposiciones. */
+const AI = {tabla: 'tablaTramitaciones', fuente: 'texto', filas: [], existentes: {}, textos: [], sec: 0};
+const AI_MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function aiNorm(s){ return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+function aiEsc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])); }
+let AI_COM = null;
+function aiComunas(){
+  if(!AI_COM) AI_COM = comunasMaulePlanas().map(c => ({c, n: aiNorm(c)})).sort((a, b) => b.n.length - a.n.length);
+  return AI_COM;
+}
+/* Busca una comuna del Maule en el texto. Prefiere la que está sola en su campo, al
+   comienzo/final o junto a un separador (así «MOLINA» dentro de un apellido pierde
+   frente a «Talca» puesta al final). */
+function aiComunaEn(t){
+  const n = aiNorm(t), largo = n.replace(/[\s|]+$/, '').length;
+  let mejor = null;
+  for(const x of aiComunas()){
+    const re = new RegExp('(^|[^a-z0-9])' + x.n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![a-z0-9])', 'g');
+    let m;
+    while((m = re.exec(n))){
+      const i = m.index + m[1].length, j = i + x.n.length;
+      const antes = n.slice(0, i).replace(/\s+$/, ''), desp = n.slice(j).replace(/^\s+/, '');
+      let p = 1;
+      const bordeA = !antes || /[|;,:\-–—(]$/.test(antes), bordeD = !desp || /^[|;,:\-–—)]/.test(desp);
+      if(bordeA && bordeD) p = 3; else if(bordeA || bordeD) p = 2;
+      const orig = String(t).slice(i, j);
+      if(orig !== orig.toUpperCase() && /[A-ZÁÉÍÓÚÑ]{3,}/.test(String(t))) p += .5;
+      if(!mejor || p > mejor.p || (p === mejor.p && i < mejor.i)) mejor = {comuna: x.c, i, l: x.n.length, p};
+    }
+  }
+  return mejor;
+}
+function aiFmtFecha(d){
+  const hoy = new Date(), dd = String(d.getDate()).padStart(2, '0'), mm = String(d.getMonth() + 1).padStart(2, '0');
+  return dd + '.' + mm + (d.getFullYear() !== hoy.getFullYear() ? '.' + String(d.getFullYear()).slice(-2) : '');
+}
+function aiMk(d, m, a, s){
+  if(!(d >= 1 && d <= 31 && m >= 1 && m <= 12)) return null;
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  if(a && a < 100) a += 2000;
+  if(a && (a < 2000 || a > 2100)) return null;
+  if(!a){ a = hoy.getFullYear(); if(new Date(a, m - 1, d) < new Date(hoy.getTime() - 180 * 864e5)) a++; }
+  const f = new Date(a, m - 1, d);
+  if(f.getMonth() !== m - 1) return null;
+  return {d: f, s};
+}
+/* Primera fecha del texto: 24.12, 24/12/2026, 2026-12-24, «24 de diciembre (de 2026)». */
+function aiFechaDe(txt){
+  const t = String(txt || '');
+  let x = t.match(/(?<![\d.])(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/);
+  if(x){ const r = aiMk(+x[3], +x[2], +x[1], x[0]); if(r) return r; }
+  const re = /(?<![\d.,\/-])(\d{1,2})\s?[\/.\-]\s?(\d{1,2})(?:\s?[\/.\-]\s?(\d{4}|\d{2}))?(?![\d]|[.,]\d)/g;
+  while((x = re.exec(t))){ const r = aiMk(+x[1], +x[2], x[3] ? +x[3] : 0, x[0]); if(r) return r; }
+  const n = aiNorm(t);
+  x = n.match(new RegExp('(?<!\\d)(\\d{1,2})\\s+(?:de\\s+)?(' + AI_MESES.join('|') + ')(?:\\s+(?:de|del)?\\s*(\\d{4}))?'));
+  if(x){ const r = aiMk(+x[1], AI_MESES.indexOf(x[2]) + 1, x[3] ? +x[3] : 0, t.substr(x.index, x[0].length)); if(r) return r; }
+  return null;
+}
+function aiSerialExcel(v){
+  const n = Number(v); if(!(n > 30000 && n < 80000)) return null;
+  const u = new Date(Math.round((n - 25569) * 864e5));
+  return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate());
+}
+function aiPlazoNormal(v){
+  const s = String(v == null ? '' : v).trim(); if(!s) return '';
+  const se = /^\d+(\.\d+)?$/.test(s) ? aiSerialExcel(s) : null; if(se) return aiFmtFecha(se);
+  const f = aiFechaDe(s); return f ? aiFmtFecha(f.d) : (s.length <= 20 ? s : '');
+}
+function aiFechaDePlazo(p){
+  const x = String(p || '').trim().match(/^(\d{1,2})[.\/-](\d{1,2})(?:[.\/-](\d{2,4}))?$/);
+  if(!x) return null; const r = aiMk(+x[1], +x[2], x[3] ? +x[3] : 0, ''); return r ? r.d : null;
+}
+function aiDiasTxt(p){
+  const d = aiFechaDePlazo(p); if(!d) return p ? '' : 'sin plazo';
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const n = Math.round((d - hoy) / 864e5);
+  return n < 0 ? 'vencido hace ' + (-n) + (n === -1 ? ' día' : ' días') : n === 0 ? 'vence hoy' : 'faltan ' + n + (n === 1 ? ' día' : ' días');
+}
+const AI_RE_COD = /(?:(?:exp(?:ediente)?|c[oó]digo(?:\s*\/\s*id)?|id)\s*\.?\s*)?(?:n[°º]\s*\.?\s*)?[:#]?\s*(?<![\d\/-]|\d[.,])(\d{3}\.\d{3}|\d{5,8})(?![.\/-]?\d)/gi;
+/* Una línea → una o más filas (si trae varios N° de expediente se separa en tramos). */
+function aiFilasDeLinea(linea){
+  let t = ' ' + String(linea || '').replace(/[\u00a0]/g, ' ').replace(/\t+/g, ' | ').replace(/[ ]{2,}/g, ' | ') + ' ';
+  t = t.replace(/(?<!\d)\d{1,2}\.\d{3}\.\d{3}\s*-\s*[\dkK](?![\dkK])|(?<!\d)\d{7,8}\s*-\s*[\dkK](?![\dkK])/g, ' | ');
+  const cods = Array.from(t.matchAll(AI_RE_COD));
+  if(cods.length <= 1) return cods.length ? [aiFilaDeTramo(t)] : [];
+  const sinCod = t.replace(AI_RE_COD, ' ');
+  if(!/[a-záéíóúñ]{3}/i.test(sinCod.replace(/\b(?:exp(?:ediente)?|c[oó]digo|plazo|vence|entrega|n[°º])\b/gi, ''))){
+    const pl = aiFechaDe(sinCod);
+    return cods.map(m => ({codigo: m[1].replace(/\D/g, ''), comuna: '', nombre: '', unidad: '', estado: '', plazo: pl ? aiFmtFecha(pl.d) : ''}));
+  }
+  const out = [];
+  cods.forEach((m, k) => {
+    const ini = k === 0 ? 0 : m.index, fin = k + 1 < cods.length ? cods[k + 1].index : t.length;
+    out.push(aiFilaDeTramo(t.slice(ini, fin)));
+  });
+  return out;
+}
+function aiFilaDeTramo(t){
+  const f = {codigo: '', comuna: '', nombre: '', unidad: '', estado: '', plazo: ''};
+  AI_RE_COD.lastIndex = 0;
+  const mc = AI_RE_COD.exec(t); AI_RE_COD.lastIndex = 0;
+  if(mc){ f.codigo = mc[1].replace(/\D/g, ''); t = t.slice(0, mc.index) + ' | ' + t.slice(mc.index + mc[0].length); }
+  const mp = t.match(/(?:plazo(?:\s+(?:de\s+entrega|m[aá]ximo))?|vence|vencimiento|entregar?|fecha\s+(?:de\s+entrega|l[ií]mite))\s*(?:el|al|hasta)?\s*[:\-]?\s*([^|]{0,32})/i);
+  let fe = mp ? aiFechaDe(mp[1]) : null;
+  if(fe) t = t.replace(mp[0], ' | ');
+  else { fe = aiFechaDe(t); if(fe) t = t.replace(fe.s, ' | '); }
+  if(fe) f.plazo = aiFmtFecha(fe.d);
+  const mr = t.match(/reposici[oó]n\s*\(\s*\d{4}\s*\)/i);
+  if(mr){ f.estado = mr[0].toUpperCase().replace(/\s+/g, ' '); f.unidad = 'REPOSICIÓN'; t = t.replace(mr[0], ' | '); }
+  const mu = t.match(/jur[ií]dico\s*\d+|\breposici[oó]n\b/i);
+  if(mu){ f.unidad = /jur/i.test(mu[0]) ? 'JURÍDICO ' + mu[0].replace(/\D/g, '') : 'REPOSICIÓN'; t = t.replace(mu[0], ' | '); }
+  const ce = aiComunaEn(t);
+  if(ce){ f.comuna = ce.comuna; t = t.slice(0, ce.i) + ' | ' + t.slice(ce.i + ce.l); }
+  let r = t.replace(/\b(?:nombre(?:\s+completo)?|solicitante|comuna(?:\s+de)?|plazo|exp(?:ediente)?|c[oó]digo|unidad|tipo|estado)\b\s*[:.]?/gi, ' | ')
+    .replace(/n[°º]\s*\.?/gi, ' | ').replace(/[•·▪►*_]+/g, ' ')
+    .replace(/(^|[\s|(])\d{1,4}(?=$|[\s|.)\-:,;])[.)\-:]?/g, '$1 | ');
+  r = r.split('|').map(x => x.replace(/^[\s,;:.\-–—()]+|[\s,;:\-–—()]+$/g, '').replace(/\s+/g, ' ')).filter(x => /[a-záéíóúñ]{2}/i.test(x));
+  const nom = r.join(' ').trim();
+  if(/[a-záéíóúñ]{3}/i.test(nom) && !/^(?:de|del|la|el|y)$/i.test(nom)) f.nombre = nom.toLocaleUpperCase('es');
+  return f;
+}
+function aiEsEncabezado(l){
+  const n = aiNorm(l); if(/\d{5}/.test(n)) return false;
+  return ['codigo', 'comuna', 'nombre', 'plazo', 'unidad', 'estado', 'expediente', 'solicitante'].filter(k => n.includes(k)).length >= 2;
+}
+/* Texto libre (lista, o el texto leído de un PDF/imagen). */
+function aiFilasDeTexto(texto, o){
+  o = o || {};
+  const out = [], sueltos = {nombres: [], comunas: []};
+  let plazoGeneral = '';
+  String(texto || '').split(/\r?\n/).forEach(l => {
+    if(!l.trim() || aiEsEncabezado(l)) return;
+    const filas = aiFilasDeLinea(l);
+    if(filas.length){ out.push(...filas); return; }
+    const pg = /plazo|entrega|vence|vencimiento|fecha\s+l[ií]mite/i.test(l) && aiFechaDe(l);
+    if(pg){ if(!plazoGeneral) plazoGeneral = aiFmtFecha(pg.d); return; }
+    const f = aiFilaDeTramo(' ' + l + ' ');
+    if(!o.soloConCodigo && (f.nombre || f.comuna)){ out.push(f); return; }
+    if(o.soloConCodigo){
+      const sinNum = !/\d/.test(l);
+      if(f.comuna && !f.nombre) sueltos.comunas.push(f.comuna);
+      else if(sinNum && f.nombre && f.nombre.split(' ').length >= 2 && l.trim() === l.trim().toUpperCase()) sueltos.nombres.push(f.nombre);
+    }
+  });
+  /* OCR que leyó la tabla por columnas: los N° quedan solos y los nombres en otras
+     líneas. Si calzan en cantidad, se juntan en orden. */
+  const solos = out.filter(f => f.codigo && !f.nombre);
+  if(solos.length && solos.length === out.length){
+    if(sueltos.nombres.length === solos.length) solos.forEach((f, i) => f.nombre = sueltos.nombres[i]);
+    if(sueltos.comunas.length === solos.length) solos.forEach((f, i) => { if(!f.comuna) f.comuna = sueltos.comunas[i]; });
+  }
+  out.plazoGeneral = plazoGeneral;
+  return out;
+}
+const AI_COLS = [['codigo', /c[oó]digo|^id$|^n[°º]?\s*(de\s*)?exp|expediente|^exp\b|^rol\s*exp/], ['comuna', /comuna/], ['nombre', /nombre|solicitante|beneficiari|postulante|interesad|requirente/],
+  ['estado', /estado|tramitaci/], ['unidad', /unidad|tipo/], ['plazo', /plazo|vence|vencimiento|entrega|fecha\s*l[ií]mite/], ['etapa', /^etapa/]];
+/* Tabla (filas × columnas), con o sin encabezado. */
+function aiFilasDeMatriz(m){
+  m = (m || []).map(r => (r || []).map(c => String(c == null ? '' : c).replace(/\s+/g, ' ').trim())).filter(r => r.some(c => c));
+  if(!m.length) return [];
+  if(m.length === 1 && !m[0].some(c => AI_COLS.some(([, re]) => re.test(aiNorm(c))))) return aiFilasDeTexto(m[0].join(' | '));
+  let hi = -1, mapa = null;
+  for(let i = 0; i < Math.min(3, m.length) && hi < 0; i++){
+    const mp = {}; let n = 0;
+    m[i].forEach((c, j) => {
+      const cn = aiNorm(c).trim(); if(!cn || cn.length > 40 || /\d{5}/.test(cn)) return;
+      for(const [k, re] of AI_COLS){ if(mp[k] === undefined && re.test(cn)){ mp[k] = j; n++; break; } }
+    });
+    if(n >= 2 || (n === 1 && mp.codigo !== undefined)){ hi = i; mapa = mp; }
+  }
+  const datos = m.slice(hi + 1);
+  const nc = Math.max(...datos.map(r => r.length), 0);
+  const parte = (j, fn) => { const l = datos.filter(r => r[j]); return l.length ? l.filter(r => fn(r[j])).length / l.length : 0; };
+  const esCod = c => /^(?:\d{3}\.\d{3}|\d{5,8})$/.test(c);
+  mapa = mapa || {};
+  if(mapa.codigo === undefined){
+    let mejor = -1, ms = 0;
+    for(let j = 0; j < nc; j++){ if(Object.values(mapa).includes(j)) continue; const s = parte(j, esCod); if(s > ms){ ms = s; mejor = j; } }
+    if(ms < .5) return aiFilasDeTexto(datos.map(r => r.join(' | ')).join('\n'));
+    mapa.codigo = mejor;
+  }
+  const libres = () => Array.from({length: nc}, (x, j) => j).filter(j => !Object.values(mapa).includes(j));
+  if(mapa.comuna === undefined){ const j = libres().find(j => parte(j, c => { const x = aiComunaEn(c); return x && x.l >= aiNorm(c).trim().length - 1; }) >= .5); if(j !== undefined) mapa.comuna = j; }
+  if(mapa.plazo === undefined){ const j = libres().find(j => parte(j, c => !!aiSerialExcel(c) || !!aiFechaDe(c) && c.length <= 24) >= .5); if(j !== undefined) mapa.plazo = j; }
+  if(mapa.unidad === undefined){ const j = libres().find(j => parte(j, c => /jur[ií]dico|reposici/i.test(c)) >= .5); if(j !== undefined) mapa.unidad = j; }
+  if(mapa.nombre === undefined){
+    let mejor = -1, ml = 0;
+    libres().forEach(j => { const l = datos.map(r => (r[j] || '').replace(/[^a-záéíóúñ ]/gi, '').length); const p = l.reduce((a, b) => a + b, 0) / (l.length || 1); if(p > ml){ ml = p; mejor = j; } });
+    if(ml >= 6) mapa.nombre = mejor;
+  }
+  const out = [];
+  datos.forEach(r => {
+    const g = k => mapa[k] === undefined ? '' : (r[mapa[k]] || '');
+    let codigo = g('codigo');
+    codigo = esCod(codigo) ? codigo.replace(/\D/g, '') : ((codigo.match(/(?<![\d.])(\d{3}\.\d{3}|\d{5,8})(?!\d)/) || [])[1] || '').replace(/\D/g, '');
+    const nombre = g('nombre');
+    if(!codigo && !nombre) return;
+    const com = g('comuna'), ce = com ? aiComunaEn(com) : null;
+    let unidad = g('unidad'); if(/jur[ií]dico\s*\d/i.test(unidad)) unidad = 'JURÍDICO ' + unidad.replace(/\D/g, ''); else if(/reposici/i.test(unidad)) unidad = 'REPOSICIÓN';
+    out.push({codigo, comuna: ce ? ce.comuna : com, nombre: nombre.toLocaleUpperCase('es'), unidad: unidad.toUpperCase(), estado: g('estado'), plazo: aiPlazoNormal(g('plazo')), etapa: g('etapa')});
+  });
+  return out;
+}
+/* Texto pegado: si viene en columnas (Excel/Word: tabuladores; CSV: ; o ,) se lee como tabla. */
+function aiMatrizDeTexto(t){
+  t = String(t || '').replace(/\r\n?/g, '\n');
+  const lineas = t.split('\n').filter(l => l.trim());
+  if(lineas.length < 1) return null;
+  let sep = null;
+  if(/\t/.test(t)) sep = '\t';
+  else if(lineas.length >= 2 && lineas.filter(l => l.includes(';')).length >= lineas.length * .7) sep = ';';
+  else if(lineas.length >= 2){ const n = lineas.map(l => aiPartirCsv(l, ',').length); if(n[0] >= 3 && n.every(x => x === n[0])) sep = ','; }
+  if(!sep) return null;
+  return aiCsv(t, sep);
+}
+function aiPartirCsv(l, sep){ return aiCsv(l, sep)[0] || []; }
+function aiCsv(t, sep){
+  const filas = []; let fila = [], c = '', comillas = false;
+  for(let i = 0; i < t.length; i++){
+    const ch = t[i];
+    if(comillas){ if(ch === '"'){ if(t[i + 1] === '"'){ c += '"'; i++; } else comillas = false; } else c += ch; continue; }
+    if(ch === '"' && !c.trim()) comillas = true;
+    else if(ch === sep){ fila.push(c); c = ''; }
+    else if(ch === '\n'){ fila.push(c); filas.push(fila); fila = []; c = ''; }
+    else c += ch;
+  }
+  fila.push(c); if(fila.some(x => x.trim())) filas.push(fila);
+  return filas;
+}
+function aiLeerTextoLibre(t){
+  const m = aiMatrizDeTexto(t);
+  return m && m.some(r => r.length >= 2) ? aiFilasDeMatriz(m) : aiFilasDeTexto(t);
+}
+/* Excel .xlsx: primera hoja, con sus textos compartidos. */
+async function aiLeerXlsx(file){
+  const ent = zipLeerBytes(new Uint8Array(await file.arrayBuffer()));
+  const xml = s => new DOMParser().parseFromString(s, 'application/xml');
+  let ss = [];
+  if(ent.some(e => e.nombre === 'xl/sharedStrings.xml')){
+    const d = xml(await zipTexto(ent, 'xl/sharedStrings.xml'));
+    ss = Array.from(d.getElementsByTagName('si'), si => Array.from(si.getElementsByTagName('t'), x => x.textContent).join(''));
+  }
+  const hojas = ent.filter(e => /^xl\/worksheets\/sheet\d+\.xml$/.test(e.nombre)).sort((a, b) => parseInt(a.nombre.replace(/\D/g, '')) - parseInt(b.nombre.replace(/\D/g, '')));
+  if(!hojas.length) throw new Error('El archivo no tiene hojas.');
+  const d = xml(await zipTexto(ent, hojas[0].nombre));
+  const col = r => { let n = 0; for(const ch of String(r).replace(/\d+/g, '')) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  return Array.from(d.getElementsByTagName('row'), row => {
+    const fila = [];
+    Array.from(row.getElementsByTagName('c')).forEach((c, k) => {
+      const tipo = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+      let x = '';
+      if(tipo === 's') x = ss[+(v && v.textContent)] || '';
+      else if(tipo === 'inlineStr') x = Array.from(c.getElementsByTagName('t'), y => y.textContent).join('');
+      else x = v ? v.textContent : '';
+      fila[c.getAttribute('r') ? col(c.getAttribute('r')) : k] = x;
+    });
+    return Array.from(fila, x => x == null ? '' : x);
+  });
+}
+async function aiTextoDeArchivo(file){
+  const b = new Uint8Array(await file.arrayBuffer());
+  let t = new TextDecoder('utf-8').decode(b);
+  if(t.includes('\ufffd')) t = new TextDecoder('windows-1252').decode(b);
+  return t.replace(/^\ufeff/, '');
+}
+
+/* ---------- ventana ---------- */
+function aiDefUnidad(){ return AI.tabla === 'tablaReposiciones' ? 'REPOSICIÓN' : 'JURÍDICO 2'; }
+function aiNombreTabla(t){ return (t || AI.tabla) === 'tablaReposiciones' ? 'Reposiciones' : 'Tramitación B'; }
+async function aiCargarExistentes(){
+  try{
+    const fr = await bgFrameAsignaciones(), d = fr && fr.contentDocument; if(!d) return;
+    AI.existentes = {};
+    d.querySelectorAll('table[data-table-id]').forEach(t => { AI.existentes[t.id] = new Set(Array.from(t.tBodies[0] ? t.tBodies[0].rows : [], r => r.cells[2] ? r.cells[2].textContent.trim() : '')); });
+    aiMarcar();
+  }catch(e){}
+}
+function abrirAgregarAsignaciones(tabla, fuente){
+  const m = q('modalAsigAdd'); if(!m) return;
+  if(tabla) AI.tabla = tabla;
+  m.querySelectorAll('input[name="aiDest"]').forEach(r => r.checked = r.value === AI.tabla);
+  const dl = q('aiComunasLista'); if(dl && !dl.options.length) dl.innerHTML = comunasMaulePlanas().map(c => `<option value="${aiEsc(c)}">`).join('');
+  aiFuente(fuente || AI.fuente || 'texto');
+  m.style.display = 'flex';
+  aiRender(); aiCargarExistentes();
+  setTimeout(() => { const t = m.querySelector('.ai-panel:not([hidden]) textarea'); if(t) t.focus(); }, 60);
+}
+function cerrarAgregarAsignaciones(){ const m = q('modalAsigAdd'); if(m) m.style.display = 'none'; }
+function aiFuente(k){
+  AI.fuente = k;
+  document.querySelectorAll('#modalAsigAdd .ai-fuentes button').forEach(b => { const on = b.dataset.fuente === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  document.querySelectorAll('#modalAsigAdd .ai-panel').forEach(p => p.hidden = p.dataset.panel !== k);
+}
+function aiEstado(html, tipo){ const e = q('aiEstado'); if(!e) return; e.innerHTML = html; e.className = 'ai-estado' + (tipo ? ' ' + tipo : ''); }
+function aiPlazoGlobal(){ const v = q('aiPlazo') && q('aiPlazo').value; if(!v) return ''; const [a, m, d] = v.split('-').map(Number); return aiFmtFecha(new Date(a, m - 1, d)); }
+function aiAgregar(filas, archivo, origen){
+  const g = aiPlazoGlobal();
+  if(filas.plazoGeneral && !g){
+    const d = aiFechaDePlazo(filas.plazoGeneral);
+    if(d){ q('aiPlazo').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  }
+  const pg = aiPlazoGlobal();
+  const ya = new Set(AI.filas.map(f => f.codigo).filter(Boolean));
+  let n = 0, rep = 0;
+  filas.forEach(f => {
+    if(f.codigo && ya.has(f.codigo)){ rep++; return; }
+    if(f.codigo) ya.add(f.codigo);
+    /* El plazo que trae la fila, o el que el documento dice para todas («Plazo de entrega: …»), manda sobre el general. */
+    const suyo = f.plazo || filas.plazoGeneral || '';
+    AI.filas.push(Object.assign({id: ++AI.sec, inc: true, codigo: '', comuna: '', nombre: '', unidad: '', estado: '', etapa: ''}, f, {plazo: suyo || pg, plazoPropio: !!suyo, archivo: archivo || null, origen: origen || AI.fuente}));
+    n++;
+  });
+  aiRender();
+  return {n, rep, plazo: filas.plazoGeneral || ''};
+}
+function aiResumenLectura(nombre, r, total){
+  if(!r.n && !r.rep) return `⚠️ ${nombre ? '<b>' + aiEsc(nombre) + '</b>: ' : ''}no encontré números de expediente. Revisa el formato o agrégalos con «✍️ A mano».`;
+  return `✅ ${nombre ? '<b>' + aiEsc(nombre) + '</b>: ' : ''}encontré <b>${total}</b> expediente${total === 1 ? '' : 's'}` + (r.plazo ? ` con plazo de entrega <b>${aiEsc(r.plazo)}</b> (lo dice el documento)` : '') + (r.rep ? ` (${r.rep} ya estaba${r.rep === 1 ? '' : 'n'} en la lista)` : '') + '. Revísalos abajo.';
+}
+function aiLeerPegado(id){
+  const ta = q(id); const t = ta ? ta.value : '';
+  if(!t.trim()){ aiEstado('Pega primero la lista o la tabla en el recuadro.', 'aviso'); return; }
+  const filas = aiLeerTextoLibre(t);
+  const r = aiAgregar(filas, null, AI.fuente);
+  aiEstado(aiResumenLectura('', r, filas.length), r.n ? 'ok' : 'aviso');
+  if(r.n) ta.value = '';
+}
+async function aiLeerArchivos(files){
+  files = Array.from(files || []); if(!files.length) return;
+  for(const archivo of files){
+    const nombre = archivo.name || 'pantallazo';
+    const esPdf = archivo.type === 'application/pdf' || /\.pdf$/i.test(nombre);
+    const esXlsx = /\.xlsx$/i.test(nombre) || /spreadsheetml/.test(archivo.type);
+    const esTxt = /\.(csv|tsv|txt)$/i.test(nombre) || /^text\//.test(archivo.type);
+    const esImg = /^image\//.test(archivo.type) || /\.(png|jpe?g|webp|bmp|gif)$/i.test(nombre);
+    try{
+      if(/\.xls$/i.test(nombre)){ aiEstado(`⚠️ <b>${aiEsc(nombre)}</b> es Excel antiguo (.xls). Guárdalo como .xlsx o copia las filas y pégalas en «📊 Tabla».`, 'aviso'); continue; }
+      if(esXlsx || esTxt){
+        const filas = esXlsx ? aiFilasDeMatriz(await aiLeerXlsx(archivo)) : aiLeerTextoLibre(await aiTextoDeArchivo(archivo));
+        const r = aiAgregar(filas, null, 'tabla');
+        aiEstado(aiResumenLectura(nombre, r, filas.length), r.n ? 'ok' : 'aviso');
+        continue;
+      }
+      if(!esPdf && !esImg){ aiEstado(`⚠️ No sé leer <b>${aiEsc(nombre)}</b>. Usa PDF, imagen, Excel (.xlsx) o CSV.`, 'aviso'); continue; }
+      aiEstado(`⏳ Leyendo <b>${aiEsc(nombre)}</b>…`, 'leyendo');
+      const prog = t => aiEstado(`⏳ <b>${aiEsc(nombre)}</b>: leyendo ${aiEsc(t)}`, 'leyendo');
+      const datos = esPdf ? await leerArchivoB(archivo) : await reducirImagenB(archivo);
+      const res = esPdf ? await textoDePdfB(datos, prog, false, true) : await textoDeImagenB(datos, prog, true);
+      const texto = (res && res.texto) || '';
+      AI.textos.push({nombre, texto});
+      const filas = aiFilasDeTexto(texto, {soloConCodigo: true});
+      const r = aiAgregar(filas, archivo, esPdf ? 'pdf' : 'imagen');
+      aiEstado(aiResumenLectura(nombre, r, filas.length) + (texto ? `<details><summary>Ver el texto leído</summary><pre>${aiEsc(texto)}</pre></details>` : ''), r.n ? 'ok' : 'aviso');
+    }catch(e){ aiEstado(`⚠️ No pude leer <b>${aiEsc(nombre)}</b>${e && e.message ? ' (' + aiEsc(e.message) + ')' : ''}. Prueba con otra imagen o copia los datos a mano.`, 'aviso'); }
+  }
+}
+function aiEstadoFila(f){
+  if(!f.codigo) return {c: 'mal', t: 'falta el N° de expediente'};
+  if(!/^\d+$/.test(f.codigo)) return {c: 'mal', t: 'el N° debe tener solo números'};
+  const ex = AI.existentes[AI.tabla];
+  if(ex && ex.has(f.codigo)) return {c: 'mal', t: 'ya está en ' + aiNombreTabla()};
+  if(AI.filas.some(g => g !== f && g.inc && g.codigo === f.codigo && g.id < f.id)) return {c: 'mal', t: 'repetido en esta lista'};
+  const otra = AI.tabla === 'tablaReposiciones' ? 'tablaTramitaciones' : 'tablaReposiciones';
+  if(AI.existentes[otra] && AI.existentes[otra].has(f.codigo)) return {c: 'ojo', t: 'también está en ' + aiNombreTabla(otra)};
+  if(!f.nombre) return {c: 'ojo', t: 'sin nombre'};
+  return {c: 'bien', t: ''};
+}
+function aiValidas(){ return AI.filas.filter(f => f.inc && aiEstadoFila(f).c !== 'mal'); }
+const AI_ICONO = {texto: '📝', tabla: '📊', pdf: '📄', imagen: '🖼️', mano: '✍️'};
+function aiRender(){
+  const tb = q('aiFilas'); if(!tb) return;
+  tb.innerHTML = AI.filas.map(f => `<tr data-id="${f.id}">
+    <td class="c"><input type="checkbox" data-k="inc" ${f.inc ? 'checked' : ''} aria-label="Incluir"></td>
+    <td><div class="ai-cod"><span class="ai-ori" title="${aiEsc((f.archivo ? f.archivo.name + ' · ' : '') + ({texto: 'Lista de texto', tabla: 'Tabla', pdf: 'PDF', imagen: 'Imagen', mano: 'A mano'}[f.origen] || ''))}">${AI_ICONO[f.origen] || ''}</span><input data-k="codigo" value="${aiEsc(f.codigo)}" inputmode="numeric" placeholder="N°"></div><small class="ai-nota"></small></td>
+    <td><input data-k="comuna" value="${aiEsc(f.comuna)}" list="aiComunasLista" placeholder="Comuna"></td>
+    <td><input data-k="nombre" value="${aiEsc(f.nombre)}" placeholder="Nombre completo"></td>
+    <td><input data-k="unidad" value="${aiEsc(f.unidad)}" placeholder="${aiEsc(aiDefUnidad())}"></td>
+    <td><input data-k="plazo" value="${aiEsc(f.plazo)}" placeholder="dd.mm" class="ai-pl${f.plazoPropio ? ' propio' : ''}"><small class="ai-dias"></small></td>
+    <td class="c"><button type="button" class="ai-quitar" title="Quitar esta fila" aria-label="Quitar">✕</button></td></tr>`).join('');
+  aiMarcar();
+}
+function aiMarcar(){
+  const tb = q('aiFilas'); if(!tb) return;
+  Array.from(tb.rows).forEach(tr => {
+    const f = AI.filas.find(x => x.id === +tr.dataset.id); if(!f) return;
+    const e = aiEstadoFila(f);
+    tr.className = (f.inc ? '' : 'fuera ') + 'ai-' + e.c;
+    const n = tr.querySelector('.ai-nota'); n.textContent = e.t; n.className = 'ai-nota ' + e.c;
+    const dd = tr.querySelector('.ai-dias'), dt = aiDiasTxt(f.plazo); dd.textContent = dt;
+    dd.className = 'ai-dias' + (/vencido|hoy/.test(dt) ? ' mal' : /faltan [1-3] d/.test(dt) ? ' ojo' : '');
+    tr.querySelector('.ai-pl').classList.toggle('propio', !!f.plazoPropio);
+  });
+  const val = aiValidas(), malos = AI.filas.filter(f => f.inc && aiEstadoFila(f).c === 'mal').length;
+  q('aiVacio').hidden = AI.filas.length > 0;
+  q('aiTablaWrap').hidden = !AI.filas.length;
+  q('aiCuenta').textContent = AI.filas.length ? `${AI.filas.length} fila${AI.filas.length === 1 ? '' : 's'}` : '';
+  q('aiVaciar').hidden = !AI.filas.length;
+  const b = q('aiConfirmar');
+  b.disabled = !val.length;
+  b.textContent = val.length ? `➕ Agregar ${val.length} asignaci${val.length === 1 ? 'ón' : 'ones'} a ${aiNombreTabla()}` : '➕ Agregar asignaciones';
+  const plazos = new Set(val.map(f => f.plazo || ''));
+  const pl = plazos.size === 1 ? [...plazos][0] : '';
+  q('aiResumen').innerHTML = !AI.filas.length ? '' : (val.length ? `${plazos.size > 1 ? 'Con distintos plazos' : pl ? `Plazo de entrega <b>${aiEsc(pl)}</b> (${aiEsc(aiDiasTxt(pl))})` : '<span class="ai-sinp">Sin plazo de entrega</span>'}` : '') + (malos ? ` · <span class="ai-mal">${malos} fila${malos === 1 ? '' : 's'} con problemas no se agregará${malos === 1 ? '' : 'n'}</span>` : '');
+  const pi = q('aiPlazoInfo'), g = aiPlazoGlobal();
+  if(pi) pi.textContent = g ? `→ ${g} · ${aiDiasTxt(g)}` : 'Sin plazo: elige una fecha o un atajo.';
+}
+function aiPonerPlazo(iso, todas){
+  q('aiPlazo').value = iso || '';
+  const g = aiPlazoGlobal();
+  AI.filas.forEach(f => { if(todas || !f.plazoPropio){ f.plazo = g; f.plazoPropio = false; } });
+  aiRender();
+}
+function aiAtajoPlazo(k){
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  let d = null;
+  if(/^\+\d+$/.test(k)){ d = new Date(hoy); d.setDate(d.getDate() + +k.slice(1)); }
+  else if(/^h\d+$/.test(k)){ d = (window.Regularito && Regularito.sumarHabiles) ? Regularito.sumarHabiles(hoy, +k.slice(1)) : null; if(!d){ d = new Date(hoy); let n = +k.slice(1); while(n){ d.setDate(d.getDate() + 1); if(d.getDay() % 6) n--; } } }
+  else if(k === 'fin'){ d = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0); }
+  const iso = d ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') : '';
+  aiPonerPlazo(iso, false);
+}
+async function aiConfirmar(){
+  const ok = aiValidas(); if(!ok.length) return;
+  const b = q('aiConfirmar'); b.disabled = true;
+  try{
+    const fr = await bgFrameAsignaciones(), w = fr && fr.contentWindow, d = fr && fr.contentDocument;
+    const tabla = d && d.getElementById(AI.tabla);
+    if(!tabla || !w.agregarFilaAsignada) throw new Error('No encontré la tabla de ' + aiNombreTabla() + '.');
+    const adj = new Map();
+    for(const f of ok) if(f.archivo && !adj.has(f.archivo)){ try{ adj.set(f.archivo, await guardarAdjuntoAsignado(f.archivo)); }catch(e){ adj.set(f.archivo, ''); } }
+    if(!d.getElementById('aiEstiloNueva')){ const st = d.createElement('style'); st.id = 'aiEstiloNueva'; st.textContent = '@keyframes aiNueva{0%,100%{box-shadow:inset 0 0 0 0 rgba(46,139,87,0)}30%,70%{box-shadow:inset 0 0 0 3px rgba(46,139,87,.8)}} tr.ai-nueva td{animation:aiNueva 1.3s ease 3}'; d.head.append(st); }
+    const nuevas = [];
+    ok.forEach(f => {
+      const fila = w.agregarFilaAsignada(tabla, {codigo: f.codigo, estado: f.estado || '', comuna: f.comuna, nombre: f.nombre, unidad: f.unidad || aiDefUnidad(), adjunto: f.archivo ? adj.get(f.archivo) || '' : '', archivo: f.archivo && adj.get(f.archivo) ? f.archivo.name : ''});
+      const pi = fila.querySelector('td:nth-child(9) input'); if(pi) pi.value = f.plazo || '';
+      if(f.etapa){ const es = fila.querySelector('.etapa-select'); const o = es && Array.from(es.options).find(o => aiNorm(o.value) === aiNorm(f.etapa)); if(o) es.value = o.value; }
+      fila.classList.add('ai-nueva'); setTimeout(() => fila.classList.remove('ai-nueva'), 4200);
+      nuevas.push(fila);
+    });
+    w.guardarDatos(); try{ w.calcularEstadisticas(); }catch(e){} try{ w.aplicarFiltroPerfil(); }catch(e){}
+    const btn = Array.from(d.querySelectorAll('.tab-btn')).find(x => (x.getAttribute('onclick') || '').includes(AI.tabla === 'tablaReposiciones' ? 'tabReposiciones' : 'tabTramitacion'));
+    if(btn && !btn.classList.contains('active')) btn.click();
+    AI.filas = AI.filas.filter(f => !ok.includes(f));
+    aiRender();
+    cerrarAgregarAsignaciones();
+    const plazos = new Set(ok.map(f => f.plazo || ''));
+    const msg = `Se agregaron ${ok.length} asignaci${ok.length === 1 ? 'ón' : 'ones'} a ${aiNombreTabla()}` + (plazos.size === 1 && [...plazos][0] ? ` con plazo de entrega ${[...plazos][0]}` : '') + '.';
+    if(q('statusLine')) q('statusLine').textContent = msg;
+    const vista = q('asignacionesView');
+    if(vista && vista.hidden){ const t = document.querySelector('#mainTabs button[data-tab="asignaciones"], [data-vista="asignaciones"]'); if(t) t.click(); }
+    setTimeout(() => { if(nuevas[0] && nuevas[0].offsetParent) nuevas[0].scrollIntoView({block: 'center', behavior: 'smooth'}); }, 150);
+  }catch(e){ aiEstado('⚠️ No pude agregar las asignaciones: ' + aiEsc(e.message || e), 'aviso'); }
+  finally{ b.disabled = false; aiMarcar(); }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const m = q('modalAsigAdd'); if(!m) return;
+  m.querySelectorAll('.ai-fuentes button').forEach(b => b.onclick = () => { aiFuente(b.dataset.fuente); const t = m.querySelector('.ai-panel:not([hidden]) textarea'); if(t) t.focus(); });
+  m.querySelectorAll('input[name="aiDest"]').forEach(r => r.onchange = () => { AI.tabla = r.value; aiRender(); });
+  q('aiLeerTexto').onclick = () => aiLeerPegado('aiTexto');
+  q('aiLeerTabla').onclick = () => aiLeerPegado('aiTabla');
+  q('aiFilaVacia').onclick = () => { aiAgregar([{codigo: '', nombre: ''}], null, 'mano'); const tr = q('aiFilas').lastElementChild; if(tr) tr.querySelector('[data-k="codigo"]').focus(); };
+  m.querySelectorAll('.ai-drop input[type=file]').forEach(inp => inp.onchange = () => { const f = Array.from(inp.files); inp.value = ''; aiLeerArchivos(f); });
+  m.querySelectorAll('.ai-drop').forEach(z => {
+    z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('sobre'); });
+    z.addEventListener('dragleave', () => z.classList.remove('sobre'));
+    z.addEventListener('drop', e => { e.preventDefault(); z.classList.remove('sobre'); aiLeerArchivos(e.dataTransfer.files); });
+  });
+  m.addEventListener('paste', e => {
+    const fs = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(f => /^image\//.test(f.type));
+    if(!fs.length) return;
+    e.preventDefault(); aiFuente('imagen');
+    aiLeerArchivos(fs.map((f, i) => new File([f], 'pantallazo' + (fs.length > 1 ? '-' + (i + 1) : '') + '.' + (f.type.split('/')[1] || 'png'), {type: f.type})));
+  });
+  q('aiPlazo').onchange = () => aiPonerPlazo(q('aiPlazo').value, false);
+  m.querySelectorAll('.ai-atajos button[data-pl]').forEach(b => b.onclick = () => aiAtajoPlazo(b.dataset.pl));
+  q('aiPlazoTodas').onclick = () => aiPonerPlazo(q('aiPlazo').value, true);
+  q('aiVaciar').onclick = () => { AI.filas = []; aiRender(); aiEstado(''); };
+  q('aiConfirmar').onclick = aiConfirmar;
+  const tb = q('aiFilas');
+  tb.addEventListener('input', e => {
+    const tr = e.target.closest('tr'), k = e.target.dataset.k; if(!tr || !k) return;
+    const f = AI.filas.find(x => x.id === +tr.dataset.id); if(!f) return;
+    if(k === 'inc') f.inc = e.target.checked;
+    else { f[k] = e.target.value.trim(); if(k === 'plazo') f.plazoPropio = true; }
+    aiMarcar();
+  });
+  tb.addEventListener('change', e => {
+    const tr = e.target.closest('tr'), k = e.target.dataset.k; if(!tr || !k) return;
+    const f = AI.filas.find(x => x.id === +tr.dataset.id); if(!f) return;
+    if(k === 'inc'){ f.inc = e.target.checked; aiMarcar(); }
+    if(k === 'plazo' && f.plazo){ const p = aiPlazoNormal(f.plazo); if(p !== f.plazo){ f.plazo = p; e.target.value = p; aiMarcar(); } }
+    if(k === 'comuna' && f.comuna){ const c = aiComunaEn(f.comuna); if(c && c.l >= aiNorm(f.comuna).trim().length - 1){ f.comuna = c.comuna; e.target.value = c.comuna; } }
+    if(k === 'codigo'){ const c = f.codigo.replace(/[.\s]/g, ''); if(c !== f.codigo){ f.codigo = c; e.target.value = c; aiMarcar(); } }
+    if(k === 'nombre'){ f.nombre = f.nombre.toLocaleUpperCase('es'); e.target.value = f.nombre; }
+  });
+  tb.addEventListener('click', e => {
+    const b = e.target.closest('.ai-quitar'); if(!b) return;
+    const id = +b.closest('tr').dataset.id; AI.filas = AI.filas.filter(f => f.id !== id); aiRender();
+  });
+  document.addEventListener('keydown', ev => { if(ev.key === 'Escape' && m.style.display === 'flex') cerrarAgregarAsignaciones(); });
+});
+
 async function guardarAdjuntoAsignado(archivo){
   const id='asignacion-'+crypto.randomUUID();
   await idbOpB('readwrite',store=>store.add({id,tipo:'adjuntoAsignacion',archivo}));
@@ -30915,7 +31463,7 @@ const FAQ = [
  f:'Funcionamiento del generador', t:['asignaciones','bitacora']},
 {id:'uAsig', cat:'Uso', q:'¿Cómo uso Asignaciones?',
  k:'asignaciones lista tercero plazo evaluacion excel exportar cerrada entregas',
- a:`<ul><li>Marca <b>¿Lista?</b> cuando el expediente queda terminado: se anota en la Bitácora como derivado a firma.</li><li><b>¿Cerrada por tercero?</b> lo deja finalizado <b>sin</b> tarea en la Bitácora.</li><li>Anota el <b>plazo</b> y la <b>evaluación</b> (+/−). Las tarjetas «Entregas por plazo» muestran el avance.</li><li>Puedes exportar a Excel.</li></ul>`,
+ a:`<ul><li>Marca <b>¿Lista?</b> cuando el expediente queda terminado: se anota en la Bitácora como derivado a firma.</li><li><b>¿Cerrada por tercero?</b> lo deja finalizado <b>sin</b> tarea en la Bitácora.</li><li>Anota el <b>plazo</b> y la <b>evaluación</b> (+/−). Las tarjetas «Entregas por plazo» muestran el avance.</li><li>Puedes exportar a Excel.</li><li>Para cargar asignaciones nuevas usa <b>➕ Agregar asignaciones</b>: lista de texto, tabla o Excel, PDF o imagen, con plazo de entrega.</li></ul>`,
  f:'Funcionamiento del generador', t:['asignaciones']},
 {id:'uBitacora', cat:'Uso', q:'¿Para qué sirve la Bitácora?',
  k:'bitacora tareas registro trabajo diario productos',
@@ -31716,6 +32264,10 @@ const FAQ = [
  k:'ocr lector firma timbre destacador color azul violeta tapa el nombre lee mal firma encima',
  a:`<p>Sí. Si la hoja tiene <b>tinta de color</b> (firma en lápiz azul, timbre violeta o azul, destacador), el lector la lee con y sin esa tinta y se queda con la mejor lectura. Así la firma ya no tapa el nombre de quien firma.</p><p>Si la firma es <b>casi negra</b> y cruza el nombre impreso, puede que ese nombre no se lea: revísalo en «Ver el texto leído».</p>`,
  f:'Funcionamiento del generador', t:['lectorDocumentos','informeB']},
+{id:'uAgregarAsig', cat:'Uso', q:'¿Cómo agrego asignaciones (desde una lista, tabla, PDF o imagen) con plazo de entrega?',
+ k:'agregar asignaciones cargar importar lista tabla excel csv plazo de entrega asignacion asignados nuevas',
+ a:`<p>En <b>Asignaciones</b> pulsa <b>➕ Agregar asignaciones</b> (botón verde, en Tramitación B o en Reposiciones). Se abre una ventana en 3 pasos:</p><ol><li><b>¿De dónde vienen?</b> 📝 una <b>lista de texto</b> (un expediente por línea: N°, comuna y nombre en cualquier orden) · 📊 una <b>tabla</b> pegada desde Excel/Word o un archivo <b>.xlsx/CSV</b> · 📄 un <b>PDF</b> · 🖼️ una <b>imagen</b> o pantallazo (también con Ctrl+V) · ✍️ <b>a mano</b>.</li><li><b>Plazo de entrega</b>: elige la fecha o un atajo (+7 días, 5 o 10 días hábiles, fin de mes). Si una línea o el documento trae su propio plazo («Plazo de entrega: 23 de diciembre»), lo respeto. Cada fila se puede cambiar.</li><li><b>Revisa</b> la tabla: marco en rojo lo que ya está asignado o no tiene N°, y te digo cuántos días faltan.</li></ol><p>Al confirmar, las filas quedan en la tabla con su <b>Plazo Máximo</b> y aparecen en «📅 Entregas por plazo». El PDF o la imagen queda adjunto a cada fila.</p><button type="button" class="rg-btn-ir" data-accion="agregarasig">➕ Abrir «Agregar asignaciones» →</button>`,
+ f:'Funcionamiento del generador', t:['asignaciones']},
 {id:'uAsigPdf', cat:'Uso', q:'¿Cómo exporto Asignaciones a PDF?',
  k:'exportar asignaciones pdf tramitacion b reposiciones imprimir guardar como pdf tabla',
  a:`<p>En <b>Asignaciones</b> usa <b>📄 Exportar Tramitación B a PDF</b> o <b>📄 Exportar Reposiciones a PDF</b>. Sale lo que estás viendo (con el filtro «Ver» que tengas puesto), con los colores y las estadísticas, en hoja <b>A4 horizontal</b>.</p><p>En la ventana de impresión elige <b>«Guardar como PDF»</b>.</p>`,
@@ -32052,6 +32604,7 @@ const VARIANTES = {
   uFormatoInsc:['como sale la inscripcion en el documento','formato de fojas numero y ano','como se redacta la inscripcion conservatoria','registro de propiedad del conservador de bienes raices como se escribe'],
   uSimboloGrado:['por que n° y no nº','por que sale n° y no nº','por que no usa nº','el signo del numero','art 11 con circulito','ordinal con grado'],
   uOcrFirma:['la firma tapa el nombre','el timbre no deja leer','documento con destacador amarillo','firma azul encima del texto'],
+  uAgregarAsig:['como agrego asignaciones','cargar asignaciones desde un pdf','agregar expedientes asignados con plazo','importar asignaciones desde excel','subir foto de las asignaciones','pegar lista de expedientes asignados','donde pongo el plazo de entrega de las asignaciones','me asignaron expedientes como los cargo'],
   uAsigPdf:['exportar asignaciones a pdf','imprimir tramitacion b','pdf de reposiciones','sacar en pdf las asignaciones'],
   uHusoAuto:['el mapa cambio el huso','me llevo a argentina','el mapa me mando a argentina','el mapa me lleva a otro pais','el punto sale en otro pais','huso 18 o 19 cual uso'],
   uMapaBorroso:['el mapa se ve borroso al acercar','map data not yet available','imagen satelital pixelada'],
@@ -32582,6 +33135,7 @@ cuerpo.addEventListener('click', e => {
   if(ac){
     if(ac.dataset.accion === 'errores' && typeof revisarErrores === 'function') revisarErrores();
     if(ac.dataset.accion === 'revexp' && typeof abrirRevisionExpediente === 'function'){ cerrar(); abrirRevisionExpediente(); }
+    if(ac.dataset.accion === 'agregarasig' && typeof abrirAgregarAsignaciones === 'function'){ cerrar(); abrirAgregarAsignaciones(); }
     if(ac.dataset.accion === 'sii' && typeof MAPA !== 'undefined'){ const t = document.querySelector('#mainTabs [data-tab="mapa"]'); if(t) t.click(); cerrar(); MAPA.abrirSii(ac.dataset.rol || '', ac.dataset.comuna || ''); }
     if(ac.dataset.accion === 'buscar'){ const bq = document.getElementById('busqGlobal'); if(bq && typeof bgBuscar === 'function'){ cerrar(); bq.value = ac.dataset.q || ''; bq.focus(); bgBuscar(bq.value); } }
   }
