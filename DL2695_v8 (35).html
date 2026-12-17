@@ -24834,14 +24834,43 @@ function escalarLienzoB(c, factor){
   return o;
 }
 /* escala de grises; la tinta o el sello rojo se descartan (el texto de deslindes es negro, azul o gris) */
-function grisesDeLienzoB(c, quitarRojo){
+/* quitarColor: borra la tinta de color (firma en lápiz azul, timbre violeta o azul, destacador,
+   logo) y deja solo el texto negro o gris, que es lo que se escribió a máquina. */
+function grisesDeLienzoB(c, quitarRojo, quitarColor){
   const d = c.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, c.width, c.height).data;
   const n = c.width * c.height, g = new Uint8Array(n);
   for(let i = 0, j = 0; i < n; i++, j += 4){
     const r = d[j], gg = d[j + 1], b = d[j + 2];
-    g[i] = (quitarRojo && r > gg + 55 && r > b + 45) ? 255 : ((r * 77 + gg * 150 + b * 29) >> 8);
+    if(quitarRojo && r > gg + 55 && r > b + 45){ g[i] = 255; continue; }
+    const lum = (r * 77 + gg * 150 + b * 29) >> 8;
+    if(quitarColor){
+      /* cuanto más color tiene el punto, más se aclara (el borde suave de un timbre también se va);
+         el texto negro o gris, aunque la foto salga amarillenta, queda igual */
+      const mx = r > gg ? (r > b ? r : b) : (gg > b ? gg : b), mn = r < gg ? (r < b ? r : b) : (gg < b ? gg : b), dif = mx - mn;
+      if(mx > 90 && dif > 18){ const wc = Math.min(1, (dif - 18) / 40); g[i] = lum + (255 - lum) * wc; continue; }
+    }
+    g[i] = lum;
   }
   return g;
+}
+/* Proporción de la hoja con tinta de color (azul, violeta, verde, destacador…); se mira 1 de cada 9 puntos. */
+function tintaDeColorB(c){
+  const k = Math.min(1, 1400 / Math.max(c.width, c.height)), cc = escalarLienzoB(c, k);
+  const d = cc.getContext('2d', {willReadFrequently: true}).getImageData(0, 0, cc.width, cc.height).data;
+  /* se salta el 12 % superior: ahí va el logo en color del Ministerio, que no estorba la lectura */
+  let n = 0, t = 0;
+  for(let j = Math.floor(cc.height * 0.12) * cc.width * 4; j < d.length; j += 12){
+    const r = d[j], gg = d[j + 1], b = d[j + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+    t++; if(mx - mn > 70 && mx > 100 && !(r > gg + 55 && r > b + 45)) n++;
+  }
+  return t ? n / t : 0;
+}
+/* Calidad de una lectura: palabras leídas con seguridad menos manchas dudosas (sirve para elegir
+   entre leer con o sin la tinta de color). */
+function calidadOcrB(r){
+  const ps = r.palabras || [];
+  const buenas = ps.filter(p => p.c >= 80 && /[\p{L}\p{N}]{2,}/u.test(p.t)).length, malas = ps.filter(p => p.c < 45).length;
+  return puntajeOcr(r) * 4 + buenas - malas * 0.7;
 }
 function lienzoDeGrisesB(g, w, h){
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -24945,7 +24974,7 @@ function prepararLienzoOcrB(c, o){
   const ancho = o.ancho || 3000;
   let k = ancho / c.width; if(k > 4) k = 4; if(k < 0.5) k = 0.5;        // se agranda lo pequeño, se achica lo gigante
   let cc = escalarLienzoB(c, k), w = cc.width, h = cc.height;
-  let g = grisesDeLienzoB(cc, o.rojo);
+  let g = grisesDeLienzoB(cc, o.rojo, o.color);
   if(o.fondo) g = aplanarFondoB(g, w, h);
   if(o.enderezar){
     const ang = estimarInclinacionB(g, w, h);
@@ -25162,6 +25191,8 @@ function limpiarRuidoOcr(t){
   // «artículo 89 del D.L. 2.695»: el D.L. no tiene tantos artículos; es «8°» con el círculo leído como 9
   x = x.replace(/(art[íi]culos?[ \t]+\d{1,3})[*'](?=[\s,.;])/gi, '$1°');
   x = x.replace(/(art[íi]culo[ \t]+)([1-9])9(?=[ \t]+del?[ \t]+(?:D\.?\s?L\.?|Decreto))/gi, (m, a, d) => +d >= 6 ? a + d + '°' : m);
+  // «Art. 110 y siguientes del D.L. N° 2.695»: el D.L. no llega al artículo 100; el «°» se leyó como 0 o 9
+  x = x.replace(/(\bart(?:[íi]culos?|s?\.)\s*)([1-9]\d)[09](?=[ \t\n]+(?:y[ \t\n]+siguientes[ \t\n]+)?del?[ \t\n]+D\.?\s?L\.?[ \t]*(?:N[°º][ \t]*)?2\.?695)/gi, (m, a, d) => +d <= 60 ? a + d + '°' : m);
   x = x.replace(/(\d)\s?m\s?[”"'’*?2](?=[\s.,;:)]|$)/gm, '$1 m²');
   x = x.replace(/(^|[\s(])_+([A-Za-z])_+(?=[\s.,;:óoÓO]|$)/gm, '$1$2 ').replace(/\s_(?=\s)/g, ' ');
   // cifras partidas por el OCR: «29. 015. 578» → «29.015.578»; «s 22.866.055» → «$ 22.866.055»
@@ -25181,7 +25212,7 @@ function limpiarRuidoOcr(t){
     const s = l.replace(/\s/g, ''); if(!s) return true;
     const a = (s.match(/[\p{L}\p{N}]/gu) || []).length;
     if(a < 2 || a / s.length < 0.5) return false;
-    return /\p{L}{3,}|\d{2,}|^\s*(?:ha|m2|m²|há|has)\.?\s*$/iu.test(l);
+    return /\p{L}{3,}|\d{2,}|^\s*(?:ha|m2|m²|há|has)\.?\s*$/iu.test(l) || /^\s*(?:[A-ZÑ]\.\s?){2,4}\s*$/.test(l);
   }).join('\n');
   return x.replace(/\n{3,}/g, '\n\n');
 }
@@ -25245,9 +25276,21 @@ async function ocrDeLienzoB(lienzo, progreso, rapido){
      los rumbos reconocidos), no se hacen las demás. */
   let mejor = null;
   const total = rapido ? 1 : ESTRATEGIAS_OCR_B.length;
+  /* Hoja con firma en lápiz azul, timbre o destacador: se lee también sin la tinta de color y se queda
+     la versión que lee más palabras con seguridad (así la firma no tapa el nombre de quien firma). */
+  let conColor = null;
+  try{ if(!rapido && tintaDeColorB(lienzo) > 0.0015) conColor = 'probar'; }catch(e){}
   for(let i = 0; i < total; i++){
     progreso && progreso(i ? 'mejorando la lectura (pasada ' + (i + 1) + ' de ' + total + ')' : 'leyendo');
-    const r = await reconocerLienzoB(w, lienzo, ESTRATEGIAS_OCR_B[i]);
+    const est = ESTRATEGIAS_OCR_B[i];
+    let r = await reconocerLienzoB(w, lienzo, conColor === true ? Object.assign({}, est, {o: Object.assign({}, est.o, {color: true})}) : est);
+    if(conColor === 'probar'){
+      progreso && progreso('leyendo sin la tinta de color (firma, timbre)');
+      const rc = await reconocerLienzoB(w, lienzo, Object.assign({}, est, {o: Object.assign({}, est.o, {color: true})}));
+      /* la tinta de color nunca es lo escrito a máquina: se prefiere leer sin ella, salvo que así se pierdan palabras */
+      conColor = calidadOcrB(rc) >= calidadOcrB(r) * 0.97;
+      if(conColor) r = rc;
+    }
     if(!mejor || puntajeOcr(r) > puntajeOcr(mejor)) mejor = r;
     if(lecturaOcrSuficiente(mejor)) break;
   }
@@ -25593,7 +25636,9 @@ function extraerDatosInformeTecnico(t){
   const d = {};
   /* N° de plano: «07106 - 21.738 - S.R.», «Plano N° 07408-22.770-S.R.» */
   const pl = una.match(/\b(0?7\d{3})\s*[-–—]\s*(\d{1,3}(?:[.,]\d{3})*|\d{3,6})\s*[-–—]?\s*(S\s*\.?\s*[RU])\s*\.?/i)
-    || una.match(/plano\s*(?:catastral\s*)?(?:n[°º.ro]*\s*)?:?\s*(0?7\d{3})\s*[-–—]\s*(\d{1,3}(?:[.,]\d{3})*|\d{3,6})/i);
+    || una.match(/plano\s*(?:catastral\s*)?(?:n[°º.ro]*\s*)?:?\s*(0?7\d{3})\s*[-–—]\s*(\d{1,3}(?:[.,]\d{3})*|\d{3,6})/i)
+    /* el OCR a veces se salta el primer guion: «07405  23.060 - S.R.» */
+    || una.match(/\b(0?7\d{3})\s+[-–—~_]?\s*(\d{1,3}[.,]\d{3})\s*[-–—~_]?\s*(S\s*\.?\s*[RU])\s*\./i);
   if(pl) d.plano = {num: pl[1] + ' - ' + pl[2].replace(',', '.'), sigla: pl[3] ? 'S.' + pl[3].replace(/[^RU]/gi, '').toUpperCase() + '.' : ''};
   /* Rol de avalúo / rol matriz: «Rol N° 153-59», «Rol Matriz: 2513-79» */
   const rolAv = una.match(/\brol\s+(?:de\s+)?aval[uú]o(?:\s+fiscal)?(?:\s+s\.?\s*i\.?\s*i\.?)?\s*(?:n[°º.ro]*)?\s*[:.]?\s*(\d{1,5}\s*[-–]\s*\d{1,5})/i);
