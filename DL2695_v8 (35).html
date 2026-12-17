@@ -25423,6 +25423,8 @@ function extraerDatosDoc(doc){
     try{ if(parsearDeslindes(limpio).hallados) d.deslindes = limpio.split('\n').map(l => l.replace(/[ \t]+$/, '')).join('\n').replace(/\n{3,}/g, '\n\n').trim(); }catch(e){}
   }
   if(doc.tipo === 'rechazo') Object.assign(d, datosInformeRechazo(doc.texto, d));
+  /* Rural o urbano: lo que diga el documento o, si no, la sigla del plano (S.R. / S.U.) */
+  if(!d.tipoBien){ const tb = tipoBienDeTexto(doc.texto, d.plano); if(tb){ d.tipoBien = tb.v; d.tipoBienPor = tb.por; } }
   /* En el informe técnico no se toman deslindes ni hechos de la minuta, y viceversa. */
   if(doc.tipo === 'minuta' || doc.tipo === 'plano'){ delete d.hechos; delete d.hechosTexto; delete d.anios; delete d.suma; delete d.titulo; }
   return d;
@@ -25449,8 +25451,8 @@ function datosInformeRechazo(texto, base){
   if(sol) d.solicitante = sol[1].trim();
   const sec = una.match(/ubicad[oa]\s+en\s+(?:el\s+)?(?:sector|lugar)\s+(.{3,90}?)\s*,\s*(?:provincia|comuna|regi[oó]n)/i);
   if(sec) d.ubicacion = sec[1].trim();
-  const tb = una.match(/inmueble\s+(RURAL|URBANO)\b/i);
-  if(tb) d.tipoBien = /^u/i.test(tb[1]) ? 'Urbano' : 'Rural';
+  const tb = tipoBienDeTexto(una, (base && base.plano) || null);
+  if(tb){ d.tipoBien = tb.v; d.tipoBienPor = tb.por; }
   d.motivoRechazo = /transfiri[oó]\s+(?:los\s+|sus\s+)?derechos|vendi[oó]|actual\s+propietari/i.test(una) ? 'transfiere'
     : /ocupad[oa]\s+por\s+(?:un\s+)?tercer|ocupaci[oó]n\s+de\s+(?:un\s+)?tercer|tercero\s+ocupa/i.test(una) ? 'ocupa'
     : /eriazo|sin\s+moradores|no\s+se\s+encontr(?:[oó]|aron)\s+moradores/i.test(una) ? 'moradores'
@@ -25475,6 +25477,34 @@ function claveDato(k, v){
   if(k === 'hechos') return '';
   return normTxt(typeof v === 'string' ? v : JSON.stringify(v)).replace(/[^a-z0-9]/g, '');
 }
+/* Rural o urbano, según lo que diga el documento: «El inmueble es de carácter Rural», «inmueble rural»,
+   «predio urbano», «Tipo de bien: Urbano», «Zona: rural», «fuera del límite urbano»… Si el texto no lo
+   dice, se toma de la sigla del plano (S.R. rural · S.U. urbano). No cuenta el texto legal genérico
+   («inmuebles rurales o urbanos», «un inmueble rural o urbano»). Devuelve {v, por} o null. */
+function tipoBienDeTexto(una, plano){
+  const t = String(una || '').replace(/\s+/g, ' ');
+  const Z = '(rura[l1I|]|urban[oa])\\b(?!\\s*(?:[oy/,]|e)\\s*(?:rura|urban))';
+  const val = m => /^u/i.test(m) ? 'Urbano' : 'Rural';
+  const cita = (m, i) => { const x = t.slice(i, i + m.length).trim(); return x.length > 70 ? x.slice(0, 67) + '…' : x; };
+  const reglas = [
+    /* «El inmueble es de carácter Rural», «inmueble rural», «predio urbano», «el terreno es urbano» */
+    new RegExp('\\b(?:inmueble|predio|terreno|propiedad|bien\\s+ra[ií]z|lote|sitio|parcela|bien)\\s+'
+      + '(?:(?:es|ser[áa]|resulta|queda|se\\s+encuentra\\s+en(?:\\s+(?:el|la))?|corresponde\\s+a\\s+(?:un|una)\\s+(?:inmueble|predio|zona|[áa]rea))\\s+)?'
+      + '(?:(?:de\\s+)?(?:car[áa]cter|calidad|naturaleza|tipo|zona|[áa]rea|sector)\\s+)?(?:de\\s+)?' + Z, 'i'),
+    /* «Tipo de bien: Urbano», «Carácter: Rural», «Zona : URBANA», «Calidad del inmueble Rural» */
+    new RegExp('\\b(?:tipo\\s+de\\s+(?:bien|inmueble|predio|propiedad)|car[áa]cter(?:\\s+del\\s+(?:inmueble|predio|bien))?|calidad\\s+del\\s+(?:inmueble|predio|bien)'
+      + '|zona|clasificaci[oó]n|ubicaci[oó]n\\s+(?:territorial|urbana|rural)?)\\s*[:\\-]?\\s*(?:es\\s+)?(?:de\\s+)?(?:car[áa]cter\\s+)?' + Z, 'i')
+  ];
+  for(const re of reglas){
+    const m = re.exec(t);
+    if(m && !/\bno\s+(?:es\s+)?(?:de\s+)?$/i.test(t.slice(Math.max(0, m.index - 14), m.index))) return {v: val(m[1]), por: '«' + cita(m[0], m.index) + '»'};
+  }
+  /* límite urbano: «fuera del límite urbano» → rural · «dentro del radio urbano» → urbano */
+  const lim = /\b(fuera|dentro)\s+del?\s+(?:l[íi]mite|radio|[áa]rea)\s+urban[oa]\b/i.exec(t);
+  if(lim) return {v: /^f/i.test(lim[1]) ? 'Rural' : 'Urbano', por: '«' + cita(lim[0], lim.index) + '»'};
+  if(plano && plano.sigla) return {v: plano.sigla === 'S.U.' ? 'Urbano' : 'Rural', por: 'la sigla del plano (' + plano.sigla + ')'};
+  return null;
+}
 function textoDato(k, v){
   if(k === 'superficie' || k === 'supRol') return v.valor + ' ' + (v.unidad === 'ha' ? 'ha' : 'm²');
   if(k === 'plano') return v.num + (v.sigla ? ' ' + v.sigla : '');
@@ -25486,7 +25516,7 @@ function datosCombinados(){
   const listos = _lector.docs.filter(d => d.estado === 'listo' && d.datos);
   const out = {_fuente: {}, _otros: {}};
   const claves = ['expediente', 'comuna', 'ubicacion', 'plano', 'rol', 'rolMatriz', 'superficie', 'supRol', 'avaluoTotal', 'avaluoProporcional',
-    'hechosTexto', 'hechos', 'anios', 'suma', 'titulo', 'solicitante', 'genero', 'generoPor', 'fecha', 'deslindes', 'tipoBien', 'rechazo', 'motivoRechazo', 'tercero', 'fechaVisita'];
+    'hechosTexto', 'hechos', 'anios', 'suma', 'titulo', 'solicitante', 'genero', 'generoPor', 'fecha', 'deslindes', 'tipoBien', 'tipoBienPor', 'rechazo', 'motivoRechazo', 'tercero', 'fechaVisita'];
   claves.forEach(k => {
     const orden = PRIORIDAD_DATO[k] || ['informe', 'minuta', 'rechazo', 'plano'];
     const con = listos.filter(d => d.datos[k] != null && !(Array.isArray(d.datos[k]) && !d.datos[k].length))
@@ -25826,7 +25856,7 @@ function filasOcrGeneralBase(d){
   if(d.solicitante) f.push({k: 'solicitante', t: 'Solicitante' + (d.genero ? ' · ' + TRATO_TXT[d.genero] + ' (según ' + ({tratamiento: '«don/doña» del documento', 'redacción': 'la redacción del documento', nombre: 'el nombre', 'razón social': 'la razón social'}[d.generoPor] || 'el documento') + ')' : d.generoDuda ? ' · ⚠ revisa don/doña' : ''), v: d.solicitante, actual: (sols()[0] || {}).nombre || ''});
   if(d.fecha) f.push({k: 'fecha', t: 'Fecha del informe técnico', v: d.fecha.mes + ' de ' + d.fecha.anio, actual: fechaInformeTecnicoB()});
   if(d.deslindes) f.push({k: 'deslindes', t: 'Deslindes → minuta', v: d.deslindes, actual: val('bDeslindes'), largo: true});
-  if(d.tipoBien) f.push({k: 'tipoBien', t: 'Tipo de bien', v: d.tipoBien, actual: ''});
+  if(d.tipoBien) f.push({k: 'tipoBien', t: 'Tipo de bien (rural o urbano)', v: d.tipoBien, por: d.tipoBienPor, actual: val('tipoBien')});
   if(d.rechazo){
     const mot = MOTIVOS_OCR_RECHAZO[d.motivoRechazo || ''] || MOTIVOS_OCR_RECHAZO[''];
     f.push({k: 'rechazo', t: 'Resultado de la etapa técnica → No procede continuar', v: d.motivoRechazo || '', motivo: mot.t, actual: esBPositivo() ? '' : 'No procede continuar'});
@@ -25844,7 +25874,7 @@ function mostrarResultadoOcrGeneral(d){
       + `<td>${x.fuente ? `<div class="hint lector-fuente">de: ${escaparHtml(x.fuente)}</div>` : ''}${x.otros && x.otros.length ? `<div class="lector-difiere">⚠ No coincide · ${x.otros.map(escaparHtml).join(' · ')}</div>` : ''}${x.largo ? `<textarea data-v="${x.k}" rows="4">${escaparHtml(x.v)}</textarea>`
         : x.k === 'titulo' ? `<select data-v="titulo">${Object.entries(TITULO_APARENTE_BC).map(([k, t]) => `<option value="${k}"${k === x.modo ? ' selected' : ''}>${escaparHtml(t)}</option>`).join('')}</select>${x.modo ? '' : `<div class="hint">leído: ${escaparHtml(x.v)}</div>`}`
         : x.k === 'rechazo' ? `<select data-v="rechazo">${Object.entries(MOTIVOS_OCR_RECHAZO).map(([k, m]) => `<option value="${k}"${k === x.v ? ' selected' : ''}>${escaparHtml(m.t)}</option>`).join('')}</select><div class="hint">marca «No procede continuar» y el motivo del rechazo</div>`
-        : x.k === 'tipoBien' ? `<select data-v="tipoBien"><option${x.v === 'Rural' ? ' selected' : ''}>Rural</option><option${x.v === 'Urbano' ? ' selected' : ''}>Urbano</option></select>`
+        : x.k === 'tipoBien' ? `<select data-v="tipoBien"><option${x.v === 'Rural' ? ' selected' : ''}>Rural</option><option${x.v === 'Urbano' ? ' selected' : ''}>Urbano</option></select>${x.por ? `<div class="hint">según ${escaparHtml(x.por)}</div>` : ''}`
         : x.k === 'suma' ? `<select data-v="suma"><option value="si"${x.v === 'Sí' ? ' selected' : ''}>Sí</option><option value="no"${x.v === 'Sí' ? '' : ' selected'}>No (por sí)</option></select>`
         : (x.k === 'superficie' || x.k === 'supRol') ? `<div class="ocr-gen-sup"><input type="text" data-v="${x.k}" value="${escapeAttr(x.v)}"><select data-u="${x.k}"><option value="m2"${x.unidad === 'ha' ? '' : ' selected'}>m²</option><option value="ha"${x.unidad === 'ha' ? ' selected' : ''}>ha</option></select></div><div class="hint">${x.k === 'supRol' ? 'la del rol (para el avalúo proporcional) · ' : x.deTabla ? 'superficie total de la minuta (no la de cada lote) · ' : 'la que se regulariza · '}leído en <b>${x.unidad === 'ha' ? 'hectáreas (ha)' : 'metros cuadrados (m²)'}</b></div>`
         : `<input type="text" data-v="${x.k}" value="${escapeAttr(x.v)}">`}</td></tr>`).join('')
