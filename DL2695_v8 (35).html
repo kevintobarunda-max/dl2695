@@ -23051,10 +23051,16 @@ function revisarErrores(){ mostrarModalErrores(detectarErrores(), null); }
 const REVEXP_TAB_B = ['informeB', 'resolucionB', 'notificacionB'];
 const revexpPlano = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const revexpNombreTab = t => { const b = document.querySelector(`#mainTabs button[data-tab="${t}"]`); return b ? b.textContent.replace(/[▸▾►▼]/g, '').trim() : t; };
-function revexpCampoSol(i, k){ return `#solicitantesWrap input[oninput^="updateSolicitante(${i},'${k}'"]`; }
+function revexpCampoSol(i, k){ return `#solicitantesWrap input[oninput^="updateSolicitante(${i},'${k}'"], #solicitantesWrap input[oninput*=" updateSolicitante(${i},'${k}'"]`; }
+function revexpTabDoc(){
+  const t = activeMainTab();
+  if(typeof TABS_TEXTO !== 'undefined' && TABS_TEXTO.indexOf(t) >= 0) return t;
+  return (state && state.ultimaTabDoc) || 'informe';
+}
 function revisionExpediente(){
   const items = [], add = (nivel, titulo, detalle, campo) => items.push({nivel, titulo, detalle: detalle || '', campo: campo || ''});
-  const tab = activeMainTab(), enB = REVEXP_TAB_B.includes(tab), enC = /C$/.test(tab);
+  /* Desde Bitácora, Oficios, Asignaciones, etc. se revisa el último documento abierto. */
+  const tab = revexpTabDoc(), enB = REVEXP_TAB_B.includes(tab), enC = /C$/.test(tab);
   const v = id => String(val(id) || '').trim();
   /* --- 1. Datos que faltan --- */
   const req = [];
@@ -23183,6 +23189,12 @@ function irAlDatoRevision(campo){
   cerrarRevisionExpediente();
   const buscar = () => /^[#\[]/.test(campo) ? document.querySelector(campo) : q(campo);
   let el = buscar(); if(!el) return;
+  /* Si estás en Bitácora, Oficios, Asignaciones u otra vista sin documento, primero vuelve al documento. */
+  if(typeof TABS_TEXTO !== 'undefined' && TABS_TEXTO.indexOf(activeMainTab()) < 0){
+    const destino = /^b[A-Z]/.test(campo) ? 'informeB' : /^c[A-Z]/.test(campo) ? 'resolucionC' : revexpTabDoc();
+    const b = document.querySelector(`#mainTabs [data-tab="${destino}"]`);
+    if(b){ b.click(); try{ cerrarRevisionC(); }catch(e){} el = buscar() || el; }
+  }
   if(document.body.classList.contains('lado-oculto') && el.closest('#sidePanel')){ document.body.classList.remove('lado-oculto'); try{ localStorage.setItem('dl2695_lado_oculto', '0'); }catch(e){} }
   for(let d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
   if(!el.offsetParent){
