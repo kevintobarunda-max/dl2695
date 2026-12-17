@@ -1115,6 +1115,34 @@ body[data-documento="resolucionRep"][data-rep-fundamentos-auto="no"] #sidePanel 
 
   .sol-gen-nota{margin:4px 0 0;font-size:12px;color:#2e6b45;}
   .sol-gen-nota.duda{color:#8a5a00;}
+
+/* 🩺 Revisar expediente */
+#btnRevExp{font-size:12.5px !important;font-weight:700 !important;padding:3px 10px !important;background:#e9f6ee !important;color:#1f5e3a !important;border:1px solid #bfe3cc !important;border-radius:7px !important;display:inline-flex;align-items:center;gap:6px}
+#btnRevExp:hover{background:#d8f0e1 !important}
+#btnRevExp .rx-badge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;font-size:11px;line-height:18px;text-align:center;background:#c9d3df;color:#fff}
+#btnRevExp .rx-badge.mal{background:#c0262f} #btnRevExp .rx-badge.ojo{background:#d48a00} #btnRevExp .rx-badge.bien{background:#2e8b57}
+.rx-lado{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0 0 10px;padding:8px 12px;border:1px solid #bfe3cc;background:#eef8f2;color:#1f5e3a;border-radius:9px;cursor:pointer;text-align:left;font-size:13.5px}
+.rx-lado:hover{background:#dff1e6}.rx-lado small{display:block;font-size:11.5px;color:#4a6b57;font-weight:400}
+.rx-lado .rx-badge,#btnRevExp .rx-badge{min-width:20px;height:20px;padding:0 6px;border-radius:10px;font-size:11.5px;font-weight:700;line-height:20px;text-align:center;background:#c9d3df;color:#fff}
+.rx-lado .rx-badge.mal{background:#c0262f}.rx-lado .rx-badge.ojo{background:#d48a00}.rx-lado .rx-badge.bien{background:#2e8b57}
+@media (max-width:1649px){ #btnRevExp{padding:3px 7px !important;gap:4px} #btnRevExp .rx-et{display:none} }
+.rx-box{max-width:720px !important;width:min(720px,94vw);max-height:88vh;overflow:auto;position:relative}
+.rx-x{position:absolute;top:10px;right:12px;border:0;background:#eef2f7;border-radius:50%;width:30px;height:30px;cursor:pointer;font-size:14px;color:#445}
+.rx-res{background:#f5f8fc;border:1px solid #e1e8f1;border-radius:10px;padding:10px 12px;margin:4px 0 12px}
+.rx-barra{height:10px;background:#e3e8ef;border-radius:6px;overflow:hidden}.rx-barra span{display:block;height:100%;border-radius:6px;transition:width .4s}
+.rx-num{font-size:13px;color:#445;margin:6px 0}.rx-num b{font-size:16px}
+.rx-chips{display:flex;flex-wrap:wrap;gap:6px}.rx-c{font-size:12px;font-weight:700;border-radius:12px;padding:2px 10px;background:#fff;border:1px solid #dde3ea}
+.rx-c.rx-error{color:#a3231c}.rx-c.rx-aviso{color:#9a6400}.rx-c.rx-falta{color:#1f4e8c}.rx-c.rx-nota{color:#556}
+.rx-ok{background:#e6f4ea;border-left:4px solid #2e8b57;border-radius:8px;padding:10px 12px;margin-bottom:10px;color:#1f5e3a}
+.rx-sec{margin:0 0 10px}.rx-sec-t{font-weight:700;font-size:13.5px;color:#334;margin:0 0 6px}.rx-sec-t small{color:#778;font-weight:400}
+.rx-item{display:flex;align-items:center;gap:10px;border-left:4px solid #ccc;background:#f7f7f4;border-radius:6px;padding:7px 10px;margin:0 0 6px;font-size:13px}
+.rx-item .rx-txt{flex:1;min-width:0}.rx-item .rx-txt div{color:#555;font-size:12.3px;margin-top:2px}
+.rx-item.rx-error{border-color:#b23a2f;background:#fbeeec}.rx-item.rx-aviso{border-color:#d49a1a;background:#fdf6e3}
+.rx-item.rx-falta{border-color:#4a78b5;background:#eef3fa}.rx-item.rx-nota{border-color:#9aa5b4;background:#f4f6f9}
+.rx-ir{flex:none;border:1px solid #b9c6d8;background:#fff;color:#1f4e8c;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.rx-ir:hover{background:#1f4e8c;color:#fff}
+@keyframes rxDestacar{0%,100%{box-shadow:0 0 0 0 rgba(46,139,87,0)}25%,75%{box-shadow:0 0 0 4px rgba(46,139,87,.55)}}
+.rx-destacar{animation:rxDestacar 1.2s ease 2;border-radius:6px}
 </style>
 <style>
 #sidePanel[data-campos]:not([data-campos~="ampara"]) [data-lateral="ampara"],
@@ -1334,7 +1362,7 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
   }
   window.rgFirmarVentana = firmar;
   const VENTANAS = [['#perfilOverlay .perfil-box', 'Regularito te pregunta'], ['#modalRevisionC .modal-box', 'Regularito revisa contigo'],
-    ['#modalErrores .modal-box', 'Regularito revisó el documento'], ['#cpAviso .cp-box', 'Regularito te avisa']];
+    ['#modalErrores .modal-box', 'Regularito revisó el documento'], ['#modalRevExp .modal-box', 'Regularito revisó el expediente'], ['#cpAviso .cp-box', 'Regularito te avisa']];
   function firmarTodas(){
     VENTANAS.forEach(([sel, v]) => firmar(document.querySelector(sel), v));
     document.querySelectorAll('dialog:not(.rg-dlg)').forEach(d => firmar(d, 'Regularito te ayuda'));
@@ -1464,6 +1492,7 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
       <button type="button" id="btnNuevoExp" onclick="nuevoExpediente()" title="Vacía los datos del expediente actual y deja las firmas, la bitácora y el padrón">➕ Nuevo expediente</button>
       <button type="button" id="btnGuardarResp" onclick="guardarRespaldo()" title="Guarda TODO el progreso en un archivo del disco: expedientes, bitácora, documentos y ediciones. La primera vez pregunta dónde; después reescribe el mismo archivo.">💾 Guardar</button>
       <button type="button" onclick="abrirRespaldo()" title="Carga un archivo de respaldo y deja la herramienta tal como estaba">📂 Abrir</button>
+      <button type="button" id="btnRevExp" onclick="abrirRevisionExpediente()" title="Revisar el expediente: qué falta y qué no calza">🩺<span class="rx-et"> Revisar</span> <span class="rx-badge">·</span></button>
     </div>
     <div class="reloj-mini" aria-label="Control de horas trabajadas">
       <div class="reloj-acciones"><strong id="relojHora">--:--</strong><span id="relojNombre"></span>
@@ -1779,6 +1808,15 @@ window.addEventListener('load', () => {
       <button type="button" class="btn btn-primary btn-sm" onclick="cerrarRevisionC()">Listo</button></div>
   </div>
 </div>
+<div id="modalRevExp" class="modal-ovl" style="display:none" onclick="if(event.target===this) cerrarRevisionExpediente()">
+  <div class="modal-box rx-box" role="dialog" aria-modal="true" aria-labelledby="revExpTitulo">
+    <button type="button" class="rx-x" onclick="cerrarRevisionExpediente()" aria-label="Cerrar">✕</button>
+    <h3 id="revExpTitulo">🩺 Revisión del expediente</h3>
+    <p class="me-sub" id="revExpSub"></p>
+    <div id="revExpCuerpo"></div>
+    <div class="me-pie"><button type="button" class="btn btn-outline" onclick="abrirRevisionExpediente()">🔄 Volver a revisar</button><button type="button" class="btn btn-red" onclick="cerrarRevisionExpediente()">Cerrar</button></div>
+  </div>
+</div>
 <div id="modalErrores" class="modal-ovl" style="display:none" onclick="if(event.target===this) cerrarModalErrores()">
   <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalErroresTitulo">
     <h3 id="modalErroresTitulo">🔍 Revisión de posibles errores</h3>
@@ -1799,6 +1837,7 @@ window.addEventListener('load', () => {
       <button type="button" class="lado-ocultar" onclick="alternarBarraLateral()" title="Ocultar esta barra para ganar espacio" aria-label="Ocultar los datos del expediente">‹</button>
     </div>
     <div class="panel-body">
+      <button type="button" id="btnRevExpLado" class="rx-lado" onclick="abrirRevisionExpediente()" title="Revisa qué datos faltan y qué no calza entre sí"><span>🩺 <b>Revisar expediente</b><small id="rxLadoTxt">qué falta o no calza</small></span><span class="rx-badge">·</span></button>
       <fieldset data-lateral="fechas">
         <legend>Fechas</legend>
         <div class="grid2">
@@ -22960,6 +22999,188 @@ function continuarConErrores(){
 }
 function revisarErrores(){ mostrarModalErrores(detectarErrores(), null); }
 
+/* ============================================================
+   🩺 REVISAR EXPEDIENTE — una sola revisión con todo lo que falta o no calza:
+   datos que faltan (con botón para ir al campo), datos que no calzan entre sí,
+   tope de avalúo, inscripción y Conservador, sigla del plano, RUT, oficio a la DOM,
+   y los espacios en blanco (____) que quedan en el documento.
+   ============================================================ */
+const REVEXP_TAB_B = ['informeB', 'resolucionB', 'notificacionB'];
+const revexpPlano = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const revexpNombreTab = t => { const b = document.querySelector(`#mainTabs button[data-tab="${t}"]`); return b ? b.textContent.replace(/[▸▾►▼]/g, '').trim() : t; };
+function revexpCampoSol(i, k){ return `#solicitantesWrap input[oninput^="updateSolicitante(${i},'${k}'"]`; }
+function revisionExpediente(){
+  const items = [], add = (nivel, titulo, detalle, campo) => items.push({nivel, titulo, detalle: detalle || '', campo: campo || ''});
+  const tab = activeMainTab(), enB = REVEXP_TAB_B.includes(tab), enC = /C$/.test(tab);
+  const v = id => String(val(id) || '').trim();
+  /* --- 1. Datos que faltan --- */
+  const req = [];
+  const pide = (ok, titulo, campo, detalle) => { req.push(ok); if(!ok) add('falta', titulo, detalle, campo); };
+  let personas = [];
+  try{ personas = sols(); }catch(e){}
+  pide(!!v('expN'), 'N° de expediente', 'expN');
+  personas.forEach((p, i) => {
+    const quien = personas.length > 1 ? ` (solicitante ${i + 1})` : '';
+    pide(!!String(p.nombre || '').trim(), 'Nombre del solicitante' + quien, revexpCampoSol(i, 'nombre'));
+    if(String(p.nombre || '').trim()) pide(!!String(p.rut || '').trim(), 'RUT de ' + String(p.nombre).trim(), revexpCampoSol(i, 'rut'));
+  });
+  pide(!!v('fechaSolicitud'), 'Fecha de ingreso de la solicitud', 'fechaSolicitud', 'Fija el tope de avalúo que corresponde (1.000 UTM desde el 21-04-2025).');
+  pide(!!v('comuna'), 'Comuna', 'comuna');
+  pide(!!v('ubicacion'), 'Dirección / sector del inmueble', 'ubicacion');
+  pide(!!v('superficie'), 'Superficie a regularizar', 'superficie');
+  pide(!!v('tipoBien'), 'Tipo de bien (rural o urbano)', 'tipoBien', 'Define el tope de avalúo antiguo y si corresponde oficiar a la DOM.');
+  pide(!!v('calidadBien'), 'Calidad del inmueble', 'calidadBien');
+  pide(!!v('rolAvaluo'), 'Rol de avalúo', 'rolAvaluo');
+  pide(!!v('avaluoTotal'), 'Avalúo fiscal', 'avaluoTotal');
+  pide(!!v('aniosPosesion'), 'Años de posesión', 'aniosPosesion');
+  pide(!!v('modoAdq'), 'Forma de adquisición (título aparente)', 'modoAdq');
+  const sinInsc = typeof sinInscripcion === 'function' && sinInscripcion();
+  if(!sinInsc){
+    pide(!!v('cbr'), 'Conservador de Bienes Raíces', 'cbr');
+    pide(!!v('fojas'), 'Fojas de la inscripción', 'fojas');
+    pide(!!v('numInsc'), 'N° de la inscripción', 'numInsc');
+    pide(!!v('anioInsc'), 'Año de la inscripción', 'anioInsc');
+  }
+  if(enB && typeof esBPositivo === 'function' && esBPositivo()){
+    if(!(typeof sinPlanoB === 'function' && sinPlanoB())) pide(!!v('bPlano'), 'N° de plano (Etapa B)', 'bPlano');
+    pide(!!(v('bFitMes') && v('bFitAnio')), 'Fecha del informe técnico (Etapa B)', 'bFitMes');
+    pide(!!v('bDeslindes'), 'Deslindes de la minuta (Etapa B)', 'bDeslindes');
+  }
+  if(enC) pide(!!(v('cPlano') || v('bPlano')), 'N° de plano (Resolución C)', 'cPlano');
+
+  /* --- 2. Datos que no calzan (el detector de errores) --- */
+  let errs = [];
+  try{ errs = detectarErrores(); }catch(e){}
+  /* a qué campo lleva cada aviso del detector */
+  const campoDeError = x => {
+    const t = x.titulo + ' ' + x.detalle;
+    if(/^Comuna y provincia/.test(x.titulo)) return 'provincia';
+    if(/^La dirección del inmueble/.test(x.titulo)) return 'ubicacion';
+    if(/^Años de posesión/.test(x.titulo)) return 'aniosPosesion';
+    if(/^La fecha del documento/.test(x.titulo)) return 'fecha';
+    if(/^(RUT|Nombre incompleto)/.test(x.titulo)){
+      const i = personas.findIndex(p => p.nombre && t.indexOf(String(p.nombre).trim()) >= 0 || p.rut && t.indexOf(p.rut) >= 0);
+      return revexpCampoSol(Math.max(0, i), /^RUT/.test(x.titulo) ? 'rut' : 'nombre');
+    }
+    if(/figura en otra comuna/.test(x.titulo)) return 'comuna';
+    return '';
+  };
+  errs.forEach(x => { if(x.nivel === 'info') return; add(x.nivel === 'error' ? 'error' : 'aviso', x.titulo, x.detalle, campoDeError(x)); });
+
+  /* --- 3. Revisiones adicionales --- */
+  try{ if(typeof calcular === 'function') calcular(); }catch(e){}
+  const est = q('calcEstado') ? q('calcEstado').textContent : '';
+  if(/Excede el tope/.test(est)) add('error', 'El avalúo excede el tope legal', est.replace(/^Excede el tope legal/, '').trim() + ' · Tope: ' + (window.__ultimoTope || '') + '. Revisa el avalúo proporcional o el desglose de construcciones.', 'avaluoProporcional');
+  const tot = parseNum(v('avaluoTotal')) || 0, prop = parseNum(v('avaluoProporcional')) || 0;
+  if(tot && prop && prop > tot) add('error', 'El avalúo proporcional es mayor que el total', `Proporcional ${v('avaluoProporcional')} > total ${v('avaluoTotal')}.`, 'avaluoProporcional');
+  const hoyISO = new Date().toISOString().slice(0, 10), anioHoy = new Date().getFullYear();
+  if(v('fechaSolicitud') && v('fechaSolicitud') > hoyISO) add('error', 'La fecha de ingreso de la solicitud es futura', 'Dice ' + v('fechaSolicitud').split('-').reverse().join('/') + '.', 'fechaSolicitud');
+  const aInsc = parseInt(v('anioInsc').replace(/\D/g, ''), 10);
+  if(!sinInsc && aInsc){
+    if(aInsc > anioHoy) add('error', 'El año de la inscripción es futuro', `Dice ${aInsc}.`, 'anioInsc');
+    else if(aInsc < 1857) add('aviso', 'El año de la inscripción parece incorrecto', `Dice ${aInsc}; los Conservadores existen desde 1857.`, 'anioInsc');
+  }
+  if(!sinInsc && v('fojas') && !/\d/.test(v('fojas'))) add('aviso', 'Las fojas no tienen número', `Dice «${v('fojas')}».`, 'fojas');
+  try{
+    if(!sinInsc && v('cbr') && typeof cbrAvisoNuevoAntiguo === 'function'){
+      const t = revexpPlano(cbrAvisoNuevoAntiguo(v('comuna'), v('cbr'), v('anioInsc'), '', ''));
+      const m = t.match(/⚠\s*(La inscripción es de \d+: debiera estar en [^.]+)/);
+      if(m) add('aviso', 'Conservador nuevo o antiguo', m[1] + '. Revisa si corresponde el CBR antiguo.', 'cbr');
+    }
+  }catch(e){}
+  const anios = parseInt(v('aniosPosesion'), 10);
+  if(anios > 0 && anios < 5 && !errs.some(x => /Años de posesión/.test(x.titulo))) add('aviso', 'Años de posesión menores a 5', `Se indican ${anios}; el D.L. 2.695 exige al menos 5 años de posesión continua y exclusiva.`, 'aniosPosesion');
+  personas.forEach((p, i) => {
+    const r = String(p.rut || '').trim();
+    if(r && !/\d.*-/.test(r) && !errs.some(x => /RUT/.test(x.titulo))) add('aviso', 'RUT sin dígito verificador', `«${r}» de ${String(p.nombre || 'el solicitante').trim()} no tiene guion ni dígito verificador.`, revexpCampoSol(i, 'rut'));
+  });
+  const tipo = v('tipoBien');
+  const sig = enC ? v('cPlanoTipo') : v('bPlanoTipo');
+  if(tipo && sig && ((tipo === 'Urbano') !== (sig === 'S.U.'))) add('aviso', 'La sigla del plano no calza con el tipo de bien', `El inmueble es ${tipo.toLowerCase()} y el plano dice ${sig} (${sig === 'S.U.' ? 'urbano' : 'rural'}).`, enC ? 'cPlanoTipo' : 'bPlanoTipo');
+  try{
+    if(typeof evaluarOficios === 'function'){
+      const ev = evaluarOficios();
+      if(ev && ev.ver === 'si') add('nota', 'Corresponde oficiar a la DOM', ev.motivo);
+      (ev && ev.extra || []).filter(t => /^⚠/.test(t)).forEach(t => add('aviso', 'Campamento', t.replace(/^⚠\s*/, '')));
+    }
+  }catch(e){}
+  const pv = q('preview') ? q('preview').value : '';
+  const blancos = (pv.match(/_{4,}/g) || []).length;
+  if(blancos && q('preview') && /^(informe|resolucion|notificacion)/.test(tab)) add('nota', 'Espacios en blanco en el documento', `«${revexpNombreTab(tab)}» tiene ${blancos} espacio${blancos > 1 ? 's' : ''} (____) por rellenar.`);
+
+  const orden = {error: 0, aviso: 1, falta: 2, nota: 3};
+  items.sort((a, b) => orden[a.nivel] - orden[b.nivel]);
+  const completos = req.filter(Boolean).length;
+  return {items, pct: req.length ? Math.round(100 * completos / req.length) : 100, completos, total: req.length, tab};
+}
+function abrirRevisionExpediente(){
+  const r = revisionExpediente(), m = q('modalRevExp'); if(!m) return;
+  const n = k => r.items.filter(x => x.nivel === k).length;
+  const ne = n('error'), na = n('aviso'), nf = n('falta'), nn = n('nota');
+  const exp = String(val('expN') || '').trim();
+  q('revExpSub').innerHTML = `${exp ? 'Expediente N° <b>' + escapeHtml(exp) + '</b> · ' : ''}${escapeHtml(revexpNombreTab(r.tab))}`;
+  const color = r.pct >= 100 ? '#2e8b57' : r.pct >= 70 ? '#d49a1a' : '#b23a2f';
+  const SEC = {error: ['❌', 'No calza / error', 'rx-error'], aviso: ['⚠️', 'Revisa', 'rx-aviso'], falta: ['📝', 'Falta completar', 'rx-falta'], nota: ['💡', 'Para tener en cuenta', 'rx-nota']};
+  let html = `<div class="rx-res"><div class="rx-barra"><span style="width:${r.pct}%;background:${color}"></span></div>
+    <div class="rx-num"><b style="color:${color}">${r.pct} %</b> de los datos principales completos (${r.completos} de ${r.total})</div>
+    <div class="rx-chips"><span class="rx-c rx-error">❌ ${ne} error${ne === 1 ? '' : 'es'}</span><span class="rx-c rx-aviso">⚠️ ${na} por revisar</span><span class="rx-c rx-falta">📝 ${nf} faltante${nf === 1 ? '' : 's'}</span>${nn ? `<span class="rx-c rx-nota">💡 ${nn} nota${nn === 1 ? '' : 's'}</span>` : ''}</div></div>`;
+  if(!ne && !na && !nf) html += `<div class="rx-ok">✅ <b>Todo en orden.</b> No falta ningún dato principal y no encontré nada que no calce.</div>`;
+  ['error', 'aviso', 'falta', 'nota'].forEach(k => {
+    const l = r.items.filter(x => x.nivel === k); if(!l.length) return;
+    html += `<div class="rx-sec"><div class="rx-sec-t">${SEC[k][0]} ${SEC[k][1]} <small>(${l.length})</small></div>`
+      + l.map(x => `<div class="rx-item ${SEC[k][2]}"><div class="rx-txt"><b>${escapeHtml(x.titulo)}</b>${x.detalle ? `<div>${escapeHtml(revexpPlano(x.detalle))}</div>` : ''}</div>`
+        + (x.campo ? `<button type="button" class="rx-ir" data-campo="${escapeAttr(x.campo)}">Ir al dato →</button>` : '') + `</div>`).join('') + `</div>`;
+  });
+  q('revExpCuerpo').innerHTML = html;
+  m.style.display = 'flex';
+}
+function cerrarRevisionExpediente(){ const m = q('modalRevExp'); if(m) m.style.display = 'none'; }
+/* Lleva al campo: abre la barra lateral y la sección si están cerradas, cambia de pestaña si el dato es de la Etapa B o C, y lo destaca. */
+function irAlDatoRevision(campo){
+  cerrarRevisionExpediente();
+  const buscar = () => /^[#\[]/.test(campo) ? document.querySelector(campo) : q(campo);
+  let el = buscar(); if(!el) return;
+  if(document.body.classList.contains('lado-oculto') && el.closest('#sidePanel')){ document.body.classList.remove('lado-oculto'); try{ localStorage.setItem('dl2695_lado_oculto', '0'); }catch(e){} }
+  for(let d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
+  if(!el.offsetParent){
+    const destino = /^b[A-Z]/.test(campo) ? 'informeB' : /^c[A-Z]/.test(campo) ? 'resolucionC' : '';
+    const b = destino && document.querySelector(`#mainTabs [data-tab="${destino}"]`);
+    if(b){ b.click(); try{ cerrarRevisionC(); }catch(e){} el = buscar() || el; for(let d = el.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true; }
+  }
+  setTimeout(() => {
+    try{ cerrarRevisionC(); }catch(e){}
+    el.scrollIntoView({block: 'center', behavior: 'smooth'});
+    try{ el.focus({preventScroll: true}); }catch(e){}
+    const caja = el.closest('.field') || el;
+    caja.classList.remove('rx-destacar'); void caja.offsetWidth; caja.classList.add('rx-destacar');
+    setTimeout(() => caja.classList.remove('rx-destacar'), 2600);
+  }, 120);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.rx-ir'); if(b){ irAlDatoRevision(b.dataset.campo); }
+});
+document.addEventListener('keydown', ev => { if(ev.key === 'Escape' && q('modalRevExp') && q('modalRevExp').style.display === 'flex') cerrarRevisionExpediente(); });
+/* La insignia del botón muestra cuántas cosas hay (errores + por revisar + faltantes). */
+function actualizarInsigniaRevExp(){
+  const b = q('btnRevExp'); if(!b) return;
+  let r; try{ r = revisionExpediente(); }catch(e){ return; }
+  const n = r.items.filter(x => x.nivel !== 'nota').length, malos = r.items.some(x => x.nivel === 'error');
+  const titulo = n ? `Revisar el expediente: ${n} cosa${n === 1 ? '' : 's'} por completar o revisar (${r.pct} % completo)` : 'Revisar el expediente: todo en orden';
+  [b, q('btnRevExpLado')].forEach(x => { if(!x) return;
+    const s = x.querySelector('.rx-badge');
+    if(s){ s.textContent = n ? String(n) : '✓'; s.className = 'rx-badge' + (malos ? ' mal' : n ? ' ojo' : ' bien'); }
+    x.title = titulo; });
+  const lt = q('rxLadoTxt'); if(lt) lt.textContent = n ? `${r.pct} % completo · ${n} por completar o revisar` : 'todo en orden ✓';
+}
+(function(){
+  let t = null;
+  const prog = () => { clearTimeout(t); t = setTimeout(actualizarInsigniaRevExp, 400); };
+  const orig = window.actualizarInsigniaErrores;
+  if(typeof orig === 'function') window.actualizarInsigniaErrores = function(){ const r = orig.apply(this, arguments); prog(); return r; };
+  document.addEventListener('change', prog, true);
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', prog); else prog();
+})();
+
 /* Antes de copiar o descargar se avisa si hay algo sospechoso (una vez por cada conjunto de avisos). */
 function conRevision(accion){
   let lista = [];
@@ -31471,6 +31692,106 @@ const FAQ = [
  k:'generador dice 1000 utm por que no 800 380 tope calculadora fecha ingreso sin fecha',
  a:`<p>Porque el tope depende de la <b>fecha de ingreso de la solicitud</b>: desde el 21-04-2025 es <b>1.000 UTM</b> (Ley N° 21.737). Si la solicitud ingresó antes, ${APP} usa <b>800 (rural) o 380 (urbano)</b>.</p><p>Si no llenas la <b>fecha de ingreso</b>, asume el tope vigente de 1.000 UTM y te avisa. Complétala para que use el que corresponde.</p>`,
  f:fu('Ley N° 21.737', 'Funcionamiento del generador'), t:['informe']},
+{id:'uRevisarExp', cat:'Uso', q:'¿Cómo reviso si al expediente le falta algo o algo no calza?',
+ k:'revisar expediente que falta boton revisar completo incompleto chequear faltan datos ir al dato porcentaje insignia numero rojo estetoscopio',
+ a:`<p>Pulsa <b>🩺 Revisar</b> en la barra superior o <b>🩺 Revisar expediente</b> arriba del panel de datos. La revisión muestra:</p><ul><li>el <b>porcentaje</b> de datos principales completos;</li><li>❌ <b>errores</b>: datos que no calzan entre sí (comuna y provincia, otro N° de expediente, el avalúo sobre el tope…);</li><li>⚠️ <b>por revisar</b>: RUT inválido, menos de 5 años de posesión, sigla del plano distinta al tipo de bien, Conservador nuevo o antiguo…;</li><li>📝 <b>faltantes</b>, cada uno con <b>«Ir al dato →»</b>, que abre el campo y lo destaca;</li><li>💡 <b>notas</b>: si corresponde oficiar a la DOM o si quedan espacios en blanco (____) en el documento.</li></ul><p>El número del botón dice cuántas cosas quedan: <b>rojo</b> si hay errores, <b>naranjo</b> si sólo faltan datos y <b>✓ verde</b> si está todo en orden.</p>`,
+ f:'Funcionamiento del generador', t:['informe','informeB','resolucionC']},
+{id:'uRevisarDiferencia', cat:'Uso', q:'¿Qué diferencia hay entre «Revisar expediente» y «Revisar errores»?',
+ k:'diferencia revisar expediente revisar errores cual uso boton lupa estetoscopio',
+ a:`<p><b>🔍 Revisar errores</b> compara los datos con los <b>textos del documento</b> (por ejemplo, restos de otro expediente en un párrafo editado a mano).</p><p><b>🩺 Revisar expediente</b> incluye esa misma revisión y además los <b>datos que faltan</b>, el <b>tope de avalúo</b>, el año de la inscripción, el <b>Conservador nuevo o antiguo</b>, la <b>sigla del plano</b>, los RUT y si corresponde <b>oficiar a la DOM</b>. Úsalo antes de enviar a firma.</p>`,
+ f:'Funcionamiento del generador', t:['informe','informeB']},
+{id:'uRuralUrbanoOcr', cat:'Uso', q:'¿El lector detecta si el inmueble es rural o urbano?',
+ k:'lector ocr detecta rural urbano tipo de bien caracter del inmueble informe tecnico sigla',
+ a:`<p>Sí. Al leer el informe busca frases como «El inmueble es de <b>carácter Rural</b>», «inmueble rural», «Tipo de bien: Urbano», «Zona: urbana» o «fuera del límite urbano». Si el texto no lo dice, lo toma de la <b>sigla del plano</b> (S.R. rural · S.U. urbano).</p><p>En la fila <b>«Tipo de bien (rural o urbano)»</b> te muestra la frase donde lo encontró. Al aplicar, llena el «Tipo de bien» y la sigla del plano. No toma el texto legal genérico («inmuebles rurales o urbanos»).</p>`,
+ f:'Funcionamiento del generador', t:['informeB','lectorDocumentos']},
+{id:'uFormatoInsc', cat:'Uso', q:'¿Cómo escribe el generador la inscripción conservatoria?',
+ k:'formato inscripcion conservatoria fojas numero ano registro de propiedad conservador de bienes raices como se escribe redaccion',
+ a:`<p>En todos los documentos sale igual:</p><p><b>«Fojas 120, N° 98 del año 2010, del Registro de Propiedad del Conservador de Bienes Raíces de Chanco.»</b></p><ul><li>Con fojas vuelta: «Fojas 12 vuelta, N° 34 del año 1990, …».</li><li>Con varias del mismo Conservador: «Fojas …, N° … del año … y Fojas …, N° … del año …, <b>ambas</b> del Registro de Propiedad del Conservador de Bienes Raíces de …».</li></ul><p>Los datos se toman de <b>Inscripción conservatoria</b> en el panel de la izquierda (y de «+ Agregar otra inscripción»).</p>`,
+ f:'Funcionamiento del generador', t:['informe','informeB','resolucionC']},
+{id:'uSimboloGrado', cat:'Uso', q:'¿Por qué el generador escribe «N°» y «Art. 11°»?',
+ k:'simbolo numero n° nº grado ordinal art 11 11º 11° circulo signo por que',
+ a:`<p>Para que todos los documentos usen el <b>mismo signo</b>: «N°», «Art. 11°», «inciso 1°», «artículo 8°». Si un PDF o una imagen leída con el lector trae «Nº» u «11º», se convierte solo a «N°» y «11°».</p>`,
+ f:'Funcionamiento del generador', t:['informe','informeB']},
+{id:'uOcrFirma', cat:'Uso', q:'¿El lector puede leer un documento con firma, timbre o destacador de color?',
+ k:'ocr lector firma timbre destacador color azul violeta tapa el nombre lee mal firma encima',
+ a:`<p>Sí. Si la hoja tiene <b>tinta de color</b> (firma en lápiz azul, timbre violeta o azul, destacador), el lector la lee con y sin esa tinta y se queda con la mejor lectura. Así la firma ya no tapa el nombre de quien firma.</p><p>Si la firma es <b>casi negra</b> y cruza el nombre impreso, puede que ese nombre no se lea: revísalo en «Ver el texto leído».</p>`,
+ f:'Funcionamiento del generador', t:['lectorDocumentos','informeB']},
+{id:'uAsigPdf', cat:'Uso', q:'¿Cómo exporto Asignaciones a PDF?',
+ k:'exportar asignaciones pdf tramitacion b reposiciones imprimir guardar como pdf tabla',
+ a:`<p>En <b>Asignaciones</b> usa <b>📄 Exportar Tramitación B a PDF</b> o <b>📄 Exportar Reposiciones a PDF</b>. Sale lo que estás viendo (con el filtro «Ver» que tengas puesto), con los colores y las estadísticas, en hoja <b>A4 horizontal</b>.</p><p>En la ventana de impresión elige <b>«Guardar como PDF»</b>.</p>`,
+ f:'Funcionamiento del generador', t:['asignaciones']},
+{id:'uHusoAuto', cat:'Uso', q:'¿Por qué el mapa cambió el huso solo (o me llevaba a otro país)?',
+ k:'huso 18 19 cambia solo mapa otro pais argentina utm wgs84 punto fuera de chile',
+ a:`<p>Las coordenadas UTM dependen del <b>huso</b> (en el Maule, 18 o 19). Con el huso equivocado el punto cae cientos de kilómetros al lado, por ejemplo en Argentina.</p><p>Por eso, si el punto cae fuera de Chile con el huso elegido, el generador prueba el otro y usa el que cae en el Maule, y te avisa. Si de verdad era el otro, lo cambias en el selector de huso.</p>`,
+ f:'Funcionamiento del generador', t:['mapa']},
+{id:'uMapaBorroso', cat:'Uso', q:'¿Por qué al acercar mucho el mapa la imagen se ve borrosa?',
+ k:'mapa borroso acercar zoom map data not yet available imagen satelital pixelada',
+ a:`<p>En algunos lugares no hay imágenes de más detalle. En vez de mostrar «Map data not yet available», el mapa <b>agranda la imagen del nivel anterior</b>: por eso se ve borrosa, pero sigue sirviendo para ubicar el punto y los vértices.</p>`,
+ f:'Funcionamiento del generador', t:['mapa']},
+{id:'uLectorVarios', cat:'Uso', q:'¿Puedo leer la minuta y el informe técnico a la vez?',
+ k:'leer varios documentos a la vez minuta e informe juntos arrastrar varios archivos lector no coincide',
+ a:`<p>Sí. Arrastra o elige <b>varios archivos</b> juntos (PDF o imágenes): el lector reconoce cuál es la minuta y cuál el informe (puedes cambiar el tipo en cada tarjeta) y junta los datos en una sola tabla.</p><p>Si un dato <b>difiere</b> entre documentos, aparece <b>«⚠ No coincide»</b> con lo que dice cada uno, para que elijas el correcto antes de aplicar.</p>`,
+ f:'Funcionamiento del generador', t:['informeB','lectorDocumentos']},
+{id:'uNoCoincide', cat:'Uso', q:'¿Qué significa «⚠ No coincide» en el lector?',
+ k:'no coincide lector advertencia dato distinto entre documentos minuta informe',
+ a:`<p>Que ese dato aparece <b>distinto</b> en dos de los documentos leídos (por ejemplo, la superficie de la minuta y la del informe). El lector propone el del documento más confiable para ese dato y te muestra el otro. Revisa cuál es el correcto, corrígelo en la casilla y luego pulsa <b>«Aplicar los marcados»</b>.</p>`,
+ f:'Funcionamiento del generador', t:['informeB','lectorDocumentos']},
+{id:'uPegarCaptura', cat:'Uso', q:'¿Cómo pego una captura de pantalla en el lector o en el mapa?',
+ k:'pegar captura pantallazo imagen portapapeles ctrl v recorte windows shift s lector mapa',
+ a:`<p>Haz la captura (en Windows, <b>Win + Shift + S</b>) y luego:</p><ul><li>en el <b>Lector</b>, pulsa <b>📋 Pegar captura</b>;</li><li>en el <b>Mapa</b>, pulsa <b>📋 Pegar pantallazo</b> para leer el cuadro de coordenadas;</li><li>o simplemente <b>Ctrl + V</b> con esa pestaña abierta.</li></ul>`,
+ f:'Funcionamiento del generador', t:['informeB','mapa']},
+{id:'uSiglaPlano', cat:'Uso', q:'¿Qué es la sigla S.R. o S.U. del plano?',
+ k:'sigla plano s.r. s.u. sr su rural urbano numero de plano cambiar sigla',
+ a:`<p>Es la sigla que va al final del N° de plano: <b>S.R.</b> para inmuebles <b>rurales</b> y <b>S.U.</b> para <b>urbanos</b> (por ejemplo, «07405 - 23.060 - S.R.»).</p><p>En el generador sigue al <b>«Tipo de bien»</b> mientras no la elijas a mano en el menú junto al N° de plano. <b>🩺 Revisar expediente</b> te avisa si no calza con el tipo de bien.</p>`,
+ f:'Funcionamiento del generador', t:['informeB','resolucionC']},
+{id:'uSupTecnica', cat:'Uso', q:'¿Qué hago si la superficie del informe técnico es distinta a la solicitada?',
+ k:'superficie informe tecnico distinta solicitada menor mayor acoger con superficie tecnica inconsistencia de superficie',
+ a:`<p>En el <b>Informe Jurídico B</b> marca <b>«Inconsistencia de superficie»</b> y escribe la superficie del informe técnico:</p><ul><li>si es <b>menor</b> a la solicitada, no hay inconveniente: aparece <b>«✓ Acoger con … mt2»</b>, que deja la B positiva con esa superficie;</li><li>si es <b>mayor</b>, es motivo de rechazo y el generador redacta el párrafo correspondiente.</li></ul>`,
+ f:'Funcionamiento del generador', t:['informeB']},
+{id:'uBNegativa', cat:'Uso', q:'¿Cómo hago un Informe B negativo?',
+ k:'informe b negativo rechazo no procede continuar sin moradores sin cierre tercero ocupa transfirio derechos motivo',
+ a:`<p>En el Informe Jurídico B elige <b>«✕ No procede continuar»</b> y marca el motivo: sin moradores (sitio eriazo), sin cierre perimetral, un tercero ocupa el inmueble, el solicitante transfirió sus derechos o inconsistencia de superficie.</p><p>Si no hubo mensura, se marca solo <b>«No cuenta con plano»</b>. El lector también reconoce un informe de rechazo y propone el motivo, el tercero y la fecha de la visita.</p>`,
+ f:'Funcionamiento del generador', t:['informeB']},
+{id:'uRolVecino', cat:'Uso', q:'¿Qué hago si el predio no tiene inscripción ni rol propio y se usa el de un vecino?',
+ k:'rol vecino sin inscripcion vigente sin rol propio nueva inscripcion sin cancelar la del vecino',
+ a:`<p>En la Etapa B marca <b>«Rol vecino»</b>. El informe pide una <b>nueva inscripción</b> a nombre del solicitante <b>sin cancelar</b> la inscripción del vecino (que se usa sólo como referencia del panel izquierdo).</p>`,
+ f:'Funcionamiento del generador', t:['informeB']},
+{id:'cincoAnios', cat:'Requisitos', q:'¿Hasta qué fecha se cuentan los 5 años de posesión?',
+ k:'cinco anos posesion desde cuando hasta cuando se cuentan plazo de posesion fecha de la solicitud cumplir',
+ a:`<p>Los <b>5 años</b> de posesión material, continua y exclusiva, sin violencia ni clandestinidad, deben estar cumplidos al <b>presentar la solicitud</b> (art. 2° N° 1 del D.L.).</p><p>Si el solicitante lleva menos, puede <b>sumar la posesión de sus antecesores</b> cuando la recibió de ellos.</p>`,
+ f:F.DL+' art. 2°', faq:['sumar','posesion']},
+{id:'aguas', cat:'Situaciones', q:'¿La regularización incluye los derechos de agua del predio?',
+ k:'derechos de agua aprovechamiento pozo canal regularizar agua dga codigo de aguas',
+ a:`<p><b>No.</b> La resolución se refiere al <b>inmueble</b>. Los <b>derechos de aprovechamiento de aguas</b> se rigen por el <b>Código de Aguas</b>: se inscriben en el Registro de Aguas del Conservador y su regularización se tramita ante la <b>Dirección General de Aguas (DGA)</b>.</p><p>Conviene orientar al solicitante para que lo haga por separado.</p>`,
+ f:'Código de Aguas'},
+{id:'servidumbre', cat:'Situaciones', q:'¿Qué pasa si el terreno no tiene salida a un camino público?',
+ k:'sin salida camino publico servidumbre de transito paso acceso enclavado',
+ a:`<p>La regularización <b>no crea servidumbres</b>. Si el predio no tiene acceso, el dueño puede pedir una <b>servidumbre de tránsito</b> (art. 847 del Código Civil), de común acuerdo o ante el juez.</p><p>El plano y la minuta deben mostrar el acceso <b>tal como es en terreno</b>.</p>`,
+ f:'Código Civil art. 847'},
+{id:'certAvaluo', cat:'Requisitos', q:'¿Dónde se obtiene el certificado de avalúo fiscal?',
+ k:'certificado de avaluo fiscal donde se saca sii obtener detallado simple rol',
+ a:`<p>En el sitio del <b>SII</b> (sii.cl) con el <b>rol</b> y la comuna, o en una oficina del SII. Hay certificado <b>simple</b> y <b>detallado</b>: el detallado separa <b>terreno y construcciones</b>, útil para el <b>desglose</b> cuando el avalúo pasa el tope por la casa.</p>`,
+ f:'SII', faq:['desglose','avaluoCalculo']},
+{id:'minutaQue', cat:'Procedimiento', q:'¿Qué es la minuta de deslindes?',
+ k:'minuta de deslindes que es contiene norte sur oriente poniente colindantes medidas',
+ a:`<p>Es el documento técnico que describe los <b>deslindes</b> del inmueble por cada orientación (norte, sur, oriente, poniente…), con sus <b>medidas</b> y <b>colindantes</b>. Acompaña al <b>plano</b> y su texto se transcribe en el Informe B y en la Resolución.</p><p>En el generador lo pegas o lo lees con el lector en <b>«Deslindes → minuta»</b>.</p>`,
+ f:F.DS, faq:['uDeslindes','tecnico']},
+{id:'notifRecursos', cat:'Procedimiento', q:'¿Qué debe decir la resolución o la notificación sobre los recursos?',
+ k:'recursos que proceden indicar en la resolucion notificacion plazo organo pie de recursos',
+ a:`<p>La resolución debe expresar los <b>recursos</b> que proceden en su contra, el <b>órgano</b> ante el que se presentan y el <b>plazo</b> para interponerlos (art. 41 inc. 4° de la Ley N° 19.880). Por eso las resoluciones de rechazo indican la reposición y el jerárquico.</p>`,
+ f:F.L+' art. 41', faq:['reposicion','jerarquico']},
+{id:'copiaExp', cat:'Procedimiento', q:'¿El solicitante puede pedir copia de su expediente?',
+ k:'copia del expediente solicitante pedir copias documentos estado de tramitacion acceso',
+ a:`<p><b>Sí.</b> Tiene derecho a conocer en cualquier momento el <b>estado de tramitación</b> y a obtener <b>copia</b> de los documentos de su expediente (art. 17 letra a) de la Ley N° 19.880).</p>`,
+ f:F.L+' art. 17', faq:['derechos','publicidad']},
+{id:'siac', cat:'Procedimiento', q:'¿Qué es el folio SIAC?',
+ k:'folio siac que es sistema integral atencion ciudadana numero de ingreso presentacion',
+ a:`<p><b>SIAC</b> es el Sistema Integral de Información y Atención Ciudadana. El <b>folio</b> identifica la presentación que el solicitante ingresó por ese canal (por ejemplo, una reposición).</p><p>El generador lo cita en la notificación de reposición; si la reposición llegó por <b>correo electrónico</b>, no se pide folio.</p>`,
+ f:'Funcionamiento del generador', faq:['uReposCorreo'], t:['notificacionRep','resolucionRep']},
+{id:'desarchivo', cat:'Procedimiento', q:'¿Cuándo se desarchiva un expediente?',
+ k:'desarchivar expediente archivado retomar reactivar resolucion de desarchivo',
+ a:`<p>Cuando un expediente <b>archivado</b> debe retomarse: por ejemplo, el solicitante acompaña lo que faltaba o se archivó por error. Se dicta una <b>resolución de desarchivo</b> y se notifica al interesado.</p><p>En el generador están la <b>Resolución</b> y la <b>Notificación de desarchivo</b>.</p>`,
+ f:F.L, t:['resolucionDesarchivo','notificacionDesarchivo']},
 ];
 const FAQ_POR_ID = Object.fromEntries(FAQ.map(x => [x.id, x]));
 
@@ -31725,6 +32046,31 @@ const SINONIMOS = {
 /* Otras formas de preguntar lo mismo: Regularito compara tu pregunta con todas
    estas frases (además de la pregunta original y sus palabras clave). */
 const VARIANTES = {
+  uRevisarExp:['boton revisar expediente','para que sirve el boton revisar','que significa el numero rojo del boton revisar','como se si el expediente esta completo','donde reviso los datos faltantes','como funciona la revision del expediente'],
+  uRevisarDiferencia:['diferencia entre revisar expediente y revisar errores','cual boton de revisar uso'],
+  uRuralUrbanoOcr:['el lector detecta si es rural','el ocr saca si es urbano o rural','tipo de bien desde el informe tecnico'],
+  uFormatoInsc:['como sale la inscripcion en el documento','formato de fojas numero y ano','como se redacta la inscripcion conservatoria','registro de propiedad del conservador de bienes raices como se escribe'],
+  uSimboloGrado:['por que n° y no nº','por que sale n° y no nº','por que no usa nº','el signo del numero','art 11 con circulito','ordinal con grado'],
+  uOcrFirma:['la firma tapa el nombre','el timbre no deja leer','documento con destacador amarillo','firma azul encima del texto'],
+  uAsigPdf:['exportar asignaciones a pdf','imprimir tramitacion b','pdf de reposiciones','sacar en pdf las asignaciones'],
+  uHusoAuto:['el mapa cambio el huso','me llevo a argentina','el mapa me mando a argentina','el mapa me lleva a otro pais','el punto sale en otro pais','huso 18 o 19 cual uso'],
+  uMapaBorroso:['el mapa se ve borroso al acercar','map data not yet available','imagen satelital pixelada'],
+  uLectorVarios:['leer minuta e informe juntos','subir varios archivos al lector','arrastrar varios documentos'],
+  uNoCoincide:['que es no coincide en el lector','el lector dice que no coincide','dato distinto entre minuta e informe'],
+  uPegarCaptura:['pegar captura en el lector','pegar pantallazo','ctrl v una imagen','recorte de pantalla al lector'],
+  uSiglaPlano:['que significa s.r.','que es s.u. en el plano','sigla rural urbana del plano','cambiar la sigla del plano'],
+  uSupTecnica:['superficie del informe tecnico es menor','la mensura dio menos superficie','acoger con la superficie tecnica','superficie medida mayor a la solicitada'],
+  uBNegativa:['como hago la b negativa','informe b de rechazo','b sin moradores','b porque un tercero ocupa'],
+  uRolVecino:['usa el rol del vecino','predio sin rol propio','no tiene inscripcion ni rol'],
+  cincoAnios:['desde cuando se cuentan los cinco anos','los 5 anos a que fecha','tiene 4 anos de posesion puede postular','cuando se cumplen los cinco anos'],
+  aguas:['derechos de agua','el pozo se regulariza','incluye el agua del canal','regularizar agua del predio'],
+  servidumbre:['no tiene salida a camino','servidumbre de paso','terreno sin acceso','predio enclavado'],
+  certAvaluo:['donde saco el certificado de avaluo','certificado de avaluo detallado','como obtengo el avaluo fiscal'],
+  minutaQue:['que contiene la minuta','para que sirve la minuta','como se hace la minuta de deslindes'],
+  notifRecursos:['que recursos se indican en la resolucion','pie de recursos','hay que indicar los recursos en la notificacion'],
+  copiaExp:['puede pedir copia del expediente','el solicitante quiere copias','acceso al expediente del solicitante'],
+  siac:['que es el folio siac','para que sirve el folio siac','donde va el folio siac'],
+  desarchivo:['como desarchivo un expediente','reactivar expediente archivado','resolucion de desarchivo cuando'],
   uConversar:['que te puedo preguntar','que sabes hacer regularito','con que me ayudas','puedo conversar contigo'],
   uCalcPlazo:['como calculo un plazo','calculadora de dias habiles','como saber cuando vence el plazo'],
   uModificar:['como marco modificar en asignaciones','expediente con plano por corregir','marcar minuta de deslindes por modificar','informe tecnico por corregir en asignaciones'],
@@ -31746,8 +32092,8 @@ const VARIANTES = {
   posesion:['cuántos años tengo que vivir en el terreno','tiempo mínimo de posesión','cuánto tiempo hay que tener el terreno','requisitos de la posesión material','la posesión tiene que ser continua','cinco años de posesión exclusiva','posesión pacífica y sin violencia'],
   acreditar:['cómo pruebo que vivo en el terreno','qué pruebas sirven para la posesión','cómo demuestro la posesión','sirven fotos o boletas como prueba','con qué acredito los cinco años','qué documentos prueban que ocupo el predio'],
   sumar:['puedo sumar los años de mis padres','agregar la posesión del antiguo dueño','juntar el tiempo de mi antecesor','vivo hace 3 años pero mi papá vivía antes','sumar posesiones anteriores','cuenta el tiempo que estuvo el vendedor'],
-  tenedor:['un arrendatario puede regularizar','estoy arrendando hace años puedo postular','arriendo la casa hace tiempo','vivo arrendando puedo postular','el inquilino puede sanear','me prestaron la casa puedo regularizar','cuidador del terreno puede postular','comodato sirve para regularizar'],
-  excluidos:['qué terrenos no se pueden sanear','inmuebles excluidos del decreto ley','se puede regularizar un terreno fiscal','terreno municipal se puede regularizar','tierras indígenas pueden postular','qué propiedades quedan fuera','terreno del serviu se puede regularizar'],
+  tenedor:['ocupa el terreno con permiso del dueno','terreno prestado puede regularizar','comodatario puede postular','vive de allegado puede regularizar','un arrendatario puede regularizar','estoy arrendando hace años puedo postular','arriendo la casa hace tiempo','vivo arrendando puedo postular','el inquilino puede sanear','me prestaron la casa puedo regularizar','cuidador del terreno puede postular','comodato sirve para regularizar'],
+  excluidos:['se puede regularizar un camino','franja de playa o ribera','terreno fiscal se puede sanear','qué terrenos no se pueden sanear','inmuebles excluidos del decreto ley','se puede regularizar un terreno fiscal','terreno municipal se puede regularizar','tierras indígenas pueden postular','qué propiedades quedan fuera','terreno del serviu se puede regularizar'],
   frontera:['terreno en zona fronteriza','necesito autorización de difrol','predio cerca de la frontera','dirección de fronteras y límites autorización'],
   cabida:['hay tamaño máximo del terreno','superficie mínima para regularizar','cuántas hectáreas se pueden sanear','límite de metros cuadrados','un terreno muy grande se puede regularizar'],
   loteo:['el terreno está en un loteo irregular','parcela de un loteo no aprobado','loteo brujo se puede regularizar','subdivisión irregular qué hago','lote dentro de un loteo sin recepción'],
@@ -32235,6 +32581,7 @@ cuerpo.addEventListener('click', e => {
   const ac = e.target.closest('[data-accion]');
   if(ac){
     if(ac.dataset.accion === 'errores' && typeof revisarErrores === 'function') revisarErrores();
+    if(ac.dataset.accion === 'revexp' && typeof abrirRevisionExpediente === 'function'){ cerrar(); abrirRevisionExpediente(); }
     if(ac.dataset.accion === 'sii' && typeof MAPA !== 'undefined'){ const t = document.querySelector('#mainTabs [data-tab="mapa"]'); if(t) t.click(); cerrar(); MAPA.abrirSii(ac.dataset.rol || '', ac.dataset.comuna || ''); }
     if(ac.dataset.accion === 'buscar'){ const bq = document.getElementById('busqGlobal'); if(bq && typeof bgBuscar === 'function'){ cerrar(); bq.value = ac.dataset.q || ''; bq.focus(); bgBuscar(bq.value); } }
   }
@@ -32619,8 +32966,8 @@ function faltantes(x){
 }
 function respFaltantes(){
   const x = datosExpediente(), f = faltantes(x);
-  if(!f.length) return `<p>✅ Revisé el expediente${x.exp ? ' <b>' + esc(x.exp) + '</b>' : ''} y tiene <b>todos los datos principales</b> completos.</p><p>Antes de enviarlo a firma, pulsa <b>🔍 Revisar errores</b> para ver si algo no calza entre sí.</p>`;
-  return `<p>En el expediente${x.exp ? ' <b>' + esc(x.exp) + '</b>' : ' abierto'} me faltan <b>${f.length}</b> dato${f.length === 1 ? '' : 's'}:</p><ul>${f.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="rg-ctx">Los completas en el panel de la izquierda; el documento se actualiza solo.</p>`;
+  if(!f.length) return `<p>✅ Revisé el expediente${x.exp ? ' <b>' + esc(x.exp) + '</b>' : ''} y tiene <b>todos los datos principales</b> completos.</p><p>Antes de enviarlo a firma, pulsa <b>🩺 Revisar expediente</b> para ver si algo no calza entre sí.</p><button type="button" class="rg-btn-ir" data-accion="revexp">🩺 Abrir la revisión completa →</button>`;
+  return `<p>En el expediente${x.exp ? ' <b>' + esc(x.exp) + '</b>' : ' abierto'} me faltan <b>${f.length}</b> dato${f.length === 1 ? '' : 's'}:</p><ul>${f.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="rg-ctx">Los completas en el panel de la izquierda; el documento se actualiza solo.</p><button type="button" class="rg-btn-ir" data-accion="revexp">🩺 Abrir la revisión completa (con «Ir al dato») →</button>`;
 }
 function respResumen(){
   const x = datosExpediente();
@@ -33030,7 +33377,7 @@ function intencionExtra(t, n){
   if(/^(borra|limpia|borrar|limpiar|reinicia|reiniciar)( el| la)? (chat|conversacion|historial)$/.test(n)) return {limpiar: true};
   if(/^(ayuda|necesito ayuda|ayudame|que puedes hacer|que sabes hacer|en que me (puedes )?ayudar|en que me ayudas|que te puedo preguntar|como funcionas|menu|opciones|que haces)( regularito)?$/.test(n)){ const c = CHARLA2.find(x => x[0].test('que puedes hacer')); if(c) return {html: c[1]()}; }
   const ir = respIr(n); if(ir) return ir;
-  if(!/^(como|donde|cuando|para que)\b|boton/.test(n) && /(revisa|revisar|chequea|hay|busca|tiene|ver) (los |si hay )?(errores|inconsistencias|algo mal)|(esta|quedo) (todo )?bien (el|mi) documento|revisa (el|mi|este) documento/.test(n)) return {html: respErrores()};
+  if(!/^(como|donde|cuando|para que)\b|boton|diferencia/.test(n) && /(revisa|revisar|chequea|hay|busca|tiene|ver) (los |si hay )?(errores|inconsistencias|algo mal)|(esta|quedo) (todo )?bien (el|mi) documento|revisa (el|mi|este) documento/.test(n)) return {html: respErrores()};
   if(/^(y )?(ahora )?(que sigue|que viene( ahora)?|cual es el (siguiente|proximo) paso|siguiente paso|proximo paso|que hago (despues|ahora)|y despues que|que documento sigue|ahora que hago|que sigue ahora|que sigue despues de esto)( aqui| aca| en esta etapa)?$/.test(n)) return {html: respSigue()};
   if(/^(que no debo olvidar|recordatorios?|que reviso|que debo revisar|checklist|que tengo que revisar|que no se me puede olvidar)( de esta etapa| en esta etapa| aqui| aca| en este documento)?$/.test(n)) return {html: respRecordatorios()};
   if((/\b(que|cuales?|cuantos?)\b.{0,25}\b(vence|vencen|vencido|vencidos|vencidas)\b.{0,20}(hoy|manana|esta semana|semana|pronto|proximos dias)/.test(n) && /\b(me|mis|tengo|expedientes|asignaciones|asignados)\b/.test(n)) || /^(que me vence|mis vencimientos|vencimientos|que tengo que entregar)/.test(n)) return {promesa: () => respAsignaciones('vence')};
@@ -33255,7 +33602,7 @@ function intencion(t){
   const mas = intencionMas(t, n); if(mas) return mas;
   const ex = intencionExtra(t, n); if(ex) return ex;
   const mio = /(mi|este|el|del) (expediente|caso|tramite)|(lo que|que) (me )?falta|tengo|esta completo/.test(n);
-  if(/(que (me |le )?falta|que datos faltan|faltan datos|esta completo|que esta incompleto|revisa(r)? (mi|el|este) expediente)/.test(n) && !/(postular|requisito|para pedir|para solicitar)/.test(n)) return {html: respFaltantes() + (/revis|chequea/.test(n) ? '<hr class="rg-sep">' + respErrores() : '')};
+  if(/(que (me |le )?falta|que datos faltan|faltan datos|esta completo|que esta incompleto|revisa(r)? (mi|el|este) expediente|revision (del |de mi )?expediente|chequea(r)? (el|mi) expediente|que me falta para (terminar|cerrar|firmar)|falta algo|esta listo (el|mi) expediente)/.test(n) && !/(postular|requisito|para pedir|para solicitar|boton|como se si|como funciona|para que sirve|diferencia|numero rojo|donde reviso)/.test(n)) return {html: respFaltantes() + (/revis|chequea/.test(n) ? '<hr class="rg-sep">' + respErrores() : '')};
   if(/(resumen|resume|como va|datos) (del|de mi|mi|el|este) (expediente|caso)/.test(n)) return {html: respResumen()};
   if(/(corresponde|debo|tengo que|hay que|necesito) oficiar|(a quien|que) oficio|oficio a la dom/.test(n) && (mio || /este|aca|aqui/.test(n) || datosExpediente().comuna)){ const h = respOficiar(); if(h) return {html: h}; }
   if(/(avaluo|tope)/.test(n) && !/^(como|por que|que pasa)/.test(n) && /(cumple|esta bajo|\bmi avaluo|el expediente|del expediente|este expediente|cuanto es el tope en pesos)/.test(n)) return {html: respAvaluo()};
