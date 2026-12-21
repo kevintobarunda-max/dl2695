@@ -23250,10 +23250,17 @@ async function nuevoExpediente(){
     /* Lo leído por los lectores OCR (general de B y de deslindes) se borra también. */
     _ocrGeneralDatos = null;
     try{ _lector.docs = []; lectorRender(); }catch(e){}
+    /* El checklist (C y B) parte limpio: se borra lo marcado sin N° de expediente (el nuevo
+       parte sin N°) y se vuelve a abrir solo al entrar a la etapa. Los checklist guardados
+       con N° de expediente se conservan para ese expediente. */
+    ['revisionC', 'revisionB'].forEach(c => { if(state[c] && typeof state[c] === 'object') delete state[c]['(sin expediente)']; });
+    ['(sin expediente)', 'B|(sin expediente)'].forEach(x => _revcMostrada.delete(x));
+    { const rc = q('revcCuerpo'); if(rc){ delete rc.dataset.exp; delete rc.dataset.modo; } }
+    try{ cerrarRevisionC(); }catch(e){}
     ['bOcrGeneralResultado', 'bOcrGeneralEstado', 'bDeslindesOcrEstado'].forEach(id => { const e = q(id); if(e){ e.innerHTML = ''; e.style.color = ''; } });
     { const crudo = q('bDeslindesOcrBruto'), box = q('bDeslindesOcrBrutoBox'); if(crudo) crudo.value = ''; if(box) box.hidden = true; }
   } finally { _restaurando = false; }
-  generar(); guardarTodo();
+  generar(); try{ actualizarProgresoRevision(); }catch(e){} guardarTodo();
   flashStatus('Nuevo expediente listo ✓ — datos anteriores vaciados');
   window.scrollTo({top: 0, behavior: 'smooth'});
   if(q('expN')) q('expN').focus();
