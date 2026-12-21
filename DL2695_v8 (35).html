@@ -4364,437 +4364,289 @@ svg.leaflet-image-layer.leaflet-interactive path {
     
 
     &lt;style&gt;
-        body {
-            background-color: #f4f6f9;
-            font-family: &#x27;Inter&#x27;, &#x27;Segoe UI&#x27;, sans-serif;
-        }
-
-        .gob-ribbon {
-            height: 5px;
-            background: linear-gradient(90deg, #002B49 0%, #002B49 50%, #ffffff 50%, #ffffff 65%, #E30613 65%, #E30613 100%);
-        }
-
-        .aesthetic-card {
-            background: rgba(255, 255, 255, 0.96);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(226, 232, 240, 0.85);
-            box-shadow: 0 10px 25px -5px rgba(0, 43, 73, 0.05), 0 8px 10px -6px rgba(0, 43, 73, 0.03);
-        }
-
-        .clock-glow {
-            background: radial-gradient(circle at center, rgba(0, 43, 73, 0.03) 0%, rgba(255, 255, 255, 1) 70%);
-            box-shadow: inset 0 0 15px rgba(0, 43, 73, 0.06), 0 8px 20px rgba(0, 43, 73, 0.08);
-        }
-
-        /* Analog Clock Styling */
-        .clock-face {
-            position: relative;
-            width: 130px;
-            height: 130px;
-            border-radius: 50%;
-            border: 3px solid #002B49;
-        }
-
-        .hand {
-            position: absolute;
-            bottom: 50%;
-            left: 50%;
-            transform-origin: bottom center;
-            border-top-left-radius: 4px;
-            border-top-right-radius: 4px;
-            transition: transform 0.05s cubic-bezier(0.4, 2.08, 0.55, 0.44);
-        }
-
-        .hour-hand {
-            width: 4px;
-            height: 35px;
-            background-color: #002B49;
-            margin-left: -2px;
-        }
-
-        .minute-hand {
-            width: 3px;
-            height: 48px;
-            background-color: #003E6B;
-            margin-left: -1.5px;
-        }
-
-        .second-hand {
-            width: 2px;
-            height: 54px;
-            background-color: #E30613;
-            margin-left: -1px;
-        }
-
-        .clock-center {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 10px;
-            height: 10px;
-            background-color: #E30613;
-            border: 2px solid white;
-            border-radius: 50%;
-            transform: translate(-50%, -50%);
-            z-index: 10;
-        }
-
-        @media print {
-            body {
-                background: white !important;
-                color: black !important;
-            }
-            .no-print {
-                display: none !important;
-            }
-            .print-only {
-                display: block !important;
-            }
-            .printable-area {
-                border: none !important;
-                box-shadow: none !important;
-                padding: 0 !important;
-            }
+        :root{--azul:#13325b;--azul2:#1f4e8c;--azul-s:#e8eff8;--rojo:#b3262f;--rojo-s:#fbecec;--verde:#1f7a4d;--verde-s:#e5f4ec;--ambar:#b86b00;--ambar-s:#fff4df;--tinta:#1f2d3d;--suave:#5b6b80;--linea:#e2e8f0;--fondo:#f3f6fa}
+        *{box-sizing:border-box}
+        body{margin:0;background:var(--fondo);color:var(--tinta);font-family:&#x27;Inter&#x27;,&#x27;Segoe UI&#x27;,system-ui,sans-serif;font-size:14px;line-height:1.45}
+        button,select,input{font:inherit;color:inherit}
+        .hidden{display:none!important}.print-only{display:none}
+        .rc-cab{background:linear-gradient(120deg,#0f2a4d 0%,#1a3f6e 100%);color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:4px solid var(--rojo)}
+        .rc-cab-izq{display:flex;align-items:center;gap:12px}
+        .rc-logo{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);display:grid;place-items:center;font-size:22px}
+        .rc-cab small{display:block;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:#b9c9de;font-weight:600}
+        .rc-cab h1{margin:0;font-size:21px;font-weight:800;letter-spacing:-.2px}
+        .rc-cab-der{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+        .rc-perfil{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:4px 6px 4px 10px;font-size:13px}
+        .rc-perfil select{background:#fff;color:var(--azul);border:0;border-radius:7px;padding:5px 8px;font-weight:700;cursor:pointer;max-width:240px}
+        .rc-btn-sec{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:9px;padding:7px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
+        .rc-btn-sec:hover{background:rgba(255,255,255,.2)}
+        #internshipStatusBadge{font-size:11.5px;font-weight:700;border-radius:20px;padding:3px 10px;background:#dff3e8;color:#155c38}
+        #internshipStatusBadge[class*=&quot;blue&quot;]{background:#dde8f7;color:#1f4e8c}#internshipStatusBadge[class*=&quot;amber&quot;],#internshipStatusBadge[class*=&quot;yellow&quot;]{background:var(--ambar-s);color:var(--ambar)}
+        main{max-width:1240px;margin:0 auto;padding:18px 20px 26px}
+        .rc-card{background:#fff;border:1px solid var(--linea);border-radius:16px;padding:18px 20px;box-shadow:0 6px 18px -10px rgba(19,50,91,.18)}
+        .rc-tit{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}
+        .rc-tit h2,.rc-tit h3{margin:0;font-size:15.5px;font-weight:800;color:var(--azul)}
+        .rc-tit small{color:var(--suave);font-size:12.5px}
+        /* Panel principal */
+        .rc-hero{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(220px,300px);gap:26px;align-items:center;padding:22px 26px;margin-bottom:16px;position:relative;overflow:hidden}
+        .rc-hero::after{content:&quot;&quot;;position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(31,78,140,.07),transparent 70%);pointer-events:none}
+        .clock-face{position:relative;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#fff 0%,#f4f7fb 70%);border:4px solid var(--azul);box-shadow:inset 0 2px 10px rgba(19,50,91,.12),0 10px 24px -8px rgba(19,50,91,.35)}
+        .clock-face .tick{position:absolute;left:50%;top:6px;width:2px;height:8px;margin-left:-1px;background:#9fb0c6;transform-origin:50% 69px;border-radius:2px}
+        .clock-face .tick.h{width:3px;height:12px;margin-left:-1.5px;background:var(--azul)}
+        .clock-face .num{position:absolute;font-size:11px;font-weight:800;color:var(--azul)}
+        .clock-face .n12{top:19px;left:50%;transform:translateX(-50%)}.clock-face .n6{bottom:19px;left:50%;transform:translateX(-50%)}
+        .clock-face .n3{right:21px;top:50%;transform:translateY(-50%)}.clock-face .n9{left:21px;top:50%;transform:translateY(-50%)}
+        .hand{position:absolute;bottom:50%;left:50%;transform-origin:bottom center;border-radius:4px 4px 2px 2px}
+        .hour-hand{width:5px;height:38px;margin-left:-2.5px;background:var(--azul)}
+        .minute-hand{width:3px;height:54px;margin-left:-1.5px;background:var(--azul2)}
+        .second-hand{width:2px;height:58px;margin-left:-1px;background:var(--rojo)}
+        .clock-center{position:absolute;top:50%;left:50%;width:12px;height:12px;background:var(--rojo);border:2px solid #fff;border-radius:50%;transform:translate(-50%,-50%);z-index:3;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+        .rc-hora{min-width:0}
+        #digitalClock{font-size:54px;font-weight:800;letter-spacing:-1.5px;color:var(--azul);line-height:1;font-variant-numeric:tabular-nums}
+        #digitalDate{margin-top:4px;color:var(--suave);font-weight:600}
+        .rc-estado{display:inline-flex;align-items:center;gap:8px;margin:12px 0 14px;padding:6px 12px;border-radius:20px;background:#eef1f5;color:#475569;font-size:13px}
+        .rc-estado i{width:9px;height:9px;border-radius:50%;background:#94a3b8;flex:none}
+        .rc-estado.abierta{background:var(--verde-s);color:#155c38}.rc-estado.abierta i{background:#22a35a;box-shadow:0 0 0 0 rgba(34,163,90,.6);animation:rcLatido 1.8s infinite}
+        @keyframes rcLatido{0%{box-shadow:0 0 0 0 rgba(34,163,90,.55)}70%{box-shadow:0 0 0 8px rgba(34,163,90,0)}100%{box-shadow:0 0 0 0 rgba(34,163,90,0)}}
+        .rc-marcar{display:flex;gap:10px;flex-wrap:wrap}
+        .rc-marcar button{border:0;border-radius:12px;padding:12px 20px;font-size:15px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:transform .1s,box-shadow .15s,opacity .15s}
+        .rc-marcar button:active{transform:scale(.97)}
+        .rc-in{background:var(--verde);color:#fff;box-shadow:0 6px 14px -6px rgba(31,122,77,.7)}.rc-in:hover:not(:disabled){background:#17633e}
+        .rc-out{background:var(--rojo);color:#fff;box-shadow:0 6px 14px -6px rgba(179,38,47,.7)}.rc-out:hover:not(:disabled){background:#931d25}
+        .rc-marcar button:disabled{background:#e5e9ef;color:#9aa6b5;box-shadow:none;cursor:not-allowed}
+        .rc-para{display:block;margin-top:10px;color:var(--suave);font-size:12.5px}.rc-para strong{color:var(--azul)}
+        .rc-hoy{display:grid;gap:10px}
+        .rc-kpi{border-radius:12px;padding:10px 14px;background:var(--azul-s);border:1px solid #d5e1f0}
+        .rc-kpi small{display:block;font-size:11.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--suave)}
+        .rc-kpi b{font-size:26px;font-weight:800;color:var(--azul);font-variant-numeric:tabular-nums}
+        .rc-kpi span{color:var(--suave);font-size:12.5px;margin-left:4px}
+        .rc-kpi.sem{background:#fff;border-color:var(--linea)}
+        /* Fila semana + formulario */
+        .rc-fila{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;margin-bottom:16px;align-items:stretch}
+        #statWorkedHours{font-size:28px;font-weight:800;color:var(--tinta);margin:0}
+        .rc-meta{color:var(--suave);font-size:13px}.rc-meta b{color:var(--azul)}
+        .rc-barra-t{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;margin:12px 0 5px}
+        #progressPercent{color:var(--azul2)}#statRemainingHours{color:var(--rojo)}
+        .rc-barra{height:12px;background:#edf1f6;border-radius:8px;overflow:hidden}
+        #progressBar{height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#1f4e8c,#3d7cc9);transition:width .5s}
+        #progressBar[class*=&quot;emerald&quot;]{background:linear-gradient(90deg,#1f7a4d,#2fa36a)}
+        .rc-graf{display:grid;grid-template-columns:repeat(var(--dias,5),1fr);gap:10px;align-items:end;height:154px;margin:18px 0 6px;padding:0 2px;position:relative}
+        .rc-graf .linea-meta{position:absolute;left:0;right:0;border-top:2px dashed #e0a24a;z-index:1}
+        .rc-graf .linea-meta span{position:absolute;right:0;top:-18px;font-size:10.5px;font-weight:700;color:var(--ambar);background:#fff;padding:0 4px}
+        .rc-dia{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0}.rc-dia .v,.rc-dia .d{height:20px;line-height:20px;white-space:nowrap}
+        .rc-dia .v{font-size:11.5px;font-weight:700;color:var(--tinta);font-variant-numeric:tabular-nums}
+        .rc-dia .b{flex:none;width:100%;max-width:46px;border-radius:8px 8px 3px 3px;background:#c9d6e8;min-height:4px;transition:height .4s;position:relative;z-index:2}
+        .rc-dia.parcial .b{background:linear-gradient(180deg,#3d7cc9,#1f4e8c)}.rc-dia.cumple .b{background:linear-gradient(180deg,#2fa36a,#1f7a4d)}
+        .rc-dia.vacio .v{color:#a0acbb;font-weight:500}
+        .rc-dia .d{font-size:12px;font-weight:700;color:var(--suave)}.rc-dia.hoy .d{color:#fff;background:var(--azul);border-radius:10px;padding:0 8px}
+        .rc-badges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--linea)}
+        .rc-badges div{background:#f7f9fc;border:1px solid var(--linea);border-radius:10px;padding:8px 12px}
+        .rc-badges small{display:block;font-size:11.5px;color:var(--suave);font-weight:600}
+        .rc-badges b{font-size:15px;font-weight:800}
+        #badgeWorked{color:var(--azul2)}#badgeRemaining{color:var(--rojo)}
+        .rc-form label{display:block;font-size:12px;font-weight:700;color:#334155;margin:0 0 4px}
+        .rc-form input[type=date],.rc-form input[type=time],.rc-form input[type=text]{width:100%;padding:9px 11px;border:1px solid #cfd8e3;border-radius:10px;background:#f8fafc;font-size:14px}
+        .rc-form input:focus{outline:none;border-color:var(--azul2);background:#fff;box-shadow:0 0 0 3px rgba(31,78,140,.15)}
+        .rc-form .campo{margin-bottom:12px}.rc-form .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+        .rc-form-acc{display:flex;gap:8px;margin-top:4px}
+        #btnSubmit{flex:1;border:0;border-radius:11px;background:var(--azul);color:#fff;font-weight:800;padding:11px 14px;cursor:pointer}#btnSubmit:hover{background:#0c2240}
+        #btnCancelEdit{border:1px solid #cfd8e3;background:#fff;border-radius:11px;padding:10px 14px;cursor:pointer;font-weight:600}
+        .rc-ayuda{margin:10px 0 0;color:var(--suave);font-size:12px}
+        /* Práctica */
+        #seccionPractica{margin-bottom:16px}
+        #cajaPractica{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--suave)}#cajaPractica b,#cajaPractica span[id]{color:var(--tinta);font-weight:700}
+        #barraPractica{margin-top:10px}#barraPractica .rc-barra-t{margin-top:0}
+        #internProgressBar{height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#1f4e8c,#b3262f);transition:width .5s}
+        .rc-pie-barra{display:flex;justify-content:space-between;font-size:11.5px;color:var(--suave);margin-top:5px}#lblDaysLeft{color:var(--rojo);font-weight:700}
+        /* Historial */
+        .rc-hist-acc{display:flex;gap:8px;align-items:center}
+        .rc-hist-acc select{border:1px solid #cfd8e3;border-radius:9px;padding:6px 10px;background:#f8fafc;font-size:13px}
+        .rc-hist-acc button{border:1px solid #efc2c5;color:var(--rojo);background:#fff;border-radius:9px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}.rc-hist-acc button:hover{background:var(--rojo-s)}
+        table{width:100%;border-collapse:collapse}
+        thead th{font-size:11.5px;font-weight:700;color:#7a8799;text-transform:uppercase;letter-spacing:.5px;text-align:left;padding:8px 10px;border-bottom:1px solid var(--linea)}
+        tbody td{padding:10px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+        tbody tr:hover td{background:#f8fafd}
+        .rc-f{font-weight:700;color:var(--azul)}.rc-d{font-size:11.5px;color:#8a97a8}
+        .rc-chip{display:inline-block;border-radius:7px;padding:3px 9px;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+        .rc-chip.in{background:var(--verde-s);color:#155c38}.rc-chip.out{background:var(--rojo-s);color:var(--rojo)}.rc-chip.vacio{background:#f1f3f6;color:#9aa6b5}
+        .rc-sub{font-weight:800}.rc-curso{color:var(--ambar);font-weight:700;font-size:12.5px}
+        .rc-obs{color:var(--suave);font-size:12.5px;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .rc-ico{border:1px solid transparent;background:transparent;border-radius:8px;padding:4px 7px;cursor:pointer;font-size:14px}.rc-ico:hover{background:var(--azul-s);border-color:#d5e1f0}.rc-ico.del:hover{background:var(--rojo-s);border-color:#efc2c5}
+        th.der,td.der{text-align:right}
+        #emptyState{text-align:center;padding:26px 10px;color:var(--suave)}#emptyState .ic{font-size:30px}#emptyState p{margin:4px 0}
+        .rc-pie{max-width:1240px;margin:0 auto;padding:4px 20px 18px;color:#8a97a8;font-size:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+        #toast{position:fixed;bottom:18px;right:18px;background:#13253d;color:#fff;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 12px 30px rgba(0,0,0,.25);transition:opacity .25s,transform .25s;z-index:50;pointer-events:none;font-size:13px;font-weight:600}
+        #toast.opacity-0{opacity:0;transform:translateY(14px)}
+        #toastBadge{width:10px;height:10px;border-radius:50%;background:#34d399}
+        #toastBadge[class*=&quot;Red&quot;]{background:#f87171}#toastBadge[class*=&quot;amber&quot;]{background:#fbbf24}#toastBadge[class*=&quot;blue&quot;]{background:#60a5fa}
+        @media (max-width:980px){.rc-hero{grid-template-columns:auto 1fr}.rc-hoy{grid-column:1/-1;grid-template-columns:1fr 1fr}.rc-fila{grid-template-columns:1fr}}
+        @media (max-width:620px){.rc-hero{grid-template-columns:1fr;justify-items:center;text-align:center}.rc-marcar{justify-content:center}#digitalClock{font-size:44px}.rc-badges{grid-template-columns:1fr}}
+        @media print{
+            body{background:#fff!important;color:#000!important}.no-print{display:none!important}.print-only{display:block!important}
+            .rc-card{box-shadow:none;border:none;padding:0}
+            .rc-ph{border-bottom:2px solid var(--azul);padding-bottom:10px;margin-bottom:14px;display:flex!important;justify-content:space-between;align-items:flex-end}
+            .rc-ph h1{margin:0;font-size:18px;color:var(--azul)}.rc-ph p{margin:2px 0;font-size:12px}
+            .rc-firmas{display:grid!important;grid-template-columns:1fr 1fr;gap:50px;margin-top:60px;text-align:center;font-size:12px}.rc-firmas div div{border-bottom:1px solid #555;height:40px;margin-bottom:6px}
         }
     &lt;/style&gt;
-&lt;style&gt;
-*{box-sizing:border-box}body{margin:0;color:#203449}header,footer{background:#002b49;color:white;padding:12px 18px}main{max-width:1250px;margin:auto;padding:16px}section,.aesthetic-card{padding:16px;border-radius:12px;margin-bottom:12px}.flex{display:flex;gap:.6rem;flex-wrap:wrap}.flex-col{flex-direction:column}.items-center{align-items:center}.justify-between{justify-content:space-between}.justify-center{justify-content:center}.grid{display:grid;gap:12px}.relative{position:relative}.absolute{position:absolute}.clock-face .top-1{top:2px}.clock-face .bottom-1{bottom:2px}.clock-face .left-2{left:4px}.clock-face .right-2{right:4px}.hidden,.sr-only{display:none}svg{width:32px;height:32px;fill:currentColor}button,select,input,textarea{font:inherit;border:1px solid #a8b6c3;border-radius:6px;padding:5px 8px}button{cursor:pointer}button:disabled{opacity:.5}button.bg-gobBlue,.bg-gobBlue{background:#002b49;color:white}button.bg-gobRed{background:#bb2430;color:white}h1,h2,h3,p{margin:4px 0}label{display:block}table{width:100%;border-collapse:collapse}th,td{padding:7px;border-bottom:1px solid #ddd}.overflow-x-auto{overflow-x:auto}#digitalClock{font-size:2rem;font-weight:750}#toast{position:fixed;bottom:10px;right:12px;background:#002b49;color:white;padding:9px;border-radius:6px}#toast.opacity-0{display:none}.fa-pen-to-square:before{content:&quot;Editar&quot;}.fa-trash:before,.fa-trash-can:before{content:&quot;Eliminar&quot;}@media(min-width:760px){.sm\:flex-row,.md\:flex-row{flex-direction:row}.grid:has(&gt;section){grid-template-columns:1fr 1fr}}@media print{.print-only{display:block!important}.no-print{display:none!important}}
-&lt;/style&gt;&lt;/head&gt;
-&lt;body class=&quot;min-h-screen flex flex-col text-slate-800&quot;&gt;
-
-    &lt;!-- Top Chilean Government Ribbon Bar --&gt;
-    &lt;div class=&quot;gob-ribbon w-full sticky top-0 z-50&quot;&gt;&lt;/div&gt;
-
-    &lt;!-- Official Header --&gt;
-    &lt;header class=&quot;bg-gobBlue text-white shadow-md no-print&quot;&gt;
-        &lt;div class=&quot;max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4&quot;&gt;
-            &lt;div class=&quot;flex items-center gap-4&quot;&gt;
-                &lt;div class=&quot;bg-white/10 p-2.5 rounded-lg border border-white/15 flex items-center justify-center&quot;&gt;
-                    &lt;svg class=&quot;w-8 h-8 text-white fill-current&quot; viewBox=&quot;0 0 24 24&quot;&gt;
-                        &lt;path d=&quot;M12 2L2 7v10l10 5 10-5V7L12 2zm0 2.8L19 8v8.2l-7 3.5-7-3.5V8l7-3.2zM12 7a4 4 0 100 8 4 4 0 000-8zm0 2a2 2 0 110 4 2 2 0 010-4z&quot;/&gt;
-                    &lt;/svg&gt;
-                &lt;/div&gt;
-                &lt;div&gt;
-                    &lt;span class=&quot;text-xs font-semibold tracking-widest text-slate-300 uppercase block font-display&quot;&gt;Gobierno de Chile&lt;/span&gt;
-                    &lt;h1 class=&quot;text-lg sm:text-xl font-bold font-display tracking-tight text-white&quot;&gt;Ministerio de Bienes Nacionales&lt;/h1&gt;
-                    &lt;p class=&quot;text-xs text-blue-200&quot;&gt;Control de Práctica Profesional y Registro de Horas&lt;/p&gt;
-                &lt;/div&gt;
-            &lt;/div&gt;
-
-            &lt;div class=&quot;flex items-center gap-2&quot;&gt;
-                &lt;button onclick=&quot;exportToCSV()&quot; class=&quot;px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-semibold transition-all border border-white/20 flex items-center gap-2&quot;&gt;
-                    &lt;i class=&quot;fa-solid fa-file-csv&quot;&gt;&lt;/i&gt; Exportar CSV
-                &lt;/button&gt;
-                &lt;button onclick=&quot;window.print()&quot; class=&quot;px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white rounded-lg text-xs font-semibold transition-all border border-white/20 flex items-center gap-2&quot;&gt;
-                    &lt;i class=&quot;fa-solid fa-print&quot;&gt;&lt;/i&gt; Imprimir Reporte
-                &lt;/button&gt;
-            &lt;/div&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;header class=&quot;rc-cab no-print&quot;&gt;
+        &lt;div class=&quot;rc-cab-izq&quot;&gt;
+            &lt;span class=&quot;rc-logo&quot;&gt;⏱️&lt;/span&gt;
+            &lt;div&gt;&lt;small&gt;Ministerio de Bienes Nacionales · Región del Maule&lt;/small&gt;&lt;h1&gt;Reloj Control&lt;/h1&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;rc-cab-der&quot;&gt;
+            &lt;label class=&quot;rc-perfil&quot; for=&quot;userSelect&quot;&gt;👤
+                &lt;select id=&quot;userSelect&quot; onchange=&quot;changeUser()&quot; aria-label=&quot;Perfil&quot;&gt;
+                    &lt;optgroup label=&quot;Postulantes (20 h)&quot; data-postulantes=&quot;1&quot;&gt;
+                        &lt;option value=&quot;kevin&quot;&gt;Kevin&lt;/option&gt;
+                        &lt;option value=&quot;javiera&quot;&gt;Javiera&lt;/option&gt;
+                        &lt;option value=&quot;lucas&quot;&gt;Lucas&lt;/option&gt;
+                        &lt;option value=&quot;ramiro&quot;&gt;Ramiro&lt;/option&gt;
+                        &lt;option value=&quot;marcelo&quot;&gt;Marcelo&lt;/option&gt;
+                    &lt;/optgroup&gt;
+                &lt;/select&gt;
+            &lt;/label&gt;
+            &lt;span id=&quot;internshipStatusBadge&quot;&gt;En curso&lt;/span&gt;
+            &lt;button type=&quot;button&quot; onclick=&quot;exportToCSV()&quot; class=&quot;rc-btn-sec&quot; title=&quot;Descargar los registros en una planilla&quot;&gt;⬇️ Exportar CSV&lt;/button&gt;
+            &lt;button type=&quot;button&quot; onclick=&quot;window.print()&quot; class=&quot;rc-btn-sec&quot; title=&quot;Imprimir el reporte con firmas&quot;&gt;🖨️ Imprimir&lt;/button&gt;
         &lt;/div&gt;
     &lt;/header&gt;
 
-    &lt;!-- Main Container --&gt;
-    &lt;main class=&quot;max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full space-y-6&quot;&gt;
-
-        &lt;!-- USER SELECTION / PROFILE SELECTOR CARD --&gt;
-        &lt;section class=&quot;aesthetic-card rounded-2xl p-6 border-l-4 border-gobBlue no-print&quot;&gt;
-            &lt;div class=&quot;flex flex-col md:flex-row items-start md:items-center justify-between gap-4&quot;&gt;
-                &lt;div class=&quot;flex items-center gap-3&quot;&gt;
-                    &lt;div class=&quot;w-12 h-12 rounded-full bg-gobBlue/10 text-gobBlue flex items-center justify-center font-bold text-xl border border-gobBlue/20&quot;&gt;
-                        &lt;i class=&quot;fa-solid fa-user-graduate&quot;&gt;&lt;/i&gt;
-                    &lt;/div&gt;
-                    &lt;div&gt;
-                        &lt;span class=&quot;text-xs font-bold text-slate-400 uppercase tracking-wider block&quot;&gt;Perfil Seleccionado&lt;/span&gt;
-                        &lt;div class=&quot;flex items-center gap-3&quot;&gt;
-                            &lt;label for=&quot;userSelect&quot; class=&quot;sr-only&quot;&gt;Seleccionar Usuario&lt;/label&gt;
-                            &lt;select id=&quot;userSelect&quot; onchange=&quot;changeUser()&quot; class=&quot;text-lg font-bold font-display text-gobBlue bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-gobBlue cursor-pointer&quot;&gt;
-                                &lt;option value=&quot;kevin&quot;&gt;Kevin&lt;/option&gt;
-                                &lt;option value=&quot;javiera&quot;&gt;Javiera&lt;/option&gt;
-                                &lt;option value=&quot;lucas&quot;&gt;Lucas&lt;/option&gt;
-                                &lt;option value=&quot;ramiro&quot;&gt;Ramiro&lt;/option&gt;
-                                &lt;option value=&quot;marcelo&quot;&gt;Marcelo&lt;/option&gt;
-                            &lt;/select&gt;
-                            &lt;span id=&quot;internshipStatusBadge&quot; class=&quot;px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200&quot;&gt;
-                                En curso
-                            &lt;/span&gt;
-                        &lt;/div&gt;
-                    &lt;/div&gt;
-                &lt;/div&gt;
-
-                &lt;!-- Internship Period Info --&gt;
-                &lt;div id=&quot;cajaPractica&quot; class=&quot;bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs space-y-1 w-full md:w-auto&quot;&gt;
-                    &lt;div class=&quot;flex justify-between gap-6&quot;&gt;
-                        &lt;span class=&quot;text-slate-500 font-semibold&quot;&gt;Fecha Inicio Práctica:&lt;/span&gt;
-                        &lt;span id=&quot;internStartDate&quot; class=&quot;font-bold text-slate-800&quot;&gt;14/07/2025&lt;/span&gt;
-                    &lt;/div&gt;
-                    &lt;div class=&quot;flex justify-between gap-6&quot;&gt;
-                        &lt;span class=&quot;text-slate-500 font-semibold&quot;&gt;Fecha Término Práctica:&lt;/span&gt;
-                        &lt;span id=&quot;internEndDate&quot; class=&quot;font-bold text-slate-800&quot;&gt;14/01/2026&lt;/span&gt;
-                    &lt;/div&gt;
-                &lt;/div&gt;
+    &lt;main&gt;
+        &lt;!-- Encabezado del reporte impreso --&gt;
+        &lt;div class=&quot;hidden print-only rc-ph&quot;&gt;
+            &lt;div&gt;
+                &lt;h1&gt;MINISTERIO DE BIENES NACIONALES&lt;/h1&gt;
+                &lt;p&gt;Reporte de Control de Horario&lt;/p&gt;
+                &lt;p&gt;Funcionario/a: &lt;strong id=&quot;printUserName&quot;&gt;--&lt;/strong&gt; · &lt;span id=&quot;printUserPeriod&quot;&gt;--&lt;/span&gt;&lt;/p&gt;
             &lt;/div&gt;
-
-            &lt;!-- Internship Days Progress Bar --&gt;
-            &lt;div id=&quot;barraPractica&quot; class=&quot;mt-5 pt-4 border-t border-slate-100 space-y-2&quot;&gt;
-                &lt;div class=&quot;flex flex-col sm:flex-row justify-between text-xs font-semibold gap-1&quot;&gt;
-                    &lt;span class=&quot;text-slate-600&quot;&gt;Progreso Período de Práctica: &lt;strong id=&quot;internProgressPercent&quot; class=&quot;text-gobBlue&quot;&gt;0%&lt;/strong&gt;&lt;/span&gt;
-                    &lt;span id=&quot;internDaysDetail&quot; class=&quot;text-gobBlue font-bold&quot;&gt;0 de 0 días transcurridos&lt;/span&gt;
-                &lt;/div&gt;
-                &lt;div class=&quot;w-full bg-slate-100 h-3 rounded-full overflow-hidden p-0.5 border border-slate-200&quot;&gt;
-                    &lt;div id=&quot;internProgressBar&quot; class=&quot;h-full bg-gradient-to-r from-gobBlue via-gobBlue-accent to-gobRed rounded-full transition-all duration-500 w-0&quot;&gt;&lt;/div&gt;
-                &lt;/div&gt;
-                &lt;div class=&quot;flex justify-between text-[11px] text-slate-500&quot;&gt;
-                    &lt;span&gt;Inicio: &lt;span id=&quot;lblStart&quot;&gt;14 Jul 2025&lt;/span&gt;&lt;/span&gt;
-                    &lt;span id=&quot;lblDaysLeft&quot; class=&quot;font-bold text-gobRed&quot;&gt;Faltan 0 días&lt;/span&gt;
-                    &lt;span&gt;Término: &lt;span id=&quot;lblEnd&quot;&gt;14 Ene 2026&lt;/span&gt;&lt;/span&gt;
-                &lt;/div&gt;
-            &lt;/div&gt;
-        &lt;/section&gt;
-
-        &lt;!-- Header Print Title (Only visible in Print Mode) --&gt;
-        &lt;div class=&quot;hidden print-only mb-6 border-b-2 border-gobBlue pb-4&quot;&gt;
-            &lt;div class=&quot;flex justify-between items-center&quot;&gt;
-                &lt;div&gt;
-                    &lt;h1 class=&quot;text-2xl font-bold text-gobBlue font-display&quot;&gt;MINISTERIO DE BIENES NACIONALES&lt;/h1&gt;
-                    &lt;p class=&quot;text-sm text-slate-600&quot;&gt;Reporte de Control de Horario y Práctica Profesional&lt;/p&gt;
-                    &lt;p class=&quot;text-xs text-slate-500 mt-1&quot;&gt;Practicante: &lt;strong id=&quot;printUserName&quot; class=&quot;text-slate-800&quot;&gt;--&lt;/strong&gt; | Periodo: &lt;span id=&quot;printUserPeriod&quot;&gt;--&lt;/span&gt;&lt;/p&gt;
-                &lt;/div&gt;
-                &lt;div class=&quot;text-right text-xs text-slate-500&quot;&gt;
-                    &lt;p&gt;Meta Semanal: &lt;span class=&quot;metaHorasTxt&quot;&gt;20&lt;/span&gt; Horas&lt;/p&gt;
-                    &lt;p id=&quot;printDate&quot;&gt;Fecha de emisión: --/--/----&lt;/p&gt;
-                &lt;/div&gt;
+            &lt;div style=&quot;text-align:right&quot;&gt;
+                &lt;p&gt;Meta semanal: &lt;span class=&quot;metaHorasTxt&quot;&gt;20&lt;/span&gt; horas&lt;/p&gt;
+                &lt;p id=&quot;printDate&quot;&gt;Fecha de emisión: --/--/----&lt;/p&gt;
             &lt;/div&gt;
         &lt;/div&gt;
 
-        &lt;!-- 2-COLUMN GRID AT SAME HEIGHT: AESTHETIC CLOCK (LEFT) + MANUAL REGISTRATION FORM (RIGHT) --&gt;
-        &lt;div class=&quot;grid grid-cols-1 lg:grid-cols-12 gap-6 no-print items-stretch&quot;&gt;
-
-            &lt;!-- Aesthetic Clock Card (Left Column - 6 Cols) --&gt;
-            &lt;section class=&quot;lg:col-span-6 aesthetic-card rounded-2xl p-6 flex flex-col justify-between relative overflow-hidden h-full&quot;&gt;
-                &lt;i class=&quot;fa-solid fa-landmark absolute -right-6 -bottom-6 text-slate-100 text-9xl pointer-events-none opacity-40&quot;&gt;&lt;/i&gt;
-
-                &lt;div class=&quot;w-full flex justify-between items-center mb-2&quot;&gt;
-                    &lt;span class=&quot;text-xs font-bold uppercase tracking-wider text-gobBlue bg-gobBlue/10 px-3 py-1 rounded-full border border-gobBlue/20&quot;&gt;Reloj Institucional&lt;/span&gt;
-                    &lt;span class=&quot;text-xs font-semibold text-slate-500&quot;&gt;CLST (Chile)&lt;/span&gt;
+        &lt;!-- Panel principal: reloj, estado y marcado --&gt;
+        &lt;section class=&quot;rc-card rc-hero no-print&quot;&gt;
+            &lt;div class=&quot;clock-face&quot; aria-hidden=&quot;true&quot;&gt;
+                &lt;div class=&quot;tick h&quot; style=&quot;transform:rotate(0deg)&quot;&gt;&lt;/div&gt;&lt;div class=&quot;tick&quot; style=&quot;transform:rotate(30deg)&quot;&gt;&lt;/div&gt;&lt;div class=&quot;tick&quot; style=&quot;transform:rotate(60deg)&quot;&gt;&lt;/div&gt;
+                &lt;div class=&quot;tick h&quot; style=&quot;transform:rotate(90deg)&quot;&gt;&lt;/div&gt;&lt;div class=&quot;tick&quot; style=&quot;transform:rotate(120deg)&quot;&gt;&lt;/div&gt;&lt;div class=&quot;tick&quot; style=&quot;transform:rotate(150deg)&quot;&gt;&lt;/div&gt;
+                &lt;div class=&quot;tick h&quot; style=&quot;transform:rotate(180deg)&quot;&gt;&lt;/div&gt;&lt;div class=&quot;tick&quot; style=&quot;transform:rotate(210deg)&quot;&gt;&lt;/div&gt;&lt;div class=&quot;tick&quot; style=&quot;transform:rotate(240deg)&quot;&gt;&lt;/div&gt;
+                &lt;div class=&quot;tick h&quot; style=&quot;transform:rotate(270deg)&quot;&gt;&lt;/div&gt;&lt;div class=&quot;tick&quot; style=&quot;transform:rotate(300deg)&quot;&gt;&lt;/div&gt;&lt;div class=&quot;tick&quot; style=&quot;transform:rotate(330deg)&quot;&gt;&lt;/div&gt;
+                &lt;span class=&quot;num n12&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;num n3&quot;&gt;3&lt;/span&gt;&lt;span class=&quot;num n6&quot;&gt;6&lt;/span&gt;&lt;span class=&quot;num n9&quot;&gt;9&lt;/span&gt;
+                &lt;div id=&quot;hourHand&quot; class=&quot;hand hour-hand&quot;&gt;&lt;/div&gt;
+                &lt;div id=&quot;minuteHand&quot; class=&quot;hand minute-hand&quot;&gt;&lt;/div&gt;
+                &lt;div id=&quot;secondHand&quot; class=&quot;hand second-hand&quot;&gt;&lt;/div&gt;
+                &lt;div class=&quot;clock-center&quot;&gt;&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;rc-hora&quot;&gt;
+                &lt;div id=&quot;digitalClock&quot;&gt;00:00&lt;/div&gt;
+                &lt;div id=&quot;digitalDate&quot;&gt;Cargando fecha…&lt;/div&gt;
+                &lt;div id=&quot;estadoJornada&quot; class=&quot;rc-estado&quot;&gt;&lt;i&gt;&lt;/i&gt; Sin jornada abierta&lt;/div&gt;
+                &lt;div class=&quot;rc-marcar&quot;&gt;
+                    &lt;button type=&quot;button&quot; onclick=&quot;quickPunch(&#x27;in&#x27;)&quot; class=&quot;rc-in&quot;&gt;▶ Marcar entrada&lt;/button&gt;
+                    &lt;button type=&quot;button&quot; onclick=&quot;quickPunch(&#x27;out&#x27;)&quot; class=&quot;rc-out&quot;&gt;■ Marcar salida&lt;/button&gt;
                 &lt;/div&gt;
+                &lt;span class=&quot;rc-para&quot;&gt;Marcado rápido para &lt;strong id=&quot;clockUserName&quot;&gt;--&lt;/strong&gt;&lt;/span&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;rc-hoy&quot;&gt;
+                &lt;div class=&quot;rc-kpi&quot;&gt;&lt;small&gt;Hoy&lt;/small&gt;&lt;b id=&quot;kpiHoy&quot;&gt;00:00&lt;/b&gt;&lt;span&gt;horas&lt;/span&gt;&lt;/div&gt;
+                &lt;div class=&quot;rc-kpi sem&quot;&gt;&lt;small&gt;Esta semana&lt;/small&gt;&lt;b id=&quot;kpiSemana&quot;&gt;00:00&lt;/b&gt;&lt;span&gt;de &lt;span class=&quot;metaHorasTxt&quot;&gt;20&lt;/span&gt; h&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+        &lt;/section&gt;
 
-                &lt;div class=&quot;flex flex-col sm:flex-row items-center gap-6 my-auto py-2 z-10 w-full justify-center&quot;&gt;
-                    &lt;!-- Analog Aesthetic Clock --&gt;
-                    &lt;div class=&quot;clock-face clock-glow flex items-center justify-center shrink-0&quot;&gt;
-                        &lt;div class=&quot;clock-center&quot;&gt;&lt;/div&gt;
-                        &lt;div id=&quot;hourHand&quot; class=&quot;hand hour-hand&quot;&gt;&lt;/div&gt;
-                        &lt;div id=&quot;minuteHand&quot; class=&quot;hand minute-hand&quot;&gt;&lt;/div&gt;
-                        &lt;div id=&quot;secondHand&quot; class=&quot;hand second-hand&quot;&gt;&lt;/div&gt;
-                        &lt;div class=&quot;absolute top-1 text-[10px] font-bold text-gobBlue&quot;&gt;12&lt;/div&gt;
-                        &lt;div class=&quot;absolute bottom-1 text-[10px] font-bold text-gobBlue&quot;&gt;6&lt;/div&gt;
-                        &lt;div class=&quot;absolute left-2 text-[10px] font-bold text-gobBlue&quot;&gt;9&lt;/div&gt;
-                        &lt;div class=&quot;absolute right-2 text-[10px] font-bold text-gobBlue&quot;&gt;3&lt;/div&gt;
-                    &lt;/div&gt;
+        &lt;!-- Período de práctica (solo postulantes) --&gt;
+        &lt;section id=&quot;seccionPractica&quot; class=&quot;rc-card no-print&quot;&gt;
+            &lt;div class=&quot;rc-tit&quot;&gt;&lt;h3&gt;🎓 Período de práctica&lt;/h3&gt;
+                &lt;div id=&quot;cajaPractica&quot;&gt;&lt;span&gt;Inicio: &lt;span id=&quot;internStartDate&quot;&gt;--&lt;/span&gt;&lt;/span&gt;&lt;span&gt;Término: &lt;span id=&quot;internEndDate&quot;&gt;--&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div id=&quot;barraPractica&quot;&gt;
+                &lt;div class=&quot;rc-barra-t&quot;&gt;&lt;span&gt;Avance: &lt;strong id=&quot;internProgressPercent&quot;&gt;0%&lt;/strong&gt;&lt;/span&gt;&lt;span id=&quot;internDaysDetail&quot;&gt;0 de 0 días transcurridos&lt;/span&gt;&lt;/div&gt;
+                &lt;div class=&quot;rc-barra&quot;&gt;&lt;div id=&quot;internProgressBar&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+                &lt;div class=&quot;rc-pie-barra&quot;&gt;&lt;span&gt;Inicio: &lt;span id=&quot;lblStart&quot;&gt;--&lt;/span&gt;&lt;/span&gt;&lt;span id=&quot;lblDaysLeft&quot;&gt;--&lt;/span&gt;&lt;span&gt;Término: &lt;span id=&quot;lblEnd&quot;&gt;--&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+        &lt;/section&gt;
 
-                    &lt;!-- Digital Display &amp; Quick Punch --&gt;
-                    &lt;div class=&quot;text-center sm:text-left space-y-1.5&quot;&gt;
-                        &lt;div id=&quot;digitalClock&quot; class=&quot;text-3xl sm:text-4xl font-extrabold font-display tracking-tight text-gobBlue&quot;&gt;
-                            00:00:&lt;span class=&quot;text-gobRed text-2xl&quot;&gt;00&lt;/span&gt;
-                        &lt;/div&gt;
-                        &lt;div id=&quot;digitalDate&quot; class=&quot;text-xs font-semibold text-slate-600 uppercase tracking-wide&quot;&gt;
-                            Cargando fecha...
-                        &lt;/div&gt;
-                        &lt;div class=&quot;pt-2 flex gap-2 justify-center sm:justify-start&quot;&gt;
-                            &lt;button onclick=&quot;quickPunch(&#x27;in&#x27;)&quot; class=&quot;px-3.5 py-2 bg-gobBlue hover:bg-gobBlue-light text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 active:scale-95&quot;&gt;
-                                &lt;i class=&quot;fa-solid fa-right-to-bracket text-emerald-400&quot;&gt;&lt;/i&gt; Marcar Entrada
-                            &lt;/button&gt;
-                            &lt;button onclick=&quot;quickPunch(&#x27;out&#x27;)&quot; class=&quot;px-3.5 py-2 bg-gobRed hover:bg-gobRed-dark text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1.5 active:scale-95&quot;&gt;
-                                &lt;i class=&quot;fa-solid fa-right-from-bracket text-white&quot;&gt;&lt;/i&gt; Marcar Salida
-                            &lt;/button&gt;
-                        &lt;/div&gt;
-                    &lt;/div&gt;
-                &lt;/div&gt;
-
-                &lt;div class=&quot;w-full text-center text-[11px] text-slate-400 border-t border-slate-100 pt-3 mt-2 z-10&quot;&gt;
-                    Marcado rápido institucional para &lt;strong id=&quot;clockUserName&quot; class=&quot;text-gobBlue&quot;&gt;--&lt;/strong&gt;
+        &lt;div class=&quot;rc-fila no-print&quot;&gt;
+            &lt;!-- Control semanal --&gt;
+            &lt;section class=&quot;rc-card&quot;&gt;
+                &lt;div class=&quot;rc-tit&quot;&gt;&lt;h3&gt;📊 Control semanal&lt;/h3&gt;&lt;span class=&quot;rc-meta&quot;&gt;Meta: &lt;b&gt;&lt;span class=&quot;metaHorasTxt&quot;&gt;20&lt;/span&gt; horas&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;
+                &lt;h2 id=&quot;statWorkedHours&quot;&gt;0 hrs 0 min&lt;/h2&gt;
+                &lt;div class=&quot;rc-barra-t&quot;&gt;&lt;span id=&quot;progressPercent&quot;&gt;0% de avance&lt;/span&gt;&lt;span id=&quot;statRemainingHours&quot;&gt;Faltan 20 hrs 0 min&lt;/span&gt;&lt;/div&gt;
+                &lt;div class=&quot;rc-barra&quot;&gt;&lt;div id=&quot;progressBar&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+                &lt;div id=&quot;graficoSemana&quot; class=&quot;rc-graf&quot; aria-label=&quot;Horas por día de esta semana&quot;&gt;&lt;/div&gt;
+                &lt;div class=&quot;rc-badges&quot;&gt;
+                    &lt;div&gt;&lt;small&gt;Horas realizadas&lt;/small&gt;&lt;b id=&quot;badgeWorked&quot;&gt;0h 0m&lt;/b&gt;&lt;/div&gt;
+                    &lt;div&gt;&lt;small&gt;Horas pendientes&lt;/small&gt;&lt;b id=&quot;badgeRemaining&quot;&gt;20h 0m&lt;/b&gt;&lt;/div&gt;
+                    &lt;div&gt;&lt;small&gt;Jornadas registradas&lt;/small&gt;&lt;b id=&quot;badgeDays&quot;&gt;0&lt;/b&gt;&lt;/div&gt;
                 &lt;/div&gt;
             &lt;/section&gt;
 
-            &lt;!-- Manual Registration Form Card (Right Column - 6 Cols - Same Height) --&gt;
-            &lt;section class=&quot;lg:col-span-6 aesthetic-card rounded-2xl p-6 flex flex-col justify-between h-full&quot;&gt;
-                &lt;div class=&quot;border-b border-slate-100 pb-3 mb-3 flex items-center justify-between&quot;&gt;
-                    &lt;h3 class=&quot;text-base font-bold font-display text-gobBlue flex items-center gap-2&quot;&gt;
-                        &lt;i class=&quot;fa-solid fa-pen-clip text-gobRed&quot;&gt;&lt;/i&gt; Registro Manual de Entrada y Salida
-                    &lt;/h3&gt;
-                    &lt;span class=&quot;text-[11px] text-slate-400 font-semibold&quot;&gt;Formulario&lt;/span&gt;
-                &lt;/div&gt;
-
-                &lt;form id=&quot;timeForm&quot; onsubmit=&quot;handleFormSubmit(event)&quot; class=&quot;space-y-3.5 my-auto&quot;&gt;
+            &lt;!-- Registro manual --&gt;
+            &lt;section class=&quot;rc-card rc-form&quot;&gt;
+                &lt;div class=&quot;rc-tit&quot;&gt;&lt;h3&gt;✍️ Registro manual&lt;/h3&gt;&lt;small&gt;Para olvidos o correcciones&lt;/small&gt;&lt;/div&gt;
+                &lt;form id=&quot;timeForm&quot; onsubmit=&quot;handleFormSubmit(event)&quot;&gt;
                     &lt;input type=&quot;hidden&quot; id=&quot;editIndex&quot; value=&quot;-1&quot;&gt;
-
-                    &lt;div&gt;
-                        &lt;label for=&quot;inputDate&quot; class=&quot;block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1&quot;&gt;Fecha de Registro&lt;/label&gt;
-                        &lt;input type=&quot;date&quot; id=&quot;inputDate&quot; required class=&quot;w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-gobBlue focus:bg-white transition-all&quot;&gt;
+                    &lt;div class=&quot;campo&quot;&gt;&lt;label for=&quot;inputDate&quot;&gt;Fecha&lt;/label&gt;&lt;input type=&quot;date&quot; id=&quot;inputDate&quot; required&gt;&lt;/div&gt;
+                    &lt;div class=&quot;campo dos&quot;&gt;
+                        &lt;div&gt;&lt;label for=&quot;inputTimeIn&quot;&gt;Hora de entrada&lt;/label&gt;&lt;input type=&quot;time&quot; id=&quot;inputTimeIn&quot; required&gt;&lt;/div&gt;
+                        &lt;div&gt;&lt;label for=&quot;inputTimeOut&quot;&gt;Hora de salida&lt;/label&gt;&lt;input type=&quot;time&quot; id=&quot;inputTimeOut&quot;&gt;&lt;/div&gt;
                     &lt;/div&gt;
-
-                    &lt;div class=&quot;grid grid-cols-2 gap-3&quot;&gt;
-                        &lt;div&gt;
-                            &lt;label for=&quot;inputTimeIn&quot; class=&quot;block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1&quot;&gt;Hora Entrada&lt;/label&gt;
-                            &lt;input type=&quot;time&quot; id=&quot;inputTimeIn&quot; required class=&quot;w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-gobBlue focus:bg-white transition-all&quot;&gt;
-                        &lt;/div&gt;
-                        &lt;div&gt;
-                            &lt;label for=&quot;inputTimeOut&quot; class=&quot;block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1&quot;&gt;Hora Salida&lt;/label&gt;
-                            &lt;input type=&quot;time&quot; id=&quot;inputTimeOut&quot; class=&quot;w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-gobBlue focus:bg-white transition-all&quot;&gt;
-                        &lt;/div&gt;
-                    &lt;/div&gt;
-
-                    &lt;div&gt;
-                        &lt;label for=&quot;inputNotes&quot; class=&quot;block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1&quot;&gt;Observaciones / Tareas Realizadas&lt;/label&gt;
-                        &lt;input type=&quot;text&quot; id=&quot;inputNotes&quot; placeholder=&quot;Ej. Tareas de archivo, apoyo en unidad...&quot; class=&quot;w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-gobBlue focus:bg-white transition-all&quot;&gt;
-                    &lt;/div&gt;
-
-                    &lt;div class=&quot;pt-1 flex gap-2&quot;&gt;
-                        &lt;button type=&quot;submit&quot; id=&quot;btnSubmit&quot; class=&quot;flex-1 py-2.5 px-4 bg-gobBlue hover:bg-gobBlue-dark text-white font-bold rounded-xl text-sm shadow-md transition-all flex items-center justify-center gap-2&quot;&gt;
-                            &lt;i class=&quot;fa-solid fa-floppy-disk&quot;&gt;&lt;/i&gt; Guardar Registro Manual
-                        &lt;/button&gt;
-                        &lt;button type=&quot;button&quot; id=&quot;btnCancelEdit&quot; onclick=&quot;resetForm()&quot; class=&quot;py-2.5 px-4 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold rounded-xl text-xs transition-all hidden&quot;&gt;
-                            Cancelar
-                        &lt;/button&gt;
+                    &lt;div class=&quot;campo&quot;&gt;&lt;label for=&quot;inputNotes&quot;&gt;Observaciones / tareas realizadas&lt;/label&gt;&lt;input type=&quot;text&quot; id=&quot;inputNotes&quot; placeholder=&quot;Ej.: terreno en Chanco, revisión de expedientes…&quot;&gt;&lt;/div&gt;
+                    &lt;div class=&quot;rc-form-acc&quot;&gt;
+                        &lt;button type=&quot;submit&quot; id=&quot;btnSubmit&quot;&gt;💾 Guardar registro&lt;/button&gt;
+                        &lt;button type=&quot;button&quot; id=&quot;btnCancelEdit&quot; onclick=&quot;resetForm()&quot; class=&quot;hidden&quot;&gt;Cancelar&lt;/button&gt;
                     &lt;/div&gt;
                 &lt;/form&gt;
-
-                &lt;div class=&quot;w-full text-center text-[11px] text-slate-400 border-t border-slate-100 pt-3 mt-2&quot;&gt;
-                    Guarda o modifica horarios trabajados manualmente
-                &lt;/div&gt;
+                &lt;p class=&quot;rc-ayuda&quot;&gt;Si dejas la salida en blanco, la jornada queda abierta hasta que marques la salida.&lt;/p&gt;
             &lt;/section&gt;
         &lt;/div&gt;
 
-        &lt;!-- WEEKLY 20-HOUR GOAL PROGRESS CARD --&gt;
-        &lt;section class=&quot;aesthetic-card rounded-2xl p-6 no-print&quot;&gt;
-            &lt;div class=&quot;flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4&quot;&gt;
-                &lt;div&gt;
-                    &lt;span class=&quot;text-xs font-bold uppercase tracking-wider text-gobRed bg-gobRed/10 px-3 py-1 rounded-full border border-gobRed/20&quot;&gt;Control Semanal de Horas&lt;/span&gt;
-                    &lt;h2 class=&quot;text-2xl font-extrabold font-display text-slate-900 mt-2&quot; id=&quot;statWorkedHours&quot;&gt;0 hrs 0 min&lt;/h2&gt;
-                &lt;/div&gt;
-                &lt;div class=&quot;text-left sm:text-right&quot;&gt;
-                    &lt;span class=&quot;text-xs text-slate-500 block&quot;&gt;Meta Requerida&lt;/span&gt;
-                    &lt;span class=&quot;text-lg font-bold text-gobBlue&quot;&gt;&lt;span class=&quot;metaHorasTxt&quot;&gt;20&lt;/span&gt; Horas Semanales&lt;/span&gt;
-                &lt;/div&gt;
-            &lt;/div&gt;
-
-            &lt;!-- Progress Bar --&gt;
-            &lt;div class=&quot;space-y-2 mt-4&quot;&gt;
-                &lt;div class=&quot;flex justify-between text-xs font-semibold&quot;&gt;
-                    &lt;span id=&quot;progressPercent&quot; class=&quot;text-gobBlue font-bold&quot;&gt;0% de avance&lt;/span&gt;
-                    &lt;span id=&quot;statRemainingHours&quot; class=&quot;text-gobRed font-bold&quot;&gt;Faltan 20 hrs 0 min&lt;/span&gt;
-                &lt;/div&gt;
-                &lt;div class=&quot;w-full bg-slate-100 h-4 rounded-full overflow-hidden p-0.5 border border-slate-200 shadow-inner&quot;&gt;
-                    &lt;div id=&quot;progressBar&quot; class=&quot;h-full bg-gradient-to-r from-gobBlue to-gobBlue-accent rounded-full transition-all duration-500 w-0&quot;&gt;&lt;/div&gt;
-                &lt;/div&gt;
-            &lt;/div&gt;
-
-            &lt;!-- Stats Badges Grid --&gt;
-            &lt;div class=&quot;grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6 pt-4 border-t border-slate-100&quot;&gt;
-                &lt;div class=&quot;bg-slate-50 p-3 rounded-xl border border-slate-200/80&quot;&gt;
-                    &lt;span class=&quot;text-[11px] font-semibold text-slate-500 block&quot;&gt;Horas Realizadas&lt;/span&gt;
-                    &lt;span id=&quot;badgeWorked&quot; class=&quot;text-base font-extrabold text-gobBlue&quot;&gt;0h 0m&lt;/span&gt;
-                &lt;/div&gt;
-                &lt;div class=&quot;bg-slate-50 p-3 rounded-xl border border-slate-200/80&quot;&gt;
-                    &lt;span class=&quot;text-[11px] font-semibold text-slate-500 block&quot;&gt;Horas Pendientes&lt;/span&gt;
-                    &lt;span id=&quot;badgeRemaining&quot; class=&quot;text-base font-extrabold text-gobRed&quot;&gt;20h 0m&lt;/span&gt;
-                &lt;/div&gt;
-                &lt;div class=&quot;bg-slate-50 p-3 rounded-xl border border-slate-200/80&quot;&gt;
-                    &lt;span class=&quot;text-[11px] font-semibold text-slate-500 block&quot;&gt;Jornadas Registradas&lt;/span&gt;
-                    &lt;span id=&quot;badgeDays&quot; class=&quot;text-base font-extrabold text-slate-800&quot;&gt;0 días&lt;/span&gt;
-                &lt;/div&gt;
-            &lt;/div&gt;
-        &lt;/section&gt;
-
-        &lt;!-- LOGGED ENTRIES TABLE SECTION --&gt;
-        &lt;section class=&quot;aesthetic-card rounded-2xl p-6 printable-area&quot;&gt;
-            &lt;div class=&quot;flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100&quot;&gt;
-                &lt;div&gt;
-                    &lt;h3 class=&quot;text-base font-bold font-display text-gobBlue flex items-center gap-2&quot;&gt;
-                        &lt;i class=&quot;fa-solid fa-list-check text-gobBlue&quot;&gt;&lt;/i&gt; Historial de Marcaciones
-                    &lt;/h3&gt;
-                    &lt;p class=&quot;text-xs text-slate-500&quot;&gt;Registros de &lt;span id=&quot;tableUserName&quot; class=&quot;font-bold text-slate-700&quot;&gt;--&lt;/span&gt;&lt;/p&gt;
-                &lt;/div&gt;
-
-                &lt;div class=&quot;flex items-center gap-2 no-print&quot;&gt;
-                    &lt;label for=&quot;filterSelect&quot; class=&quot;sr-only&quot;&gt;Filtrar registros&lt;/label&gt;
-                    &lt;select id=&quot;filterSelect&quot; onchange=&quot;renderUI()&quot; class=&quot;px-3 py-1.5 bg-slate-100 border border-slate-200 text-xs rounded-lg font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-gobBlue&quot;&gt;
+        &lt;!-- Historial --&gt;
+        &lt;section class=&quot;rc-card printable-area&quot;&gt;
+            &lt;div class=&quot;rc-tit&quot;&gt;
+                &lt;div&gt;&lt;h3&gt;🗂️ Historial de marcaciones&lt;/h3&gt;&lt;small&gt;Registros de &lt;b id=&quot;tableUserName&quot;&gt;--&lt;/b&gt;&lt;/small&gt;&lt;/div&gt;
+                &lt;div class=&quot;rc-hist-acc no-print&quot;&gt;
+                    &lt;select id=&quot;filterSelect&quot; onchange=&quot;renderUI()&quot; aria-label=&quot;Filtrar registros&quot;&gt;
                         &lt;option value=&quot;all&quot;&gt;Todas las fechas&lt;/option&gt;
-                        &lt;option value=&quot;current_week&quot; selected&gt;Semana Actual&lt;/option&gt;
+                        &lt;option value=&quot;current_week&quot; selected&gt;Semana actual&lt;/option&gt;
                     &lt;/select&gt;
-                    &lt;button onclick=&quot;confirmResetWeek()&quot; class=&quot;px-3 py-1.5 text-xs font-semibold text-gobRed hover:bg-gobRed/10 rounded-lg transition-colors border border-gobRed/20&quot; title=&quot;Reiniciar datos de la semana&quot;&gt;
-                        &lt;i class=&quot;fa-solid fa-rotate-right&quot;&gt;&lt;/i&gt; Reiniciar
-                    &lt;/button&gt;
+                    &lt;button type=&quot;button&quot; onclick=&quot;confirmResetWeek()&quot; title=&quot;Borrar los registros de la semana&quot;&gt;↺ Reiniciar&lt;/button&gt;
                 &lt;/div&gt;
             &lt;/div&gt;
-
-            &lt;!-- Data Table --&gt;
-            &lt;div class=&quot;overflow-x-auto&quot;&gt;
-                &lt;table class=&quot;w-full text-left border-collapse&quot;&gt;
-                    &lt;thead&gt;
-                        &lt;tr class=&quot;text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-200&quot;&gt;
-                            &lt;th class=&quot;pb-3 px-3&quot;&gt;Fecha / Día&lt;/th&gt;
-                            &lt;th class=&quot;pb-3 px-3&quot;&gt;Entrada&lt;/th&gt;
-                            &lt;th class=&quot;pb-3 px-3&quot;&gt;Salida&lt;/th&gt;
-                            &lt;th class=&quot;pb-3 px-3&quot;&gt;Subtotal&lt;/th&gt;
-                            &lt;th class=&quot;pb-3 px-3&quot;&gt;Observación&lt;/th&gt;
-                            &lt;th class=&quot;pb-3 px-3 text-right no-print&quot;&gt;Acciones&lt;/th&gt;
-                        &lt;/tr&gt;
-                    &lt;/thead&gt;
-                    &lt;tbody id=&quot;recordsTableBody&quot; class=&quot;divide-y divide-slate-100 text-sm&quot;&gt;
-                        &lt;!-- Dynamic Content --&gt;
-                    &lt;/tbody&gt;
+            &lt;div style=&quot;overflow-x:auto&quot;&gt;
+                &lt;table&gt;
+                    &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Fecha&lt;/th&gt;&lt;th&gt;Entrada&lt;/th&gt;&lt;th&gt;Salida&lt;/th&gt;&lt;th&gt;Subtotal&lt;/th&gt;&lt;th&gt;Observación&lt;/th&gt;&lt;th class=&quot;der no-print&quot;&gt;Acciones&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+                    &lt;tbody id=&quot;recordsTableBody&quot;&gt;&lt;/tbody&gt;
                 &lt;/table&gt;
             &lt;/div&gt;
-
-            &lt;!-- Empty state fallback --&gt;
-            &lt;div id=&quot;emptyState&quot; class=&quot;text-center py-10 hidden&quot;&gt;
-                &lt;div class=&quot;w-12 h-12 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3&quot;&gt;
-                    &lt;i class=&quot;fa-regular fa-folder-open text-xl&quot;&gt;&lt;/i&gt;
-                &lt;/div&gt;
-                &lt;p class=&quot;text-sm font-semibold text-slate-600&quot;&gt;No hay registros de horarios para este usuario.&lt;/p&gt;
-                &lt;p class=&quot;text-xs text-slate-400 mt-1&quot;&gt;Utiliza el botón de marcado rápido o el formulario de registro manual.&lt;/p&gt;
+            &lt;div id=&quot;emptyState&quot; class=&quot;hidden&quot;&gt;
+                &lt;div class=&quot;ic&quot;&gt;🗓️&lt;/div&gt;
+                &lt;p&gt;&lt;b&gt;Todavía no hay registros en este período.&lt;/b&gt;&lt;/p&gt;
+                &lt;p&gt;Usa «▶ Marcar entrada» o el registro manual.&lt;/p&gt;
             &lt;/div&gt;
-
-            &lt;!-- Print Footer signature lines --&gt;
-            &lt;div class=&quot;hidden print-only mt-16 pt-8 border-t border-slate-300&quot;&gt;
-                &lt;div class=&quot;grid grid-cols-2 gap-12 text-center text-xs&quot;&gt;
-                    &lt;div&gt;
-                        &lt;div class=&quot;border-b border-slate-400 mb-2 h-12&quot;&gt;&lt;/div&gt;
-                        &lt;p class=&quot;font-bold text-slate-800&quot;&gt;Firma del Practicante&lt;/p&gt;
-                        &lt;p class=&quot;text-slate-500&quot;&gt;Ministerio de Bienes Nacionales&lt;/p&gt;
-                    &lt;/div&gt;
-                    &lt;div&gt;
-                        &lt;div class=&quot;border-b border-slate-400 mb-2 h-12&quot;&gt;&lt;/div&gt;
-                        &lt;p class=&quot;font-bold text-slate-800&quot;&gt;Firma Jefatura / Supervisor&lt;/p&gt;
-                        &lt;p class=&quot;text-slate-500&quot;&gt;Visación de Horario Cumplido&lt;/p&gt;
-                    &lt;/div&gt;
-                &lt;/div&gt;
+            &lt;div class=&quot;hidden print-only rc-firmas&quot;&gt;
+                &lt;div&gt;&lt;div&gt;&lt;/div&gt;&lt;b&gt;Firma del funcionario/a&lt;/b&gt;&lt;br&gt;Ministerio de Bienes Nacionales&lt;/div&gt;
+                &lt;div&gt;&lt;div&gt;&lt;/div&gt;&lt;b&gt;Firma jefatura / supervisor&lt;/b&gt;&lt;br&gt;Visación de horario cumplido&lt;/div&gt;
             &lt;/div&gt;
         &lt;/section&gt;
     &lt;/main&gt;
-
-    &lt;!-- Institutional Footer --&gt;
-    &lt;footer class=&quot;bg-gobBlue text-white border-t-4 border-gobRed mt-12 py-6 no-print&quot;&gt;
-        &lt;div class=&quot;max-w-7xl mx-auto px-4 text-center sm:text-left flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-300&quot;&gt;
-            &lt;div&gt;
-                &lt;p class=&quot;font-bold text-white font-display&quot;&gt;Ministerio de Bienes Nacionales - Gobierno de Chile&lt;/p&gt;
-                &lt;p&gt;Sistema de Control de Horario y Práctica Profesional (Meta &lt;span class=&quot;metaHorasTxt&quot;&gt;20&lt;/span&gt; Horas)&lt;/p&gt;
-            &lt;/div&gt;
-            &lt;div class=&quot;text-slate-400 text-end&quot;&gt;
-                &lt;p&gt;Plataforma Institucional Web&lt;/p&gt;
-            &lt;/div&gt;
-        &lt;/div&gt;
+    &lt;footer class=&quot;rc-pie no-print&quot;&gt;
+        &lt;span&gt;Unidad de Regularización · SEREMI de Bienes Nacionales, Región del Maule&lt;/span&gt;
+        &lt;span&gt;Meta semanal: &lt;span class=&quot;metaHorasTxt&quot;&gt;20&lt;/span&gt; horas · los registros se guardan en este navegador&lt;/span&gt;
     &lt;/footer&gt;
 
-    &lt;!-- Toast Notification --&gt;
-    &lt;div id=&quot;toast&quot; class=&quot;fixed bottom-6 right-6 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-3 z-50 pointer-events-none no-print border border-slate-700&quot;&gt;
-        &lt;div id=&quot;toastBadge&quot; class=&quot;w-3 h-3 rounded-full bg-emerald-400&quot;&gt;&lt;/div&gt;
-        &lt;span id=&quot;toastText&quot; class=&quot;text-xs font-semibold&quot;&gt;Notificación&lt;/span&gt;
+    &lt;div id=&quot;toast&quot; class=&quot;opacity-0 no-print&quot;&gt;
+        &lt;div id=&quot;toastBadge&quot;&gt;&lt;/div&gt;
+        &lt;span id=&quot;toastText&quot;&gt;Notificación&lt;/span&gt;
     &lt;/div&gt;
 
     &lt;script&gt;
         // Meta semanal de cada perfil: postulantes 20 h, abogados/as 44 h
         const metaHoras = () =&gt; (USERS[currentUserKey] &amp;&amp; USERS[currentUserKey].metaHoras) || 20;
         const SPANISH_DAYS = [&#x27;Domingo&#x27;, &#x27;Lunes&#x27;, &#x27;Martes&#x27;, &#x27;Miércoles&#x27;, &#x27;Jueves&#x27;, &#x27;Viernes&#x27;, &#x27;Sábado&#x27;];
+        const SPANISH_MONTHS_L = [&#x27;enero&#x27;,&#x27;febrero&#x27;,&#x27;marzo&#x27;,&#x27;abril&#x27;,&#x27;mayo&#x27;,&#x27;junio&#x27;,&#x27;julio&#x27;,&#x27;agosto&#x27;,&#x27;septiembre&#x27;,&#x27;octubre&#x27;,&#x27;noviembre&#x27;,&#x27;diciembre&#x27;];
         const SPANISH_MONTHS = [&#x27;Ene&#x27;, &#x27;Feb&#x27;, &#x27;Mar&#x27;, &#x27;Abr&#x27;, &#x27;May&#x27;, &#x27;Jun&#x27;, &#x27;Jul&#x27;, &#x27;Ago&#x27;, &#x27;Sep&#x27;, &#x27;Oct&#x27;, &#x27;Nov&#x27;, &#x27;Dic&#x27;];
 
         // USER PROFILES CONFIGURATION WITH UPDATED DATES
@@ -4892,7 +4744,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
                 const monthName = SPANISH_MONTHS[now.getMonth()];
                 const year = now.getFullYear();
 
-                digitalDate.innerText = `${dayName}, ${dayNum} de ${monthName} ${year}`;
+                digitalDate.innerText = `${dayName} ${dayNum} de ${SPANISH_MONTHS_L[now.getMonth()]} de ${year}`;
             }
 
             window.actualizarReloj = () =&gt; {
@@ -4923,7 +4775,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             const user = USERS[currentUserKey];
             const name = user.name;
             document.querySelectorAll(&#x27;.metaHorasTxt&#x27;).forEach(el =&gt; { el.textContent = metaHoras(); });
-            [&#x27;cajaPractica&#x27;, &#x27;barraPractica&#x27;, &#x27;internshipStatusBadge&#x27;].forEach(id =&gt; { const el = document.getElementById(id); if(el) el.style.display = user.abogado ? &#x27;none&#x27; : &#x27;&#x27;; });
+            [&#x27;seccionPractica&#x27;, &#x27;cajaPractica&#x27;, &#x27;barraPractica&#x27;, &#x27;internshipStatusBadge&#x27;].forEach(id =&gt; { const el = document.getElementById(id); if(el) el.style.display = user.abogado ? &#x27;none&#x27; : &#x27;&#x27;; });
             if(user.abogado){
                 document.getElementById(&#x27;clockUserName&#x27;).innerText = name;
                 document.getElementById(&#x27;tableUserName&#x27;).innerText = name;
@@ -5070,7 +4922,35 @@ svg.leaflet-image-layer.leaflet-interactive path {
             const sumar=desde=&gt;rs.reduce((v,r)=&gt;v+duracionPeriodoMs(r,desde,d,d),0);
             const resumen={hora:d.toTimeString().slice(0,5),dia:tiempoDigital(sumar(hoy)),semana:tiempoDigital(sumar(lunes)),nombre:USERS[currentUserKey].name,meta:metaHoras(),abierto};
             document.querySelectorAll(&#x27;button[onclick^=&quot;quickPunch&quot;]&#x27;).forEach(b=&gt;b.disabled=b.getAttribute(&#x27;onclick&#x27;).includes(&quot;&#x27;in&#x27;&quot;)?abierto:!abierto);
+            pintarJornada(rs,d,lunes,hoy,resumen);
             parent.mostrarResumenReloj(resumen);
+        }
+        /* Estado de la jornada, horas de hoy/semana y gráfico por día */
+        function pintarJornada(rs,d,lunes,hoy,resumen){
+            const est=document.getElementById(&#x27;estadoJornada&#x27;);
+            const ab=rs.find(r=&gt;r.timeIn&amp;&amp;!r.timeOut);
+            if(est){
+                est.classList.toggle(&#x27;abierta&#x27;,!!ab);
+                est.innerHTML=ab?&#x27;&lt;i&gt;&lt;/i&gt; Jornada en curso desde las &lt;b&gt;&amp;nbsp;&#x27;+ab.timeIn+&#x27;&amp;nbsp;&lt;/b&gt; · llevas &lt;b&gt;&amp;nbsp;&#x27;+tiempoDigital(duracionPeriodoMs(ab,-Infinity,Infinity,d.getTime()))+&#x27;&lt;/b&gt;&#x27;
+                    :&#x27;&lt;i&gt;&lt;/i&gt; Sin jornada abierta · marca tu entrada al llegar&#x27;;
+            }
+            const kh=document.getElementById(&#x27;kpiHoy&#x27;), ks=document.getElementById(&#x27;kpiSemana&#x27;);
+            if(kh) kh.textContent=resumen.dia; if(ks) ks.textContent=resumen.semana;
+            const g=document.getElementById(&#x27;graficoSemana&#x27;); if(!g) return;
+            const metaDia=metaHoras()/5*3600000, dias=[];
+            for(let k=0;k&lt;7;k++){
+                const a=new Date(lunes); a.setDate(a.getDate()+k); const b=new Date(a); b.setDate(b.getDate()+1);
+                dias.push({k,a,ms:rs.reduce((v,r)=&gt;v+duracionPeriodoMs(r,a.getTime(),Math.min(b.getTime(),d.getTime()),d.getTime()),0)});
+            }
+            const ver=dias.filter(x=&gt;x.k&lt;5||x.ms&gt;0||x.a.getTime()===hoy.getTime());
+            const tope=Math.max(metaDia*1.25,...ver.map(x=&gt;x.ms))||1;
+            const nom=[&#x27;Lun&#x27;,&#x27;Mar&#x27;,&#x27;Mié&#x27;,&#x27;Jue&#x27;,&#x27;Vie&#x27;,&#x27;Sáb&#x27;,&#x27;Dom&#x27;];
+            g.style.setProperty(&#x27;--dias&#x27;,ver.length);
+            g.innerHTML=&#x27;&lt;div class=&quot;linea-meta&quot; style=&quot;bottom:&#x27;+Math.round(24+metaDia/tope*106)+&#x27;px&quot;&gt;&lt;span&gt;meta diaria &#x27;+tiempoDigital(metaDia)+&#x27;&lt;/span&gt;&lt;/div&gt;&#x27;+ver.map(x=&gt;{
+                const cl=x.ms&lt;=0?&#x27;vacio&#x27;:(x.ms&gt;=metaDia?&#x27;cumple&#x27;:&#x27;parcial&#x27;);
+                const h=x.ms&lt;=0?4:Math.max(6,Math.round(x.ms/tope*106));
+                return &#x27;&lt;div class=&quot;rc-dia &#x27;+cl+(x.a.getTime()===hoy.getTime()?&#x27; hoy&#x27;:&#x27;&#x27;)+&#x27;&quot; title=&quot;&#x27;+nom[x.k]+&#x27; &#x27;+x.a.getDate()+&#x27;: &#x27;+tiempoDigital(x.ms)+&#x27; h&quot;&gt;&lt;span class=&quot;v&quot;&gt;&#x27;+(x.ms&gt;0?tiempoDigital(x.ms):&#x27;—&#x27;)+&#x27;&lt;/span&gt;&lt;div class=&quot;b&quot; style=&quot;height:&#x27;+h+&#x27;px&quot;&gt;&lt;/div&gt;&lt;span class=&quot;d&quot;&gt;&#x27;+nom[x.k]+&#x27; &#x27;+x.a.getDate()+&#x27;&lt;/span&gt;&lt;/div&gt;&#x27;;
+            }).join(&#x27;&#x27;);
         }
         function formatMinutes(totalMins) {
             const h = Math.floor(totalMins / 60);
@@ -5119,7 +4999,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             document.getElementById(&#x27;badgeWorked&#x27;).innerText = formatMinutes(totalWorkedMins);
             document.getElementById(&#x27;statRemainingHours&#x27;).innerText = remainingMins &gt; 0 ? `Faltan ${formatMinutes(remainingMins)}` : `¡Meta de ${metaHoras()} hrs Cumplida!`;
             document.getElementById(&#x27;badgeRemaining&#x27;).innerText = formatMinutes(remainingMins);
-            document.getElementById(&#x27;badgeDays&#x27;).innerText = `${filteredRecords.length} jornada(s)`;
+            document.getElementById(&#x27;badgeDays&#x27;).innerText = filteredRecords.length === 1 ? &#x27;1 jornada&#x27; : `${filteredRecords.length} jornadas`;
 
             const progressBar = document.getElementById(&#x27;progressBar&#x27;);
             document.getElementById(&#x27;progressPercent&#x27;).innerText = `${progressPercent.toFixed(1)}% de avance`;
@@ -5149,36 +5029,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
                     const dateFormatted = `${dateObj.getDate()} ${SPANISH_MONTHS[dateObj.getMonth()]} ${dateObj.getFullYear()}`;
 
                     const tr = document.createElement(&#x27;tr&#x27;);
-                    tr.className = &#x27;hover:bg-slate-50/80 transition-colors&#x27;;
-
+                    const esc = t =&gt; String(t).replace(/&amp;/g,&#x27;&amp;amp;&#x27;).replace(/&lt;/g,&#x27;&amp;lt;&#x27;).replace(/&gt;/g,&#x27;&amp;gt;&#x27;).replace(/&quot;/g,&#x27;&amp;quot;&#x27;);
                     tr.innerHTML = `
-                        &lt;td class=&quot;py-3.5 px-3 font-medium text-slate-900&quot;&gt;
-                            &lt;div class=&quot;font-bold text-gobBlue text-xs sm:text-sm&quot;&gt;${dateFormatted}&lt;/div&gt;
-                            &lt;div class=&quot;text-[11px] text-slate-400&quot;&gt;${dayName}&lt;/div&gt;
-                        &lt;/td&gt;
-                        &lt;td class=&quot;py-3.5 px-3&quot;&gt;
-                            &lt;span class=&quot;inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-gobBlue border border-blue-100&quot;&gt;
-                                ${record.timeIn || &#x27;--:--&#x27;}
-                            &lt;/span&gt;
-                        &lt;/td&gt;
-                        &lt;td class=&quot;py-3.5 px-3&quot;&gt;
-                            &lt;span class=&quot;inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-50 text-gobRed border border-rose-100&quot;&gt;
-                                ${record.timeOut || &#x27;--:--&#x27;}
-                            &lt;/span&gt;
-                        &lt;/td&gt;
-                        &lt;td class=&quot;py-3.5 px-3 font-bold text-slate-800&quot;&gt;
-                            ${record.timeOut ? formatMinutes(mins) : &#x27;&lt;span class=&quot;text-amber-600 text-xs font-medium italic&quot;&gt;En curso&lt;/span&gt;&#x27;}
-                        &lt;/td&gt;
-                        &lt;td class=&quot;py-3.5 px-3 text-xs text-slate-500 max-w-xs truncate&quot;&gt;
-                            ${String(record.notes || &#x27;-&#x27;).replace(/&amp;/g,&#x27;&amp;amp;&#x27;).replace(/&lt;/g,&#x27;&amp;lt;&#x27;).replace(/&gt;/g,&#x27;&amp;gt;&#x27;)}
-                        &lt;/td&gt;
-                        &lt;td class=&quot;py-3.5 px-3 text-right no-print&quot;&gt;
-                            &lt;button onclick=&quot;editRecord(${originalIndex})&quot; class=&quot;p-1.5 text-slate-400 hover:text-gobBlue transition-colors&quot; title=&quot;Editar&quot;&gt;
-                                &lt;i class=&quot;fa-solid fa-pen-to-square&quot;&gt;&lt;/i&gt;
-                            &lt;/button&gt;
-                            &lt;button onclick=&quot;deleteRecord(${originalIndex})&quot; class=&quot;p-1.5 text-slate-400 hover:text-gobRed transition-colors&quot; title=&quot;Eliminar&quot;&gt;
-                                &lt;i class=&quot;fa-solid fa-trash-can&quot;&gt;&lt;/i&gt;
-                            &lt;/button&gt;
+                        &lt;td&gt;&lt;div class=&quot;rc-f&quot;&gt;${dateFormatted}&lt;/div&gt;&lt;div class=&quot;rc-d&quot;&gt;${dayName}&lt;/div&gt;&lt;/td&gt;
+                        &lt;td&gt;&lt;span class=&quot;rc-chip in&quot;&gt;${record.timeIn || &#x27;--:--&#x27;}&lt;/span&gt;&lt;/td&gt;
+                        &lt;td&gt;&lt;span class=&quot;rc-chip ${record.timeOut ? &#x27;out&#x27; : &#x27;vacio&#x27;}&quot;&gt;${record.timeOut || &#x27;--:--&#x27;}&lt;/span&gt;&lt;/td&gt;
+                        &lt;td&gt;${record.timeOut ? &#x27;&lt;span class=&quot;rc-sub&quot;&gt;&#x27; + formatMinutes(mins) + &#x27;&lt;/span&gt;&#x27; : &#x27;&lt;span class=&quot;rc-curso&quot;&gt;⏳ En curso · &#x27; + formatMinutes(mins) + &#x27;&lt;/span&gt;&#x27;}&lt;/td&gt;
+                        &lt;td&gt;&lt;div class=&quot;rc-obs&quot; title=&quot;${esc(record.notes || &#x27;&#x27;)}&quot;&gt;${esc(record.notes || &#x27;—&#x27;)}&lt;/div&gt;&lt;/td&gt;
+                        &lt;td class=&quot;der no-print&quot; style=&quot;white-space:nowrap&quot;&gt;
+                            &lt;button type=&quot;button&quot; onclick=&quot;editRecord(${originalIndex})&quot; class=&quot;rc-ico&quot; title=&quot;Editar&quot;&gt;✏️&lt;/button&gt;
+                            &lt;button type=&quot;button&quot; onclick=&quot;deleteRecord(${originalIndex})&quot; class=&quot;rc-ico del&quot; title=&quot;Eliminar&quot;&gt;🗑️&lt;/button&gt;
                         &lt;/td&gt;
                     `;
                     tbody.appendChild(tr);
@@ -5197,7 +5057,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             document.getElementById(&#x27;inputTimeOut&#x27;).value = record.timeOut || &#x27;&#x27;;
             document.getElementById(&#x27;inputNotes&#x27;).value = record.notes || &#x27;&#x27;;
 
-            document.getElementById(&#x27;btnSubmit&#x27;).innerHTML = `&lt;i class=&quot;fa-solid fa-rotate&quot;&gt;&lt;/i&gt; Actualizar Registro`;
+            document.getElementById(&#x27;btnSubmit&#x27;).innerHTML = `🔄 Actualizar registro`;
             document.getElementById(&#x27;btnCancelEdit&#x27;).classList.remove(&#x27;hidden&#x27;);
 
             window.scrollTo({ top: document.getElementById(&#x27;timeForm&#x27;).offsetTop - 40, behavior: &#x27;smooth&#x27; });
@@ -5207,7 +5067,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
             document.getElementById(&#x27;editIndex&#x27;).value = &#x27;-1&#x27;;
             document.getElementById(&#x27;timeForm&#x27;).reset();
             setDefaultDate();
-            document.getElementById(&#x27;btnSubmit&#x27;).innerHTML = `&lt;i class=&quot;fa-solid fa-floppy-disk&quot;&gt;&lt;/i&gt; Guardar Registro Manual`;
+            document.getElementById(&#x27;btnSubmit&#x27;).innerHTML = `💾 Guardar registro`;
             document.getElementById(&#x27;btnCancelEdit&#x27;).classList.add(&#x27;hidden&#x27;);
         }
 
