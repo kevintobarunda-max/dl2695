@@ -969,6 +969,7 @@
   .lrep-faltan li{margin:2px 0}
   .lrep-tabla input[type=date]{padding:4px 6px;border:1px solid #c9d3df;border-radius:6px}
   #sidePanel:not([data-campos~="fichaC"]) .lector-solo-c{display:none}
+  .lector-otroexp{background:#fff4e0;border:1px solid #f0b45a;color:#7a4a00;border-radius:8px;padding:8px 10px;margin:6px 0 8px;font-size:12.5px;line-height:1.4}
   .ocr-zona{margin-top:8px;border:1.5px dashed #b9c3d3;border-radius:9px;padding:9px 10px;background:#f8fafc;cursor:pointer;transition:background .15s,border-color .15s;}
   .ocr-zona:hover,.ocr-zona:focus-visible{border-color:var(--azul-800,#1e3a5f);outline:none;}
   .ocr-zona.arrastrando{background:#eaf2ff;border-color:var(--azul-800,#1e3a5f);}
@@ -25755,11 +25756,21 @@ function datosResolucionB(texto, base){
     const c1 = una.match(/el\s+solicitante\s*,\s*([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{5,80}?)\s*,|la\s+solicitante\s*,\s*([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{5,80}?)\s*,/);
     if(c1) sols.push({nombre: (c1[1] || c1[2]).trim(), rut: '', genero: c1[1] ? 'M' : 'F'});
   }
+  /* Tercera fuente: el título «ACEPTA SOLICITUD Y ORDENA PUBLICACIONES DE JOSÉ VICENTE ARENAS RAMÍREZ, D.L.» */
+  if(!sols.length){
+    const ti = cab.match(/(?:publicaciones|PUBLICACIONES)\s+(?:de|DE)\s+(?:don\s+|do[ñn]a\s+|DON\s+|DO[ÑN]A\s+)?(?:[A-ZÁÉÍÓÚ][a-záéíóúñ]+\s+)*([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ' ]{5,90}?)\s*,?\s*(?:D\s*\.?\s*L\b|y\s+otr|$)/);
+    if(ti){ ti[1].split(/\s+Y\s+/).map(x => x.trim()).filter(x => x.split(/\s+/).length >= 2).forEach(nom => sols.push({nombre: nom, rut: '', genero: ''})); }
+  }
+  /* RUT que no venía junto al nombre: «C.I. N° 9.850.122-3» en cualquier parte (solo si hay un solicitante) */
+  if(sols.length === 1 && !sols[0].rut){
+    const ci = una.match(/(?:C\s*\.?\s*[I1l]\s*\.?|c[ée]dula(?:\s+(?:nacional\s+)?de\s+identidad)?|R\s*\.?\s*U\s*\.?\s*[TN])\s*\.?\s*(?:N\s*[°º]?\s*)?:?\s*(\d{1,2}[.,]?\s?\d{3}[.,]?\s?\d{3}\s*-\s*[\dkK])/);
+    if(ci) sols[0].rut = ci[1].replace(/\s+/g, '').replace(/[.,]/g, '').replace(/^(\d{1,2})(\d{3})(\d{3})-/, '$1.$2.$3-').toUpperCase();
+  }
   if(sols.length){
     d.solicitante = sols.map(x => x.nombre).join(' / ');
     d.solicitantesB = sols;
     if(sols.some(x => x.rut)) d.rut = sols.map(x => x.rut).join(' / ');
-    if(sols.length === 1){ d.genero = sols[0].genero; d.generoPor = 'tratamiento'; }
+    if(sols.length === 1 && sols[0].genero){ d.genero = sols[0].genero; d.generoPor = 'tratamiento'; }
   }
   /* «…respecto del inmueble ubicado en lugar EL PAJONAL, comuna de Rauco, provincia de Curicó» */
   const ub = (res1 + ' ' + una).match(/ubicad[oa]\s+en\s+(?:el\s+)?(?:lugar|sector|localidad)?\s*(.{2,120}?)\s*,\s*comuna\s+de\s+([A-Za-zÁÉÍÓÚÑÜáéíóúñü ]{3,30}?)\s*(?:[,.;]|provincia|regi[oó]n)/i);
@@ -25778,6 +25789,18 @@ function datosResolucionB(texto, base){
       if(prev && !reInicio.test(l) && !/[.;:]$/.test(prev)) unidas[unidas.length - 1] = prev + ' ' + l; else unidas.push(l);
     });
     if(unidas.length && unidas.some(l => /\b(nor|sur|este|oeste|oriente|poniente|norte)/i.test(l))) d.deslindes = unidas.join('\n');
+  }
+  /* OCR: «SITIO Nº1» se lee «SITIO N°91» (la º como 9). Si un colindante es «Sitio 2» (vecino del 1)
+     y ninguno es vecino del 91, el lote es el 1. */
+  if(d.deslindes){
+    const lin = d.deslindes.split('\n'), mc = lin[0].match(/^(\s*(?:sitio|lote|parcela|hijuela)\s*n\s*[°º]?\s*)9(\d{1,2})\b/i);
+    if(mc){
+      const real = +mc[2], leido = +('9' + mc[2]);
+      const vecinos = (d.deslindes.match(/\b(?:sitio|lote|parcela|hijuela)\s*(?:n\s*[°º]?\s*)?(\d{1,3})\b/gi) || []).slice(1).map(x => +x.match(/(\d+)$/)[1]);
+      if(vecinos.some(n => Math.abs(n - real) <= 1 && n !== real) && !vecinos.some(n => Math.abs(n - leido) <= 1)){
+        lin[0] = lin[0].replace(mc[0], mc[1] + mc[2]); d.deslindes = lin.join('\n');
+      }
+    }
   }
   /* Inscripción que se cancela: «…Fojas 4.027 N° 2.899 del año 2013 del Registro de Propiedad del Conservador de Bienes Raíces de Curicó. (Parcial)» */
   const ins = una.match(/fojas?\s+([\d.]+)\s*(vta\.?|vuelta)?\s*,?\s*(?:bajo\s+el\s+)?n(?:[°º]|ú?mero|o\.)\s*([\d.]+)\s*,?\s*del?\s+a[ñn]o\s+(\d{4})(.{0,140}?Conservador\s+de\s+Bienes\s+Ra[ií]ces\s+de\s+([A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ ]{2,30}?)\s*(?=[.,;(]|$))?(\s*\.?\s*\(?\s*(?:parcial|total)\s*\)?)?/i);
@@ -26250,8 +26273,14 @@ function mostrarResultadoOcrGeneral(d){
   const caja = q('bOcrGeneralResultado'); if(!caja) return;
   const filas = filasOcrGeneral(d);
   if(!filas.length){ caja.innerHTML = ''; return; }
-  caja.innerHTML = `<table class="ocr-gen-tabla"><thead><tr><th></th><th>Dato</th><th>Leído <span class="hint">(puedes corregirlo)</span></th></tr></thead><tbody>`
-    + filas.map(x => `<tr><td><input type="checkbox" data-k="${x.k}" ${(x.marcar != null ? x.marcar : !(x.actual && String(x.actual).trim())) ? 'checked' : ''}></td><td><b>${escaparHtml(x.t)}</b>${x.actual && String(x.actual).trim() ? `<div class="hint">ahora: ${escaparHtml(String(x.actual).slice(0, 60))}</div>` : ''}</td>`
+  /* ¿Lo leído es de OTRO expediente que el abierto? Entonces se marcan todos los datos
+     (si no, quedaban el nombre, el RUT y la ubicación del expediente anterior mezclados). */
+  const otro = expedienteDistintoOcr(d);
+  caja.dataset.otroExp = otro ? '1' : '';
+  const marcada = x => otro ? (x.marcar !== false || !!(x.actual && String(x.actual).trim())) : (x.marcar != null ? x.marcar : !(x.actual && String(x.actual).trim()));
+  caja.innerHTML = (otro ? `<div class="lector-otroexp">⚠ <b>Es otro expediente:</b> ${escaparHtml(otro)} Se marcaron <b>todos</b> los datos para reemplazar los del anterior (y los solicitantes se cambian completos). Si empiezas uno nuevo, conviene usar antes «➕ Nuevo expediente».</div>` : '')
+    + `<table class="ocr-gen-tabla"><thead><tr><th></th><th>Dato</th><th>Leído <span class="hint">(puedes corregirlo)</span></th></tr></thead><tbody>`
+    + filas.map(x => `<tr><td><input type="checkbox" data-k="${x.k}" ${marcada(x) ? 'checked' : ''}></td><td><b>${escaparHtml(x.t)}</b>${x.actual && String(x.actual).trim() ? `<div class="hint">ahora: ${escaparHtml(String(x.actual).slice(0, 60))}</div>` : ''}</td>`
       + `<td>${x.fuente ? `<div class="hint lector-fuente">de: ${escaparHtml(x.fuente)}</div>` : ''}${x.otros && x.otros.length ? `<div class="lector-difiere">⚠ No coincide · ${x.otros.map(escaparHtml).join(' · ')}</div>` : ''}${x.largo ? `<textarea data-v="${x.k}" rows="4">${escaparHtml(x.v)}</textarea>`
         : x.k === 'titulo' ? `<select data-v="titulo">${Object.entries(TITULO_APARENTE_BC).map(([k, t]) => `<option value="${k}"${k === x.modo ? ' selected' : ''}>${escaparHtml(t)}</option>`).join('')}</select>${x.modo ? '' : `<div class="hint">leído: ${escaparHtml(x.v)}</div>`}`
         : x.k === 'rechazo' ? `<select data-v="rechazo">${Object.entries(MOTIVOS_OCR_RECHAZO).map(([k, m]) => `<option value="${k}"${k === x.v ? ' selected' : ''}>${escaparHtml(m.t)}</option>`).join('')}</select><div class="hint">marca «No procede continuar» y el motivo del rechazo</div>`
@@ -26263,12 +26292,29 @@ function mostrarResultadoOcrGeneral(d){
         : (x.k === 'superficie' || x.k === 'supRol') ? `<div class="ocr-gen-sup"><input type="text" data-v="${x.k}" value="${escapeAttr(x.v)}"><select data-u="${x.k}"><option value="m2"${x.unidad === 'ha' ? '' : ' selected'}>m²</option><option value="ha"${x.unidad === 'ha' ? ' selected' : ''}>ha</option></select></div><div class="hint">${x.k === 'supRol' ? 'la del rol (para el avalúo proporcional) · ' : x.deTabla ? 'superficie total de la minuta (no la de cada lote) · ' : 'la que se regulariza · '}leído en <b>${x.unidad === 'ha' ? 'hectáreas (ha)' : 'metros cuadrados (m²)'}</b></div>`
         : `<input type="text" data-v="${x.k}" value="${escapeAttr(x.v)}">`}</td></tr>`).join('')
     + `</tbody></table><div class="ocr-gen-acciones"><button type="button" class="btn btn-primary btn-sm" onclick="aplicarOcrGeneral()">✓ Aplicar los marcados</button>
-      <span class="hint">Los que ya tenían un valor vienen desmarcados para no reemplazarlos sin querer.</span></div>`;
+      <span class="hint">${otro ? 'Desmarca lo que no quieras reemplazar.' : 'Los que ya tenían un valor vienen desmarcados para no reemplazarlos sin querer.'}</span></div>`;
+}
+/* Texto del aviso si lo leído es de otro expediente que el abierto ('' si es el mismo o no se sabe):
+   por N° de expediente o, si no hay N° abierto, porque el solicitante no comparte ninguna palabra. */
+function expedienteDistintoOcr(d){
+  if(!d) return '';
+  const leido = String(d.expediente || '').replace(/\D/g, ''), abierto = String(val('expN') || '').replace(/\D/g, '');
+  if(leido && abierto && leido !== abierto) return 'el documento es del Exp. N° ' + leido + ' y tienes abierto el N° ' + abierto + '.';
+  const ahora = ((sols()[0] || {}).nombre || '').trim(), nuevo = String(d.solicitante || '').split(/\s+\/\s+/)[0].trim();
+  if(!abierto && ahora && nuevo){
+    const pal = t => normTxt(t).split(/\s+/).filter(w => w.length > 3);
+    const a = new Set(pal(ahora));
+    if(a.size && !pal(nuevo).some(w => a.has(w))) return 'el solicitante del documento (' + tituloPropio(nuevo) + ') no es el que tienes cargado (' + tituloPropio(ahora) + ').';
+  }
+  return '';
 }
 function ponerCampo(id, v){ const e = q(id); if(!e) return; e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); }
 function aplicarOcrGeneral(){
   const caja = q('bOcrGeneralResultado'); if(!caja) return;
   const hechos = [];
+  /* Otro expediente: los solicitantes del anterior se reemplazan completos (sin arrastrar
+     su estado civil, domicilio ni un segundo solicitante que ya no corresponde). */
+  if(caja.dataset.otroExp === '1' && caja.querySelector('input[type=checkbox][data-k="solicitante"]:checked')) state.solicitantes = [solicitanteVacio()];
   caja.querySelectorAll('input[type=checkbox][data-k]:checked').forEach(c => {
     const k = c.dataset.k, el = caja.querySelector(`[data-v="${k}"]`), v = String(el ? el.value : '').trim();
     if(k === 'rechazo'){
