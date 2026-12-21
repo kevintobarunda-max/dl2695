@@ -1132,6 +1132,8 @@ body[data-documento="resolucionRep"][data-rep-fundamentos-auto="no"] #sidePanel 
 .rx-barra{height:10px;background:#e3e8ef;border-radius:6px;overflow:hidden}.rx-barra span{display:block;height:100%;border-radius:6px;transition:width .4s}
 .rx-num{font-size:13px;color:#445;margin:6px 0}.rx-num b{font-size:16px}
 .rx-chips{display:flex;flex-wrap:wrap;gap:6px}.rx-c{font-size:12px;font-weight:700;border-radius:12px;padding:2px 10px;background:#fff;border:1px solid #dde3ea}
+.rx-c.rx-blanco{color:#6b4f00}.rx-solo{font-size:11.8px;color:#5b6b80}
+.rx-item.rx-blanco{border-color:#c9a227;background:#fffbea;font-family:ui-monospace,Consolas,monospace;font-size:12.3px}
 .rx-c.rx-error{color:#a3231c}.rx-c.rx-aviso{color:#9a6400}.rx-c.rx-falta{color:#1f4e8c}.rx-c.rx-nota{color:#556}
 .rx-ok{background:#e6f4ea;border-left:4px solid #2e8b57;border-radius:8px;padding:10px 12px;margin-bottom:10px;color:#1f5e3a}
 .rx-sec{margin:0 0 10px}.rx-sec-t{font-weight:700;font-size:13.5px;color:#334;margin:0 0 6px}.rx-sec-t small{color:#778;font-weight:400}
@@ -19879,8 +19881,9 @@ function copiarParte(i){
 /* El menú "Origen de la posesión" es el mismo dato en el Informe y en la Verificación:
    el bloque se traslada a la pestaña que esté abierta. */
 /* La sección «Etapa B» de la barra lateral solo se ve en las pestañas de la etapa B y viene desplegada. */
-function aplicarVisibilidadEtapaB(tab){
-  if(!TABS_TEXTO.includes(tab)) return;
+/* Qué grupos de datos de la barra lateral usa cada producto (documento). Lo usa la barra
+   lateral para mostrar solo esos campos y «🩺 Revisar» para pedir solo esos datos. */
+function camposLateralesDe(tab){
   const campos = new Set(['personas', 'nombre', 'genero', 'fecha']);
   const incluir = (...lista) => lista.forEach(campo => campos.add(campo));
   const ubicacion = () => incluir('direccion', 'comuna', 'territorio');
@@ -19974,6 +19977,11 @@ function aplicarVisibilidadEtapaB(tab){
   if(campos.has('fecha') || campos.has('ingreso')) incluir('fechas');
   if(['direccion','comuna','superficie','tipo','calidad'].some(c => campos.has(c))) incluir('inmueble');
   if(campos.has('montos') || campos.has('rol')) incluir('fiscal');
+  return campos;
+}
+function aplicarVisibilidadEtapaB(tab){
+  if(!TABS_TEXTO.includes(tab)) return;
+  const campos = camposLateralesDe(tab);
   const panel = q('sidePanel');
   const perfil = [...campos].join(' ');
   if(panel.dataset.campos !== perfil) panel.dataset.campos = perfil;
@@ -23052,50 +23060,97 @@ const REVEXP_TAB_B = ['informeB', 'resolucionB', 'notificacionB'];
 const revexpPlano = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const revexpNombreTab = t => { const b = document.querySelector(`#mainTabs button[data-tab="${t}"]`); return b ? b.textContent.replace(/[▸▾►▼]/g, '').trim() : t; };
 function revexpCampoSol(i, k){ return `#solicitantesWrap input[oninput^="updateSolicitante(${i},'${k}'"], #solicitantesWrap input[oninput*=" updateSolicitante(${i},'${k}'"]`; }
+/* Nombre del producto con su etapa: «Informe Jurídico · Etapa B». */
+function revexpProducto(t){
+  const b = document.querySelector(`#mainTabs button[data-tab="${t}"]`);
+  const nombre = revexpNombreTab(t);
+  const g = b && b.closest('.nav-etapa'), tg = g && g.querySelector('.nav-etapa-toggle');
+  const etapa = tg ? tg.textContent.replace(/[▸▾►▼]/g, '').trim() : '';
+  const causa = b && b.closest('.otros-productos');
+  const nc = causa ? (document.querySelector(`[aria-controls="${causa.id}"]`) || {}).textContent : '';
+  return nombre + (nc ? ' · ' + String(nc).replace(/[▸▾►▼]/g, '').trim() : etapa && etapa !== nombre ? ' · ' + etapa : '');
+}
 function revexpTabDoc(){
   const t = activeMainTab();
   if(typeof TABS_TEXTO !== 'undefined' && TABS_TEXTO.indexOf(t) >= 0) return t;
   return (state && state.ultimaTabDoc) || 'informe';
 }
+/* Datos propios de cada producto (los de su formulario central). Solo se piden si el
+   campo está a la vista en ese formulario (los que dependen de una opción no se piden). */
+const REVEXP_PROPIOS = {
+  informe: [['modoAdq', 'Forma de adquisición (título aparente)'], ['aniosPosesion', 'Años de posesión']],
+  posesion: [['modoAdq', 'Forma de adquisición (título aparente)'], ['aniosPosesion', 'Años de posesión'], ['vpmHechos', 'Hechos constatados en terreno']],
+  informeB: [['bSupSolicitada', 'Superficie solicitada'], ['bSupTecnica', 'Superficie del informe técnico'], ['bSinCercoAcompanante', 'Quién acompañó la visita técnica'], ['bSinCercoColindante', 'Deslinde o colindante sin cierre'], ['bOcupaTercero', 'Tercero que ocupa el inmueble'], ['bTransfTercero', 'A quién transfirió'], ['bTransfFecha', 'Fecha de la visita a terreno']],
+  resolucionRectificatoria: [['rectAnterior', 'N° de la resolución original'], ['rectFechaAnterior', 'Fecha de la resolución original'], ['rectMotivo', 'Qué se debe corregir']],
+  resolucionRevocacion: [['revResN', 'N° de la resolución que se revoca'], ['revResFecha', 'Fecha de la resolución que se revoca'], ['revMotivo', 'Motivo de la revocación']],
+  resolucionDesarchivo: [['desArchN', 'N° de la resolución de archivo'], ['desArchFecha', 'Fecha de la resolución de archivo']],
+  resolucionFallecimiento: [['tfNombre', 'Nombre del solicitante fallecido'], ['tfFechaDefuncion', 'Fecha de fallecimiento'], ['tfFolioCertificado', 'Folio del certificado de defunción']],
+  notificacionFallecimiento: [['tfDestDireccion', 'Domicilio de notificación'], ['tfDestComuna', 'Comuna del domicilio de notificación']],
+  notificacionPresunto: [['presSel', 'A quién se notifica']],
+  resolucionC: [['cResPreviaN', 'N° de la resolución que ordenó las publicaciones'], ['cResPreviaFecha', 'Fecha de esa resolución'], ['cCertN', 'N° del certificado'], ['cCertFecha', 'Fecha del certificado'], ['cPlano', 'N° de plano'], ['cRol', 'Rol de avalúo (Resolución C)'], ['cSuperficie', 'Superficie (Resolución C)'], ['cCbr', 'Conservador para la inscripción'], ['cNegFundamentos', 'Fundamentos del rechazo']],
+  resolucionRep: [['repResDenegN', 'N° de la resolución denegatoria'], ['repResDenegFecha', 'Fecha de la resolución denegatoria'], ['repFechaRecurso', 'Fecha en que se dedujo el recurso'], ['repMotivoRechazo', 'Motivo del rechazo'], ['repMotivoCons5', 'Motivo para acoger']],
+  jerarquico: [['jqMateria', 'Materia'], ['jqResN', 'N° de la resolución recurrida'], ['jqResFecha', 'Fecha de la resolución recurrida'], ['jqFechaNotif', 'Fecha de notificación del acto'], ['jqFechaInterp', 'Fecha de interposición del recurso'], ['jqConclusion', 'Lo que sugiere la Unidad']]
+};
+/* ¿El campo está a la vista dentro del formulario de su producto? (aunque la pestaña no esté abierta) */
+function revexpALaVista(el){
+  if(!el || el.disabled) return false;
+  for(let a = el; a && a !== document.body; a = a.parentElement){
+    if(a.id && /^tab-/.test(a.id)) return true;
+    if(a.hidden || getComputedStyle(a).display === 'none' || a.type === 'hidden') return false;
+  }
+  return true;
+}
 function revisionExpediente(){
   const items = [], add = (nivel, titulo, detalle, campo) => items.push({nivel, titulo, detalle: detalle || '', campo: campo || ''});
-  /* Desde Bitácora, Oficios, Asignaciones, etc. se revisa el último documento abierto. */
-  const tab = revexpTabDoc(), enB = REVEXP_TAB_B.includes(tab), enC = /C$/.test(tab);
+  /* Se revisa el producto (documento) que se está haciendo. Desde Bitácora, Oficios,
+     Asignaciones, etc., el último documento abierto. */
+  const tab = revexpTabDoc(), enC = tab === 'resolucionC';
+  let campos = new Set();
+  try{ campos = camposLateralesDe(tab); }catch(e){}
+  const usa = k => campos.has(k);
   const v = id => String(val(id) || '').trim();
-  /* --- 1. Datos que faltan --- */
+  /* --- 1. Datos que faltan para ESTE producto --- */
   const req = [];
   const pide = (ok, titulo, campo, detalle) => { req.push(ok); if(!ok) add('falta', titulo, detalle, campo); };
   let personas = [];
   try{ personas = sols(); }catch(e){}
   pide(!!v('expN'), 'N° de expediente', 'expN');
-  personas.forEach((p, i) => {
+  if(usa('nombre')) personas.forEach((p, i) => {
     const quien = personas.length > 1 ? ` (solicitante ${i + 1})` : '';
     pide(!!String(p.nombre || '').trim(), 'Nombre del solicitante' + quien, revexpCampoSol(i, 'nombre'));
+  });
+  if(usa('rut')) personas.forEach((p, i) => {
     if(String(p.nombre || '').trim()) pide(!!String(p.rut || '').trim(), 'RUT de ' + String(p.nombre).trim(), revexpCampoSol(i, 'rut'));
   });
-  pide(!!v('fechaSolicitud'), 'Fecha de ingreso de la solicitud', 'fechaSolicitud', 'Fija el tope de avalúo que corresponde (1.000 UTM desde el 21-04-2025).');
-  pide(!!v('comuna'), 'Comuna', 'comuna');
-  pide(!!v('ubicacion'), 'Dirección / sector del inmueble', 'ubicacion');
-  pide(!!v('superficie'), 'Superficie a regularizar', 'superficie');
-  pide(!!v('tipoBien'), 'Tipo de bien (rural o urbano)', 'tipoBien', 'Define el tope de avalúo antiguo y si corresponde oficiar a la DOM.');
-  pide(!!v('calidadBien'), 'Calidad del inmueble', 'calidadBien');
-  pide(!!v('rolAvaluo'), 'Rol de avalúo', 'rolAvaluo');
-  pide(!!v('avaluoTotal'), 'Avalúo fiscal', 'avaluoTotal');
-  pide(!!v('aniosPosesion'), 'Años de posesión', 'aniosPosesion');
-  pide(!!v('modoAdq'), 'Forma de adquisición (título aparente)', 'modoAdq');
+  if(usa('domicilio')){
+    const alt = tab === 'notificacionC' ? v('cDestDireccion') : tab === 'notificacionRectificatoria' ? v('rectDomicilio') : v('destDireccion');
+    if(!alt && !v('ubicacion')) personas.forEach((p, i) => {
+      if(String(p.nombre || '').trim()) pide(!!String(p.domicilio || '').trim(), 'Domicilio para notificar a ' + String(p.nombre).trim(), revexpCampoSol(i, 'domicilio'), 'Sin domicilio ni dirección del inmueble, la notificación no tiene adónde ir.');
+    });
+  }
+  if(usa('ingreso')) pide(!!v('fechaSolicitud'), 'Fecha de ingreso de la solicitud', 'fechaSolicitud', 'Fija el tope de avalúo que corresponde (1.000 UTM desde el 21-04-2025).');
+  if(usa('comuna')) pide(!!v('comuna'), 'Comuna', 'comuna');
+  if(usa('direccion')) pide(!!v('ubicacion'), 'Dirección / sector del inmueble', 'ubicacion');
+  if(usa('superficie')) pide(!!v('superficie'), 'Superficie a regularizar', 'superficie');
+  if(usa('tipo')) pide(!!v('tipoBien'), 'Tipo de bien (rural o urbano)', 'tipoBien', 'Define el tope de avalúo antiguo y si corresponde oficiar a la DOM.');
+  if(usa('calidad')) pide(!!v('calidadBien'), 'Calidad del inmueble', 'calidadBien');
+  if(usa('rol')) pide(!!v('rolAvaluo'), 'Rol de avalúo', 'rolAvaluo');
+  if(usa('montos')) pide(!!v('avaluoTotal'), 'Avalúo fiscal', 'avaluoTotal');
   const sinInsc = typeof sinInscripcion === 'function' && sinInscripcion();
-  if(!sinInsc){
+  if(usa('inscripcion') && !sinInsc){
     pide(!!v('cbr'), 'Conservador de Bienes Raíces', 'cbr');
     pide(!!v('fojas'), 'Fojas de la inscripción', 'fojas');
     pide(!!v('numInsc'), 'N° de la inscripción', 'numInsc');
     pide(!!v('anioInsc'), 'Año de la inscripción', 'anioInsc');
   }
-  if(enB && typeof esBPositivo === 'function' && esBPositivo()){
-    if(!(typeof sinPlanoB === 'function' && sinPlanoB())) pide(!!v('bPlano'), 'N° de plano (Etapa B)', 'bPlano');
-    pide(!!(v('bFitMes') && v('bFitAnio')), 'Fecha del informe técnico (Etapa B)', 'bFitMes');
-    pide(!!v('bDeslindes'), 'Deslindes de la minuta (Etapa B)', 'bDeslindes');
-  }
-  if(enC) pide(!!(v('cPlano') || v('bPlano')), 'N° de plano (Resolución C)', 'cPlano');
+  if(usa('plano') && typeof esBPositivo === 'function' && esBPositivo() && !(typeof sinPlanoB === 'function' && sinPlanoB())) pide(!!v('bPlano'), 'N° de plano (Etapa B)', 'bPlano');
+  if(usa('tecnica')) pide(!!(v('bFitMes') && v('bFitAnio')), 'Fecha del informe técnico (Etapa B)', 'bFitMes');
+  if(usa('deslindes')) pide(!!v('bDeslindes'), 'Deslindes de la minuta (Etapa B)', 'bDeslindes');
+  (REVEXP_PROPIOS[tab] || []).forEach(([id, titulo]) => {
+    const el = q(id); if(!el || !revexpALaVista(el)) return;
+    if(id === 'cPlano'){ pide(!!(v('cPlano') || v('bPlano')), titulo, id); return; }
+    pide(!!v(id), titulo, id);
+  });
 
   /* --- 2. Datos que no calzan (el detector de errores) --- */
   let errs = [];
@@ -23117,47 +23172,59 @@ function revisionExpediente(){
   errs.forEach(x => { if(x.nivel === 'info') return; add(x.nivel === 'error' ? 'error' : 'aviso', x.titulo, x.detalle, campoDeError(x)); });
 
   /* --- 3. Revisiones adicionales --- */
-  try{ if(typeof calcular === 'function') calcular(); }catch(e){}
-  const est = q('calcEstado') ? q('calcEstado').textContent : '';
+  const usaAvaluo = usa('montos') || usa('calculo');
+  try{ if(usaAvaluo && typeof calcular === 'function') calcular(); }catch(e){}
+  const est = usaAvaluo && q('calcEstado') ? q('calcEstado').textContent : '';
   if(/Excede el tope/.test(est)) add('error', 'El avalúo excede el tope legal', est.replace(/^Excede el tope legal/, '').trim() + ' · Tope: ' + (window.__ultimoTope || '') + '. Revisa el avalúo proporcional o el desglose de construcciones.', 'avaluoProporcional');
   const tot = parseNum(v('avaluoTotal')) || 0, prop = parseNum(v('avaluoProporcional')) || 0;
-  if(tot && prop && prop > tot) add('error', 'El avalúo proporcional es mayor que el total', `Proporcional ${v('avaluoProporcional')} > total ${v('avaluoTotal')}.`, 'avaluoProporcional');
+  if(usaAvaluo && tot && prop && prop > tot) add('error', 'El avalúo proporcional es mayor que el total', `Proporcional ${v('avaluoProporcional')} > total ${v('avaluoTotal')}.`, 'avaluoProporcional');
   const hoyISO = new Date().toISOString().slice(0, 10), anioHoy = new Date().getFullYear();
-  if(v('fechaSolicitud') && v('fechaSolicitud') > hoyISO) add('error', 'La fecha de ingreso de la solicitud es futura', 'Dice ' + v('fechaSolicitud').split('-').reverse().join('/') + '.', 'fechaSolicitud');
+  if(usa('ingreso') && v('fechaSolicitud') && v('fechaSolicitud') > hoyISO) add('error', 'La fecha de ingreso de la solicitud es futura', 'Dice ' + v('fechaSolicitud').split('-').reverse().join('/') + '.', 'fechaSolicitud');
   const aInsc = parseInt(v('anioInsc').replace(/\D/g, ''), 10);
-  if(!sinInsc && aInsc){
+  if(usa('inscripcion') && !sinInsc && aInsc){
     if(aInsc > anioHoy) add('error', 'El año de la inscripción es futuro', `Dice ${aInsc}.`, 'anioInsc');
     else if(aInsc < 1857) add('aviso', 'El año de la inscripción parece incorrecto', `Dice ${aInsc}; los Conservadores existen desde 1857.`, 'anioInsc');
   }
-  if(!sinInsc && v('fojas') && !/\d/.test(v('fojas'))) add('aviso', 'Las fojas no tienen número', `Dice «${v('fojas')}».`, 'fojas');
+  if(usa('inscripcion') && !sinInsc && v('fojas') && !/\d/.test(v('fojas'))) add('aviso', 'Las fojas no tienen número', `Dice «${v('fojas')}».`, 'fojas');
   try{
-    if(!sinInsc && v('cbr') && typeof cbrAvisoNuevoAntiguo === 'function'){
+    if(usa('inscripcion') && !sinInsc && v('cbr') && typeof cbrAvisoNuevoAntiguo === 'function'){
       const t = revexpPlano(cbrAvisoNuevoAntiguo(v('comuna'), v('cbr'), v('anioInsc'), '', ''));
       const m = t.match(/⚠\s*(La inscripción es de \d+: debiera estar en [^.]+)/);
       if(m) add('aviso', 'Conservador nuevo o antiguo', m[1] + '. Revisa si corresponde el CBR antiguo.', 'cbr');
     }
   }catch(e){}
   const anios = parseInt(v('aniosPosesion'), 10);
-  if(anios > 0 && anios < 5 && !errs.some(x => /Años de posesión/.test(x.titulo))) add('aviso', 'Años de posesión menores a 5', `Se indican ${anios}; el D.L. 2.695 exige al menos 5 años de posesión continua y exclusiva.`, 'aniosPosesion');
-  personas.forEach((p, i) => {
+  if(['informe', 'posesion'].includes(tab) && anios > 0 && anios < 5 && !errs.some(x => /Años de posesión/.test(x.titulo))) add('aviso', 'Años de posesión menores a 5', `Se indican ${anios}; el D.L. 2.695 exige al menos 5 años de posesión continua y exclusiva.`, 'aniosPosesion');
+  if(usa('rut')) personas.forEach((p, i) => {
     const r = String(p.rut || '').trim();
     if(r && !/\d.*-/.test(r) && !errs.some(x => /RUT/.test(x.titulo))) add('aviso', 'RUT sin dígito verificador', `«${r}» de ${String(p.nombre || 'el solicitante').trim()} no tiene guion ni dígito verificador.`, revexpCampoSol(i, 'rut'));
   });
   const tipo = v('tipoBien');
-  const sig = enC ? v('cPlanoTipo') : v('bPlanoTipo');
+  const sig = enC ? v('cPlanoTipo') : usa('plano') ? v('bPlanoTipo') : '';
   if(tipo && sig && ((tipo === 'Urbano') !== (sig === 'S.U.'))) add('aviso', 'La sigla del plano no calza con el tipo de bien', `El inmueble es ${tipo.toLowerCase()} y el plano dice ${sig} (${sig === 'S.U.' ? 'urbano' : 'rural'}).`, enC ? 'cPlanoTipo' : 'bPlanoTipo');
   try{
-    if(typeof evaluarOficios === 'function'){
+    if(tab === 'informe' && typeof evaluarOficios === 'function'){
       const ev = evaluarOficios();
       if(ev && ev.ver === 'si') add('nota', 'Corresponde oficiar a la DOM', ev.motivo);
       (ev && ev.extra || []).filter(t => /^⚠/.test(t)).forEach(t => add('aviso', 'Campamento', t.replace(/^⚠\s*/, '')));
     }
   }catch(e){}
   const pv = q('preview') ? q('preview').value : '';
-  const blancos = (pv.match(/_{4,}/g) || []).length;
-  if(blancos && q('preview') && /^(informe|resolucion|notificacion)/.test(tab)) add('nota', 'Espacios en blanco en el documento', `«${revexpNombreTab(tab)}» tiene ${blancos} espacio${blancos > 1 ? 's' : ''} (____) por rellenar.`);
+  /* Espacios en blanco (____) del documento de este producto, con la frase donde están. */
+  if(q('preview') && activeMainTab() === tab){
+    const vistos = new Set();
+    pv.split(/\n/).forEach(l => {
+      if(!/_{4,}|_{2,}\/_{2,}/.test(l) || !/[A-Za-zÁÉÍÓÚÑáéíóúñ]{3}/.test(l)) return;
+      let t = l.replace(/\s+/g, ' ').trim();
+      const i = t.search(/_{2,}/);
+      if(t.length > 110) t = (i > 50 ? '…' + t.slice(i - 45) : t).slice(0, 110) + '…';
+      t = t.replace(/_{2,}/g, '____');
+      if(vistos.has(t)) return; vistos.add(t);
+      add('blanco', t, '');
+    });
+  }
 
-  const orden = {error: 0, aviso: 1, falta: 2, nota: 3};
+  const orden = {error: 0, aviso: 1, falta: 2, blanco: 3, nota: 4};
   items.sort((a, b) => orden[a.nivel] - orden[b.nivel]);
   const completos = req.filter(Boolean).length;
   return {items, pct: req.length ? Math.round(100 * completos / req.length) : 100, completos, total: req.length, tab};
@@ -23167,16 +23234,19 @@ function abrirRevisionExpediente(){
   const n = k => r.items.filter(x => x.nivel === k).length;
   const ne = n('error'), na = n('aviso'), nf = n('falta'), nn = n('nota');
   const exp = String(val('expN') || '').trim();
-  q('revExpSub').innerHTML = `${exp ? 'Expediente N° <b>' + escapeHtml(exp) + '</b> · ' : ''}${escapeHtml(revexpNombreTab(r.tab))}`;
+  const otraVista = activeMainTab() !== r.tab;
+  if(q('revExpTitulo')) q('revExpTitulo').textContent = '🩺 Revisión · ' + revexpNombreTab(r.tab);
+  q('revExpSub').innerHTML = `${exp ? 'Expediente N° <b>' + escapeHtml(exp) + '</b> · ' : ''}Producto: <b>${escapeHtml(revexpProducto(r.tab))}</b>${otraVista ? ' (el último documento que abriste)' : ''}<br><span class="rx-solo">Reviso solo los datos que usa este documento.</span>`;
   const color = r.pct >= 100 ? '#2e8b57' : r.pct >= 70 ? '#d49a1a' : '#b23a2f';
-  const SEC = {error: ['❌', 'No calza / error', 'rx-error'], aviso: ['⚠️', 'Revisa', 'rx-aviso'], falta: ['📝', 'Falta completar', 'rx-falta'], nota: ['💡', 'Para tener en cuenta', 'rx-nota']};
+  const nb = n('blanco');
+  const SEC = {error: ['❌', 'No calza / error', 'rx-error'], aviso: ['⚠️', 'Revisa', 'rx-aviso'], falta: ['📝', 'Falta completar', 'rx-falta'], blanco: ['✏️', 'Espacios en blanco en el documento', 'rx-blanco'], nota: ['💡', 'Para tener en cuenta', 'rx-nota']};
   let html = `<div class="rx-res"><div class="rx-barra"><span style="width:${r.pct}%;background:${color}"></span></div>
     <div class="rx-num"><b style="color:${color}">${r.pct} %</b> de los datos principales completos (${r.completos} de ${r.total})</div>
-    <div class="rx-chips"><span class="rx-c rx-error">❌ ${ne} error${ne === 1 ? '' : 'es'}</span><span class="rx-c rx-aviso">⚠️ ${na} por revisar</span><span class="rx-c rx-falta">📝 ${nf} faltante${nf === 1 ? '' : 's'}</span>${nn ? `<span class="rx-c rx-nota">💡 ${nn} nota${nn === 1 ? '' : 's'}</span>` : ''}</div></div>`;
+    <div class="rx-chips"><span class="rx-c rx-error">❌ ${ne} error${ne === 1 ? '' : 'es'}</span><span class="rx-c rx-aviso">⚠️ ${na} por revisar</span><span class="rx-c rx-falta">📝 ${nf} faltante${nf === 1 ? '' : 's'}</span>${nb ? `<span class="rx-c rx-blanco">✏️ ${nb} en blanco</span>` : ''}${nn ? `<span class="rx-c rx-nota">💡 ${nn} nota${nn === 1 ? '' : 's'}</span>` : ''}</div></div>`;
   if(!ne && !na && !nf) html += `<div class="rx-ok">✅ <b>Todo en orden.</b> No falta ningún dato principal y no encontré nada que no calce.</div>`;
-  ['error', 'aviso', 'falta', 'nota'].forEach(k => {
+  ['error', 'aviso', 'falta', 'blanco', 'nota'].forEach(k => {
     const l = r.items.filter(x => x.nivel === k); if(!l.length) return;
-    html += `<div class="rx-sec"><div class="rx-sec-t">${SEC[k][0]} ${SEC[k][1]} <small>(${l.length})</small></div>`
+    html += `<div class="rx-sec"><div class="rx-sec-t">${SEC[k][0]} ${SEC[k][1]} <small>(${l.length})</small>${k === 'blanco' ? ' <small>· la fecha y los N° de resolución u ordinario se completan al firmar</small>' : ''}</div>`
       + l.map(x => `<div class="rx-item ${SEC[k][2]}"><div class="rx-txt"><b>${escapeHtml(x.titulo)}</b>${x.detalle ? `<div>${escapeHtml(revexpPlano(x.detalle))}</div>` : ''}</div>`
         + (x.campo ? `<button type="button" class="rx-ir" data-campo="${escapeAttr(x.campo)}">Ir al dato →</button>` : '') + `</div>`).join('') + `</div>`;
   });
@@ -23191,7 +23261,8 @@ function irAlDatoRevision(campo){
   let el = buscar(); if(!el) return;
   /* Si estás en Bitácora, Oficios, Asignaciones u otra vista sin documento, primero vuelve al documento. */
   if(typeof TABS_TEXTO !== 'undefined' && TABS_TEXTO.indexOf(activeMainTab()) < 0){
-    const destino = /^b[A-Z]/.test(campo) ? 'informeB' : /^c[A-Z]/.test(campo) ? 'resolucionC' : revexpTabDoc();
+    const panelDe = el.closest('[id^="tab-"]');
+    const destino = panelDe ? panelDe.id.slice(4) : /^b[A-Z]/.test(campo) ? 'informeB' : /^c[A-Z]/.test(campo) ? 'resolucionC' : revexpTabDoc();
     const b = document.querySelector(`#mainTabs [data-tab="${destino}"]`);
     if(b){ b.click(); try{ cerrarRevisionC(); }catch(e){} el = buscar() || el; }
   }
@@ -23219,13 +23290,14 @@ document.addEventListener('keydown', ev => { if(ev.key === 'Escape' && q('modalR
 function actualizarInsigniaRevExp(){
   const b = q('btnRevExp'); if(!b) return;
   let r; try{ r = revisionExpediente(); }catch(e){ return; }
-  const n = r.items.filter(x => x.nivel !== 'nota').length, malos = r.items.some(x => x.nivel === 'error');
-  const titulo = n ? `Revisar el expediente: ${n} cosa${n === 1 ? '' : 's'} por completar o revisar (${r.pct} % completo)` : 'Revisar el expediente: todo en orden';
+  const n = r.items.filter(x => x.nivel !== 'nota' && x.nivel !== 'blanco').length, malos = r.items.some(x => x.nivel === 'error');
+  const prod = revexpProducto(r.tab);
+  const titulo = n ? `Revisar «${prod}»: ${n} cosa${n === 1 ? '' : 's'} por completar o revisar (${r.pct} % completo)` : `Revisar «${prod}»: todo en orden`;
   [b, q('btnRevExpLado')].forEach(x => { if(!x) return;
     const s = x.querySelector('.rx-badge');
     if(s){ s.textContent = n ? String(n) : '✓'; s.className = 'rx-badge' + (malos ? ' mal' : n ? ' ojo' : ' bien'); }
     x.title = titulo; });
-  const lt = q('rxLadoTxt'); if(lt) lt.textContent = n ? `${r.pct} % completo · ${n} por completar o revisar` : 'todo en orden ✓';
+  const lt = q('rxLadoTxt'); if(lt) lt.textContent = (n ? `${r.pct} % · ${n} por revisar` : 'todo en orden ✓') + ' · ' + revexpNombreTab(r.tab);
 }
 (function(){
   let t = null;
@@ -23233,6 +23305,7 @@ function actualizarInsigniaRevExp(){
   const orig = window.actualizarInsigniaErrores;
   if(typeof orig === 'function') window.actualizarInsigniaErrores = function(){ const r = orig.apply(this, arguments); prog(); return r; };
   document.addEventListener('change', prog, true);
+  document.addEventListener('click', e => { if(e.target.closest && e.target.closest('#mainTabs button[data-tab]')) prog(); }, true);
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', prog); else prog();
 })();
 
@@ -32253,8 +32326,8 @@ const FAQ = [
  a:`<p>Porque el tope depende de la <b>fecha de ingreso de la solicitud</b>: desde el 21-04-2025 es <b>1.000 UTM</b> (Ley N° 21.737). Si la solicitud ingresó antes, ${APP} usa <b>800 (rural) o 380 (urbano)</b>.</p><p>Si no llenas la <b>fecha de ingreso</b>, asume el tope vigente de 1.000 UTM y te avisa. Complétala para que use el que corresponde.</p>`,
  f:fu('Ley N° 21.737', 'Funcionamiento del generador'), t:['informe']},
 {id:'uRevisarExp', cat:'Uso', q:'¿Cómo reviso si al expediente le falta algo o algo no calza?',
- k:'revisar expediente que falta boton revisar completo incompleto chequear faltan datos ir al dato porcentaje insignia numero rojo estetoscopio',
- a:`<p>Pulsa <b>🩺 Revisar</b> en la barra superior o <b>🩺 Revisar expediente</b> arriba del panel de datos. La revisión muestra:</p><ul><li>el <b>porcentaje</b> de datos principales completos;</li><li>❌ <b>errores</b>: datos que no calzan entre sí (comuna y provincia, otro N° de expediente, el avalúo sobre el tope…);</li><li>⚠️ <b>por revisar</b>: RUT inválido, menos de 5 años de posesión, sigla del plano distinta al tipo de bien, Conservador nuevo o antiguo…;</li><li>📝 <b>faltantes</b>, cada uno con <b>«Ir al dato →»</b>, que abre el campo y lo destaca;</li><li>💡 <b>notas</b>: si corresponde oficiar a la DOM o si quedan espacios en blanco (____) en el documento.</li></ul><p>El número del botón dice cuántas cosas quedan: <b>rojo</b> si hay errores, <b>naranjo</b> si sólo faltan datos y <b>✓ verde</b> si está todo en orden.</p>`,
+ k:'revisar expediente que falta boton revisar completo incompleto chequear faltan datos ir al dato porcentaje insignia numero rojo estetoscopio producto documento espacios en blanco',
+ a:`<p>Pulsa <b>🩺 Revisar</b> en la barra superior o <b>🩺 Revisar expediente</b> arriba del panel de datos. Reviso <b>el producto que estás haciendo</b> (Informe Jurídico, Resolución C, Notificación B, Recurso Jerárquico…): solo pido los datos que usa ese documento, más los de su propio formulario. Desde Bitácora u Oficios reviso el último documento que abriste. La revisión muestra:</p><ul><li>el <b>porcentaje</b> de datos principales completos;</li><li>❌ <b>errores</b>: datos que no calzan entre sí (comuna y provincia, otro N° de expediente, el avalúo sobre el tope…);</li><li>⚠️ <b>por revisar</b>: RUT inválido, menos de 5 años de posesión, sigla del plano distinta al tipo de bien, Conservador nuevo o antiguo…;</li><li>📝 <b>faltantes</b>, cada uno con <b>«Ir al dato →»</b>, que abre el campo y lo destaca;</li><li>💡 <b>notas</b>: si corresponde oficiar a la DOM o si quedan espacios en blanco (____) en el documento.</li></ul><p>El número del botón dice cuántas cosas quedan: <b>rojo</b> si hay errores, <b>naranjo</b> si sólo faltan datos y <b>✓ verde</b> si está todo en orden.</p>`,
  f:'Funcionamiento del generador', t:['informe','informeB','resolucionC']},
 {id:'uRevisarDiferencia', cat:'Uso', q:'¿Qué diferencia hay entre «Revisar expediente» y «Revisar errores»?',
  k:'diferencia revisar expediente revisar errores cual uso boton lupa estetoscopio',
@@ -33531,7 +33604,13 @@ function faltantes(x){
   return f;
 }
 function respFaltantes(){
-  const x = datosExpediente(), f = faltantes(x);
+  const x = datosExpediente();
+  let f = faltantes(x), prod = '';
+  try{ if(typeof revisionExpediente === 'function'){ const r = revisionExpediente(); f = r.items.filter(i => i.nivel === 'falta').map(i => i.titulo); prod = revexpProducto(r.tab); } }catch(e){}
+  if(prod){
+    if(!f.length) return `<p>✅ Para «<b>${esc(prod)}</b>»${x.exp ? ' del expediente <b>' + esc(x.exp) + '</b>' : ''} tienes <b>todos los datos</b> que usa ese documento.</p><p>Antes de enviarlo a firma, pulsa <b>🩺 Revisar expediente</b> para ver si algo no calza o quedó en blanco.</p><button type="button" class="rg-btn-ir" data-accion="revexp">🩺 Abrir la revisión completa →</button>`;
+    return `<p>Para «<b>${esc(prod)}</b>»${x.exp ? ' del expediente <b>' + esc(x.exp) + '</b>' : ''} me faltan <b>${f.length}</b> dato${f.length === 1 ? '' : 's'}:</p><ul>${f.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="rg-ctx">Solo cuento los datos que usa ese documento.</p><button type="button" class="rg-btn-ir" data-accion="revexp">🩺 Abrir la revisión completa (con «Ir al dato») →</button>`;
+  }
   if(!f.length) return `<p>✅ Revisé el expediente${x.exp ? ' <b>' + esc(x.exp) + '</b>' : ''} y tiene <b>todos los datos principales</b> completos.</p><p>Antes de enviarlo a firma, pulsa <b>🩺 Revisar expediente</b> para ver si algo no calza entre sí.</p><button type="button" class="rg-btn-ir" data-accion="revexp">🩺 Abrir la revisión completa →</button>`;
   return `<p>En el expediente${x.exp ? ' <b>' + esc(x.exp) + '</b>' : ' abierto'} me faltan <b>${f.length}</b> dato${f.length === 1 ? '' : 's'}:</p><ul>${f.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="rg-ctx">Los completas en el panel de la izquierda; el documento se actualiza solo.</p><button type="button" class="rg-btn-ir" data-accion="revexp">🩺 Abrir la revisión completa (con «Ir al dato») →</button>`;
 }
