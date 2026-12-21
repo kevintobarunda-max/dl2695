@@ -2006,11 +2006,12 @@ window.addEventListener('load', () => {
               <input type="file" id="lectorArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden
                      onchange="lectorAgregar(this.files, this.dataset.tipo || ''); this.value=''">
               <div class="ocr-titulo">🔎 Lector de documentos (OCR)</div>
-              <div class="ocr-sub">Agrega la <b>minuta de deslindes</b> y el <b>informe técnico</b> (PDF o imagen). Se leen juntos y se proponen los datos del expediente.<span class="lector-solo-c"> En la Etapa C agrega también la <b>Resolución B</b> (la que ordenó las publicaciones): de ella salen el N° y fecha para el VISTO, el plano, la superficie, los deslindes, la inscripción que se cancela, el rol y la forma de adquisición.</span></div>
+              <div class="ocr-sub">Agrega la <b>minuta de deslindes</b> y el <b>informe técnico</b> (PDF o imagen). Se leen juntos y se proponen los datos del expediente.<span class="lector-solo-c"> En la Etapa C agrega también la <b>Resolución B</b> (la que ordenó las publicaciones): de ella salen el N° y fecha para el VISTO, el plano, la superficie, los deslindes, la inscripción que se cancela con su alcance y cuerpo cierto, el rol y la forma de adquisición. Si hay rectificatoria o certificado de publicaciones, agrégalos también.</span></div>
               <div class="lector-botones">
                 <button type="button" class="btn btn-outline btn-sm" onclick="lectorElegir('minuta')">📄 Minuta de deslindes</button>
                 <button type="button" class="btn btn-outline btn-sm" onclick="lectorElegir('informe')">📄 Informe técnico</button>
-                <button type="button" class="btn btn-outline btn-sm lector-solo-c" onclick="lectorElegir('resB')" title="La resolución que aceptó la solicitud y ordenó las publicaciones">📄 Resolución B</button>
+                <button type="button" class="btn btn-outline btn-sm lector-solo-c" onclick="lectorElegir('resB')" title="La resolución que aceptó la solicitud y ordenó las publicaciones (o su rectificatoria)">📄 Resolución B</button>
+                <button type="button" class="btn btn-outline btn-sm lector-solo-c" onclick="lectorElegir('certC')" title="El certificado de que se publicó, se fijaron carteles y no hubo oposición">📄 Certificado de publicaciones</button>
                 <button type="button" class="btn btn-primary btn-sm" onclick="pegarCapturaDeslindes()" title="Pega la captura de pantalla que copiaste (Win+Shift+S o Impr Pant)">📋 Pegar captura</button>
               </div>
               <span class="ocr-tip">También puedes arrastrar aquí varios archivos a la vez: se reconoce solo qué documento es cada uno.</span>
@@ -25539,7 +25540,7 @@ function esArchivoOcrDeslindes(f){ return f && (/^image\//.test(f.type) || /pdf$
    viene del documento más confiable para él y, si los documentos no coinciden
    (superficie, plano, rol…), se avisa.
    ============================================================ */
-const TIPOS_DOC = {minuta: 'Minuta de deslindes', informe: 'Informe técnico', rechazo: 'Informe de rechazo (sin mensura)', resB: 'Resolución B (ordena publicaciones)'};
+const TIPOS_DOC = {minuta: 'Minuta de deslindes', informe: 'Informe técnico', rechazo: 'Informe de rechazo (sin mensura)', resB: 'Resolución B (ordena publicaciones)', certC: 'Certificado de publicaciones (sin oposición)'};
 const _lector = {docs: [], ocupado: false, sec: 0};
 /* Documento preferido para cada dato (el primero que lo traiga manda). */
 const PRIORIDAD_DATO = {
@@ -25563,6 +25564,9 @@ function clasificarDoc(texto){
     rechazo: (/no fue posible realizar la mensura|no se pueden? ejecutar los trabajos de mensura/.test(u) * 6) + (/para su rechazo|devuelvo el expediente/.test(u) * 3),
     /* Resolución B: «ACEPTA SOLICITUD Y ORDENA PUBLICACIONES…», «Publíquese la presente resolución en extracto…» */
     resB: (/ordena\s+publicaciones|aceptese\s+la\s+solicitud|acepta\s+solicitud/.test(u) * 8) + (/publiquese\s+la\s+presente\s+resolucion\s+en\s+extracto|fijese\s+(?:un\s+)?cartel/.test(u) * 4) + (/\bresuelvo\b/.test(u) * 2)
+      + (/rectifica(?:se)?\s+(?:la\s+)?res(?:olucion)?\.?\s*(?:exenta)?/.test(u) * 6),
+    /* Certificado de publicaciones: «certifico que… se efectuaron las publicaciones… no se ha deducido oposición» */
+    certC: (/certific[oa]\s+que|certificado\s+n|se\s+certifica/.test(u) * 4) + (/publicaciones|carteles/.test(u) * 3) + (/oposicion/.test(u) * 3) - (/\bresuelvo\b/.test(u) * 6)
   };
   const mejor = Object.entries(pts).sort((a, b) => b[1] - a[1])[0];
   return mejor[1] > 0 ? mejor[0] : 'informe';
@@ -25646,10 +25650,14 @@ function extraerDatosDoc(doc){
   }
   if(doc.tipo === 'rechazo') Object.assign(d, datosInformeRechazo(doc.texto, d));
   if(doc.tipo === 'resB') Object.assign(d, datosResolucionB(doc.texto, d));
+  if(doc.tipo === 'certC'){
+    const keep = {}; ['expediente'].forEach(k => { if(d[k]) keep[k] = d[k]; });
+    Object.keys(d).forEach(k => delete d[k]); Object.assign(d, keep, datosCertificadoC(doc.texto));
+  }
   /* Rural o urbano: lo que diga el documento o, si no, la sigla del plano (S.R. / S.U.) */
   if(!d.tipoBien){ const tb = tipoBienDeTexto(doc.texto, d.plano); if(tb){ d.tipoBien = tb.v; d.tipoBienPor = tb.por; } }
   /* En el informe técnico no se toman deslindes ni hechos de la minuta, y viceversa. */
-  if(doc.tipo === 'resB'){ delete d.hechos; delete d.hechosTexto; delete d.anios; delete d.suma; delete d.avaluoTotal; delete d.avaluoProporcional; delete d.supRol; }
+  if(doc.tipo === 'resB' || doc.tipo === 'certC'){ delete d.hechos; delete d.hechosTexto; delete d.anios; delete d.suma; delete d.avaluoTotal; delete d.avaluoProporcional; delete d.supRol; }
   if(doc.tipo === 'minuta' || doc.tipo === 'plano'){ delete d.hechos; delete d.hechosTexto; delete d.anios; delete d.suma; delete d.titulo; }
   return d;
 }
@@ -25711,6 +25719,20 @@ function datosResolucionB(texto, base){
   if(res) d.resBN = res[1];
   const cab = una.split(/\bVISTOS?\b/i)[0], fr = cab.match(new RegExp(RF, 'i'));
   if(fr) d.resBFecha = fechaIso(fr[1], fr[2], fr[3]);
+  /* Rectificatoria de la Res. B: «RECTIFICA RESOLUCIÓN EXENTA N° E-43931…» → su N° y fecha van como
+     rectificatoria (VISTO de C: «…rectificada por la Resolución Exenta N° E-…») y la B es la citada. */
+  const rect = cab.match(/rectifica(?:se)?\s+(?:la\s+)?res(?:oluci[oó]n)?\.?\s*(?:exenta)?\s*n?\s*[°º]?\s*:?\s*(?:e\s*[-–]?\s*)?(\d{2,7})(?:\s*,?\s*de\s+(?:fecha\s+)?(\d{1,2})\s+de\s+([a-záéíóú]+)\s+de(?:l)?\s+(\d{4}))?/i);
+  if(rect){
+    /* su propio N° y fecha están después de la frase «RECTIFICA RESOLUCIÓN …» */
+    const tras = una.slice(una.indexOf(rect[0]) + rect[0].length), trasCab = cab.slice(cab.indexOf(rect[0]) + rect[0].length);
+    const propia = tras.match(/res(?:oluci[oó]n)?\s*[.,]?\s*exenta\s*n?\s*[°º*"”“']?\s*:?\s*(?:e\s*[-–]?\s*)?(\d{2,7})/i);
+    const fPropia = trasCab.match(new RegExp(RF, 'i'));
+    d.rectN = propia ? propia[1] : (d.resBN !== rect[1] ? d.resBN : '');
+    d.rectFecha = fPropia ? fechaIso(fPropia[1], fPropia[2], fPropia[3]) : '';
+    if(!d.rectN) delete d.rectN; if(!d.rectFecha) delete d.rectFecha;
+    d.resBN = rect[1]; d.resBFecha = rect[2] ? fechaIso(rect[2], rect[3], rect[4]) : '';
+    if(!d.resBFecha) delete d.resBFecha;
+  }
   /* «Acéptese la solicitud a nombre de don JOSÉ VICENTE ARENAS RAMÍREZ C.I.N° 9.850.122-3, …» (uno o varios) */
   const res1 = (una.match(/RESUELVO\s*:?\s*(?:1\s*\.?\s*-?\s*)?(.{0,700}?)(?:\s2\s*\.\s*-|$)/i) || [])[1] || '';
   /* cada palabra del nombre termina en espacio o coma (así «C.I.N°» no se pega al nombre) */
@@ -25758,6 +25780,18 @@ function datosResolucionB(texto, base){
     d.inscripcion = {fojas: ins[1].replace(/\.$/, '') + (ins[2] ? ' vta.' : ''), num: ins[3].replace(/\.$/, ''), anio: ins[4], cbr: (typeof CBR_MAULE !== 'undefined' && CBR_MAULE.find(c => normTxt(c) === normTxt(cbr))) || cbr,
       alcance: ins[7] ? (/total/i.test(ins[7]) ? 'total' : 'parcial') : ''};
   }
+  /* Alcance según la pauta del Conservador: en Curicó se cancela en forma total respecto a derechos y
+     parcial respecto a superficie (aunque la Res. B diga solo «Parcial»). */
+  if(d.inscripcion && normTxt(d.inscripcion.cbr) === 'curico' && d.inscripcion.alcance !== 'total'){ d.inscripcion.alcance = 'derechos'; d.inscripcion.porPauta = true; }
+  /* Cuerpo cierto del inmueble a cancelar (pauta de Curicó, Talca y San Javier):
+     «el Sitio N° 1 del lugar El Pajonal, de 292,10 m²» */
+  if(d.inscripcion){
+    const enc = String(d.deslindes || '').split('\n')[0].match(/^\s*(sitio|lote|parcela|hijuela|retazo|predio|resto)\s*(?:n(?:[°º]|ú?mero|o\.)?\s*)?([\dA-Z][\w\-]*)?/i);
+    const cab0 = enc ? enc[1].charAt(0).toUpperCase() + enc[1].slice(1).toLowerCase() + (enc[2] ? ' N° ' + enc[2] : '') : '';
+    const sup = base && base.superficie ? base.superficie.valor + (base.superficie.unidad === 'ha' ? ' ha' : ' m²') : '';
+    const lugar = d.ubicacion ? tituloPropio(d.ubicacion.toLowerCase()) : '';
+    d.cuerpoCierto = (cab0 ? 'el ' + cab0 : 'el inmueble') + (lugar ? ' del lugar ' + lugar : '') + (sup ? ', de ' + sup : '');
+  }
   /* Rol: «Rol de Avalúo N° 26-62» o «Rol Matriz N° 26-62» (en la Res. B suele ir el matriz) */
   const rolA = una.match(/rol\s+(?:de\s+aval[uú]o|aval[uú]o)\s*(?:fiscal\s*)?n?\s*[°º]?\s*:?\s*(\d{1,5}\s*-\s*\d{1,5})/i);
   const rolM = una.match(/rol\s+matriz\s*n?\s*[°º]?\s*:?\s*(\d{1,5}\s*-\s*\d{1,5})/i);
@@ -25770,6 +25804,17 @@ function datosResolucionB(texto, base){
   /* Fecha del informe técnico: «mediante Informe técnico de fecha 29 de septiembre de 2023» */
   const fit = una.match(new RegExp('informe\\s+t[ée]cnico\\s+de\\s+fecha\\s+' + RF, 'i'));
   d.fecha = fit ? {mes: fit[2].toLowerCase().replace('setiembre', 'septiembre'), anio: fit[3]} : null;
+  return d;
+}
+/* Certificado de publicaciones (sin oposición): N° y fecha para el VISTO de la Resolución C. */
+function datosCertificadoC(texto){
+  const una = String(texto || '').replace(/\s+/g, ' '), d = {};
+  const n = una.match(/certificado\s*(?:n(?:[°º]|ú?mero|o\.)?)\s*:?\s*(?:e\s*[-–]?\s*)?(\d{1,7})/i) || una.match(/\bN\s*[°º]\s*:?\s*(?:E\s*[-–]\s*)?(\d{2,7})/);
+  if(n) d.certN = n[1];
+  const f = una.match(new RegExp('(\\d{1,2})\\s+de\\s+' + MESES_RE + '\\s+(?:de(?:l)?\\s+)?(\\d{4})', 'i'));
+  if(f){ const m = MESES_ES.indexOf(f[2].toLowerCase().replace('setiembre', 'septiembre')); if(m >= 0) d.certFecha = f[3] + '-' + String(m + 1).padStart(2, '0') + '-' + String(f[1]).padStart(2, '0'); }
+  const exp = una.match(/\bexp(?:ediente)?\s*\.?\s*n?\s*[°º*"”“'’]?\s*:?\s*(\d{5,7})\b/i);
+  if(exp) d.expediente = exp[1];
   return d;
 }
 /* Clave para comparar valores entre documentos. */
@@ -25826,7 +25871,7 @@ function datosCombinados(){
   const out = {_fuente: {}, _otros: {}};
   const claves = ['expediente', 'comuna', 'ubicacion', 'plano', 'rol', 'rolMatriz', 'superficie', 'supRol', 'avaluoTotal', 'avaluoProporcional',
     'hechosTexto', 'hechos', 'anios', 'suma', 'titulo', 'solicitante', 'genero', 'generoPor', 'fecha', 'deslindes', 'tipoBien', 'tipoBienPor', 'rechazo', 'motivoRechazo', 'tercero', 'fechaVisita',
-    'resBN', 'resBFecha', 'rut', 'solicitantesB', 'inscripcion', 'sinInscripcion', 'rolC'];
+    'resBN', 'resBFecha', 'rut', 'solicitantesB', 'inscripcion', 'sinInscripcion', 'rolC', 'rectN', 'rectFecha', 'cuerpoCierto', 'certN', 'certFecha'];
   claves.forEach(k => {
     const orden = PRIORIDAD_DATO[k] || ['informe', 'minuta', 'rechazo', 'plano'];
     const con = listos.filter(d => d.datos[k] != null && !(Array.isArray(d.datos[k]) && !d.datos[k].length))
@@ -26151,6 +26196,10 @@ function filasOcrGeneralBase(d){
   const f = [];
   if(d.resBN) f.push({k: 'resBN', t: 'Res. B que ordenó las publicaciones (N° después de «E-») → VISTO de C', v: d.resBN, actual: val('cResPreviaN')});
   if(d.resBFecha) f.push({k: 'resBFecha', t: 'Fecha de la Res. B', v: d.resBFecha, fecha: true, actual: val('cResPreviaFecha') ? val('cResPreviaFecha').split('-').reverse().join('/') : ''});
+  if(d.rectN) f.push({k: 'rectN', t: 'Rectificatoria de la Res. B (N° después de «E-»)', v: d.rectN, actual: val('cRectN')});
+  if(d.rectFecha) f.push({k: 'rectFecha', t: 'Fecha de la rectificatoria', v: d.rectFecha, fecha: true, actual: val('cRectFecha') ? val('cRectFecha').split('-').reverse().join('/') : ''});
+  if(d.certN) f.push({k: 'certN', t: 'N° del certificado de publicaciones (sin oposición)', v: d.certN, actual: val('cCertN')});
+  if(d.certFecha) f.push({k: 'certFecha', t: 'Fecha del certificado', v: d.certFecha, fecha: true, actual: val('cCertFecha') ? val('cCertFecha').split('-').reverse().join('/') : ''});
   if(d.expediente) f.push({k: 'expediente', t: 'N° de expediente', v: d.expediente, actual: val('expN')});
   if(d.comuna) f.push({k: 'comuna', t: 'Comuna', v: d.comuna, actual: val('comuna')});
   if(d.ubicacion) f.push({k: 'ubicacion', t: 'Ubicación del inmueble (Lugar)', v: d.ubicacion, actual: val('ubicacion')});
@@ -26170,7 +26219,13 @@ function filasOcrGeneralBase(d){
   if(d.sinInscripcion) f.push({k: 'sinInscripcion', t: 'Inscripción conservatoria', v: 'Sin inscripción conservatoria · primera inscripción', actual: val('cTieneInscripcion') === 'sin' ? 'sin inscripción' : ''});
   if(d.inscripcion){
     f.push({k: 'inscripcion', t: 'Inscripción anterior que se cancela (C)', v: textoInscripcionOcr(d.inscripcion), actual: [val('cFojas'), val('cNumeroInsc'), val('cAnioInsc')].some(Boolean) ? 'Fojas ' + val('cFojas') + ' · N° ' + val('cNumeroInsc') + ' · año ' + val('cAnioInsc') : ''});
-    if(d.inscripcion.alcance) f.push({k: 'alcance', t: 'Alcance de la cancelación', v: d.inscripcion.alcance, actual: ''});
+    if(d.inscripcion.alcance) f.push({k: 'alcance', t: 'Alcance de la cancelación' + (d.inscripcion.porPauta ? ' · pauta del Conservador de ' + d.inscripcion.cbr : ''), v: d.inscripcion.alcance, actual: '',
+      nota: d.inscripcion.porPauta ? 'La Res. B dice «Parcial»; la pauta de Curicó pide cancelar en forma total respecto a derechos y parcial respecto a superficie.' : ''});
+    if(d.cuerpoCierto){
+      const pide = CBR_CUERPO_CIERTO.includes(normTxt(d.inscripcion.cbr || val('cCbrAnterior') || ''));
+      f.push({k: 'cuerpoCierto', t: 'Cuerpo cierto del inmueble a cancelar' + (pide ? ' · lo pide la pauta de ' + d.inscripcion.cbr : ''), v: d.cuerpoCierto, actual: val('cCuerpoCierto'),
+        marcar: pide && !val('cCuerpoCierto'), nota: 'Queda: «…en lo relativo al cuerpo cierto correspondiente ' + (/^el\s+/i.test(d.cuerpoCierto) ? d.cuerpoCierto.replace(/^el\s+/i, 'al ') : 'a ' + d.cuerpoCierto) + '».'});
+    }
   }
   if(d.rolC) f.push({k: 'rolC', t: 'Rol de avalúo para la Resolución C' + (!d.rol && d.rolMatriz ? ' (la Res. B cita el Rol Matriz)' : ''), v: d.rolC, actual: val('cRol')});
   if(d.fecha) f.push({k: 'fecha', t: 'Fecha del informe técnico', v: d.fecha.mes + ' de ' + d.fecha.anio, actual: fechaInformeTecnicoB()});
@@ -26189,13 +26244,14 @@ function mostrarResultadoOcrGeneral(d){
   const filas = filasOcrGeneral(d);
   if(!filas.length){ caja.innerHTML = ''; return; }
   caja.innerHTML = `<table class="ocr-gen-tabla"><thead><tr><th></th><th>Dato</th><th>Leído <span class="hint">(puedes corregirlo)</span></th></tr></thead><tbody>`
-    + filas.map(x => `<tr><td><input type="checkbox" data-k="${x.k}" ${x.actual && String(x.actual).trim() ? '' : 'checked'}></td><td><b>${escaparHtml(x.t)}</b>${x.actual && String(x.actual).trim() ? `<div class="hint">ahora: ${escaparHtml(String(x.actual).slice(0, 60))}</div>` : ''}</td>`
+    + filas.map(x => `<tr><td><input type="checkbox" data-k="${x.k}" ${(x.marcar != null ? x.marcar : !(x.actual && String(x.actual).trim())) ? 'checked' : ''}></td><td><b>${escaparHtml(x.t)}</b>${x.actual && String(x.actual).trim() ? `<div class="hint">ahora: ${escaparHtml(String(x.actual).slice(0, 60))}</div>` : ''}</td>`
       + `<td>${x.fuente ? `<div class="hint lector-fuente">de: ${escaparHtml(x.fuente)}</div>` : ''}${x.otros && x.otros.length ? `<div class="lector-difiere">⚠ No coincide · ${x.otros.map(escaparHtml).join(' · ')}</div>` : ''}${x.largo ? `<textarea data-v="${x.k}" rows="4">${escaparHtml(x.v)}</textarea>`
         : x.k === 'titulo' ? `<select data-v="titulo">${Object.entries(TITULO_APARENTE_BC).map(([k, t]) => `<option value="${k}"${k === x.modo ? ' selected' : ''}>${escaparHtml(t)}</option>`).join('')}</select>${x.modo ? '' : `<div class="hint">leído: ${escaparHtml(x.v)}</div>`}`
         : x.k === 'rechazo' ? `<select data-v="rechazo">${Object.entries(MOTIVOS_OCR_RECHAZO).map(([k, m]) => `<option value="${k}"${k === x.v ? ' selected' : ''}>${escaparHtml(m.t)}</option>`).join('')}</select><div class="hint">marca «No procede continuar» y el motivo del rechazo</div>`
         : x.k === 'tipoBien' ? `<select data-v="tipoBien"><option${x.v === 'Rural' ? ' selected' : ''}>Rural</option><option${x.v === 'Urbano' ? ' selected' : ''}>Urbano</option></select>${x.por ? `<div class="hint">según ${escaparHtml(x.por)}</div>` : ''}`
         : x.fecha ? `<input type="date" data-v="${x.k}" value="${escapeAttr(x.v)}">`
-        : x.k === 'alcance' ? `<select data-v="alcance"><option value="parcial"${x.v === 'parcial' ? ' selected' : ''}>Parcial · conforme a la cabida que se intenta regularizar</option><option value="total"${x.v === 'total' ? ' selected' : ''}>Total</option></select>`
+        : x.k === 'alcance' ? `<select data-v="alcance"><option value="parcial"${x.v === 'parcial' ? ' selected' : ''}>Parcial · conforme a la cabida que se intenta regularizar</option><option value="derechos"${x.v === 'derechos' ? ' selected' : ''}>Parcial conforme a la cabida y total respecto de los derechos del solicitante</option><option value="total"${x.v === 'total' ? ' selected' : ''}>Total</option></select>${x.nota ? `<div class="hint">${escaparHtml(x.nota)}</div>` : ''}`
+        : x.k === 'cuerpoCierto' ? `<input type="text" data-v="cuerpoCierto" value="${escapeAttr(x.v)}">${x.nota ? `<div class="hint">${escaparHtml(x.nota)}</div>` : ''}`
         : x.k === 'suma' ? `<select data-v="suma"><option value="si"${x.v === 'Sí' ? ' selected' : ''}>Sí</option><option value="no"${x.v === 'Sí' ? '' : ' selected'}>No (por sí)</option></select>`
         : (x.k === 'superficie' || x.k === 'supRol') ? `<div class="ocr-gen-sup"><input type="text" data-v="${x.k}" value="${escapeAttr(x.v)}"><select data-u="${x.k}"><option value="m2"${x.unidad === 'ha' ? '' : ' selected'}>m²</option><option value="ha"${x.unidad === 'ha' ? ' selected' : ''}>ha</option></select></div><div class="hint">${x.k === 'supRol' ? 'la del rol (para el avalúo proporcional) · ' : x.deTabla ? 'superficie total de la minuta (no la de cada lote) · ' : 'la que se regulariza · '}leído en <b>${x.unidad === 'ha' ? 'hectáreas (ha)' : 'metros cuadrados (m²)'}</b></div>`
         : `<input type="text" data-v="${x.k}" value="${escapeAttr(x.v)}">`}</td></tr>`).join('')
@@ -26242,7 +26298,12 @@ function aplicarOcrGeneral(){
         if(m[4]){ ponerCampo('cCbrAnterior', m[4].trim()); try{ sincronizarMenusTerrenoC(); }catch(e){} }
       }
     }
-    else if(k === 'alcance') ponerCampo('cAlcanceTipo', v);
+    else if(k === 'alcance'){ ponerCampo('cAlcanceTipo', v); const a = q('cAlcanceTipo'); if(a && normTxt(val('cCbrAnterior')) === 'curico') a.dataset.autoCurico = '1'; }
+    else if(k === 'cuerpoCierto') ponerCampo('cCuerpoCierto', v);
+    else if(k === 'rectN') ponerCampo('cRectN', v.replace(/\D/g, ''));
+    else if(k === 'rectFecha') ponerCampo('cRectFecha', v);
+    else if(k === 'certN') ponerCampo('cCertN', v.replace(/\D/g, ''));
+    else if(k === 'certFecha') ponerCampo('cCertFecha', v);
     else if(k === 'ubicacion') ponerCampo('ubicacion', v);
     else if(k === 'comuna'){ const sel = q('comuna'); const o = sel && [...sel.options].find(x => normTxt(x.value) === normTxt(v)); if(o){ sel.value = o.value; try{ onComunaChange(); }catch(e){} } }
     else if(k === 'supRol'){
