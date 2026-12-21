@@ -964,6 +964,10 @@
   .insc-extra-head{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:var(--azul-900,#14304f);margin-bottom:4px;}
   .insc-extra-head button{padding:1px 7px;}
   .insc-extra .grid3{gap:8px;}
+  .lrep-zona{margin:0 0 14px}
+  .lrep-faltan{margin:8px 0 4px;padding:8px 12px 8px 28px;background:#fff8e6;border:1px solid #f0dca8;border-radius:8px;font-size:12.5px;color:#6b5512}
+  .lrep-faltan li{margin:2px 0}
+  .lrep-tabla input[type=date]{padding:4px 6px;border:1px solid #c9d3df;border-radius:6px}
   .ocr-zona{margin-top:8px;border:1.5px dashed #b9c3d3;border-radius:9px;padding:9px 10px;background:#f8fafc;cursor:pointer;transition:background .15s,border-color .15s;}
   .ocr-zona:hover,.ocr-zona:focus-visible{border-color:var(--azul-800,#1e3a5f);outline:none;}
   .ocr-zona.arrastrando{background:#eaf2ff;border-color:var(--azul-800,#1e3a5f);}
@@ -2974,7 +2978,7 @@ window.addEventListener('load', () => {
     <!-- ================= RECURSO DE REPOSICIÓN (Art. 59 Ley N° 19.880) ================= -->
 
     <!-- ---- RESOLUCIÓN QUE ACOGE LA REPOSICIÓN ---- -->
-    <div class="panel-body" id="tab-resolucionRep" style="display:none"><fieldset id="repRechazoFondoCampos"><legend>Rechazo en cuanto al fondo</legend><div class="field"><label for="repFundamentoRechazoFondo">Motivación respuesta del servicio</label><textarea id="repFundamentoRechazoFondo" rows="5"></textarea></div></fieldset><fieldset id="repFormaAcogerBloque" style="display:none"><select id="repFormaAcoger" hidden aria-hidden="true" tabindex="-1"><option value="general">General · nuevos y mejores antecedentes</option><option value="loteo5000">Modelo predio menor a 5.000 m²</option></select><div id="repLoteoCampos"><div class="field"><label for="repLoteoOrigen">Antecedentes nuevos sobre el origen de la posesión</label><textarea id="repLoteoOrigen" rows="4"></textarea></div><div class="field"><label for="repLoteoAnalisis">Motivación respuesta del servicio · Considerando 5</label><textarea id="repLoteoAnalisis" rows="5"></textarea></div></div></fieldset>
+    <div class="panel-body" id="tab-resolucionRep" style="display:none"><div class="ocr-zona lector-docs lrep-zona" id="lrepZona" tabindex="0" role="button" aria-label="Lector de la resolución denegatoria y del recurso de reposición" onclick="if(!event.target.closest('a,button,details,input,label,table,select,textarea,ul')) lrepElegir('')" onkeydown="if(event.target===this && (event.key==='Enter'||event.key===' ')){event.preventDefault();lrepElegir('');}"><input type="file" id="lrepArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden onchange="lrepAgregar(this.files, this.dataset.tipo || ''); this.value=''"><div class="ocr-titulo">🔎 Lector de la resolución denegatoria y del recurso (OCR)</div><div class="ocr-sub">Agrega la <b>resolución que denegó</b> la solicitud y el <b>escrito de reposición</b> (PDF o imagen). Propone el solicitante, el expediente, la ubicación del inmueble, la resolución recurrida, el <b>motivo del rechazo</b> (considerando 3), la notificación, el representante y lo que alega.</div><div class="lector-botones"><button type="button" class="btn btn-outline btn-sm" onclick="lrepElegir('negativa')">📄 Resolución denegatoria</button><button type="button" class="btn btn-outline btn-sm" onclick="lrepElegir('recurso')">📄 Recurso de reposición</button><button type="button" class="btn btn-primary btn-sm" onclick="lrepPegar()" title="Pega la captura de pantalla que copiaste (Win+Shift+S o Impr Pant)">📋 Pegar captura</button></div><span class="ocr-tip">También puedes arrastrar aquí los dos archivos a la vez: se reconoce solo cuál es cada uno. Del escrito se leen solo sus páginas, no los anexos.</span><div id="lrepDocs"></div><div class="ocr-estado" id="lrepEstado" aria-live="polite"></div><div id="lrepResultado"></div></div><fieldset id="repRechazoFondoCampos"><legend>Rechazo en cuanto al fondo</legend><div class="field"><label for="repFundamentoRechazoFondo">Motivación respuesta del servicio</label><textarea id="repFundamentoRechazoFondo" rows="5"></textarea></div></fieldset><fieldset id="repFormaAcogerBloque" style="display:none"><select id="repFormaAcoger" hidden aria-hidden="true" tabindex="-1"><option value="general">General · nuevos y mejores antecedentes</option><option value="loteo5000">Modelo predio menor a 5.000 m²</option></select><div id="repLoteoCampos"><div class="field"><label for="repLoteoOrigen">Antecedentes nuevos sobre el origen de la posesión</label><textarea id="repLoteoOrigen" rows="4"></textarea></div><div class="field"><label for="repLoteoAnalisis">Motivación respuesta del servicio · Considerando 5</label><textarea id="repLoteoAnalisis" rows="5"></textarea></div></div></fieldset>
 
       <fieldset>
         <legend>Sentido del recurso</legend>
@@ -25240,13 +25244,16 @@ function textoPdfSospechosoB(t){
   const sinVocal = palabras.filter(p => !/[aeiouáéíóúü]/i.test(p)).length;
   return sinVocal / palabras.length > 0.35;
 }
-async function textoDePdfB(dataUrl, progreso, forzarOcr, rapido){
+/* opciones (opcional): {maxPaginas, parar(paginasLeídas) → true para dejar de leer}; así un
+   escrito con anexos no pasa entero por el OCR. */
+async function textoDePdfB(dataUrl, progreso, forzarOcr, rapido, opciones){
   const pdfjs = await cargarPdfJsB();
   const bin = atob(dataUrl.split(',')[1]), u = new Uint8Array(bin.length);
   for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
   const pdf = await pdfjs.getDocument({data: u, isEvalSupported: false}).promise;
   const paginas = [], palabras = []; let usoOcr = false;
-  for(let n = 1; n <= pdf.numPages; n++){
+  const tope = Math.min(pdf.numPages, (opciones && opciones.maxPaginas) || pdf.numPages);
+  for(let n = 1; n <= tope; n++){
     progreso && progreso('página ' + n + ' de ' + pdf.numPages);
     const page = await pdf.getPage(n);
     let texto = forzarOcr ? '' : lineasDeTextoPdfB((await page.getTextContent()).items);
@@ -25261,8 +25268,9 @@ async function textoDePdfB(dataUrl, progreso, forzarOcr, rapido){
       texto = r.texto; palabras.push(...r.palabras); usoOcr = true;
     }
     paginas.push(texto);
+    if(opciones && opciones.parar && opciones.parar(paginas)) break;
   }
-  return {texto: paginas.join('\n'), palabras, usoOcr};
+  return {texto: paginas.join('\n'), palabras, usoOcr, paginas: paginas.length, paginasTotal: pdf.numPages};
 }
 
 /* ----- imágenes: OCR en español con Tesseract (todo incrustado; sin descargas) ----- */
@@ -26220,6 +26228,432 @@ window.addEventListener('load', ()=>{
 });
 /* Botón «Pegar captura»: toma la imagen del portapapeles. Si el navegador no deja leerlo
    (o pide permiso y se rechaza), deja la zona lista para pegar con Ctrl+V. */
+/* ============================================================
+   LECTOR DE LA RESOLUCIÓN DENEGATORIA Y DEL RECURSO DE REPOSICIÓN (OCR)
+   Lee la resolución que denegó la solicitud y el escrito del recurso
+   (PDF con texto, PDF escaneado o imagen) y propone los datos de la
+   reposición: solicitante, expediente, ubicación del inmueble, N° y fecha
+   de la denegatoria, el motivo del rechazo (que va al considerando 3),
+   cómo se notificó, el representante, el jerárquico en subsidio y lo que
+   alega el recurrente. Nada se aplica sin confirmar.
+   ============================================================ */
+const MESES_REP = {enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12};
+const RE_FECHA_REP = '(\\d{1,2})\\s*(?:°|º)?\\s+de\\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\\s+(?:de(?:l)?\\s+)?(\\d{4})';
+function fechaIsoRep(d, mes, a){
+  const m = MESES_REP[String(mes || '').toLowerCase()];
+  if(!m || +d < 1 || +d > 31) return '';
+  return a + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+}
+function fechaRepDe(txt){ const m = new RegExp(RE_FECHA_REP, 'i').exec(String(txt || '')); return m ? fechaIsoRep(m[1], m[2], m[3]) : ''; }
+/* «6.998.566-1», «6998566-1» o «6.998.566 - 1» → «6.998.566-1» */
+function rutRep(t){
+  const m = String(t || '').replace(/\s+/g, '').replace(/[.,]+/g, '.').match(/^(\d{1,2})\.?(\d{3})\.?(\d{3})-?([\dkK])$/);
+  return m ? m[1] + '.' + m[2] + '.' + m[3] + '-' + m[4].toUpperCase() : String(t || '').trim();
+}
+const RE_NOMBRE_REP = "[A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ'.\\-]*(?:\\s+[A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ'.\\-]*){1,7}";
+const RE_RUT_REP = '(\\d{1,2}\\s*[.,]{0,2}\\s*\\d{3}\\s*[.,]{0,2}\\s*\\d{3}\\s*-\\s*[\\dkK])';
+function nombreLimpioRep(n){ return String(n || '').replace(/\s+/g, ' ').replace(/[,.;:\s]+$/, '').trim(); }
+
+/* ¿Qué documento es? */
+function clasificarDocRep(texto){
+  const u = normTxt(texto);
+  const neg = (/deniega\s+solicitud\s+de\s+regularizacion|denieguese|deniegase/.test(u) * 4) + (/\bvistos\s*:/.test(u) * 3)
+    + (/\bconsiderando\s*:/.test(u) * 3) + (/\bresuelvo\s*:?/.test(u) * 3) + (/anotese|notifiquese/.test(u) * 1);
+  const rec = (/en\s+lo\s+principal/.test(u) * 4) + (/\brepone\b|recurso\s+de\s+reposicion|vengo\s+(?:en\s+)?reponer|interpongo/.test(u) * 3)
+    + (/con\s+respeto\s+digo/.test(u) * 3) + (/ruego\s+al\s+senor|sirvase|por\s+tanto/.test(u) * 2) + (/\botrosi\b/.test(u) * 2) + (/\bmi\s+mandante\b/.test(u) * 1);
+  return rec > neg ? 'recurso' : 'negativa';
+}
+
+/* Considerandos de la denegatoria: del rótulo CONSIDERANDO al RESUELVO, uno por número. */
+function considerandosRep(texto){
+  const t = String(texto || '').replace(/\r/g, '');
+  const ini = t.search(/C\s*O\s*N\s*S\s*I\s*D\s*E\s*R\s*A\s*N\s*D\s*O\s*:?/i);
+  if(ini < 0) return [];
+  const resto = t.slice(ini).replace(/^[^\n:]*:?/, '');
+  const fin = resto.search(/\n\s*R\s*E\s*S\s*U\s*E\s*L\s*V\s*O\s*:?|\n\s*SE\s+RESUELVE|\n\s*RESUELVE\s*:/i);
+  const cuerpo = fin >= 0 ? resto.slice(0, fin) : resto;
+  const partes = cuerpo.split(/(?:^|\n)\s*(\d{1,2})\s*(?:[°º])?\s*(?:\.\s*-|\.-|-|\)|\.)\s*/);
+  const out = [];
+  for(let i = 1; i < partes.length; i += 2){
+    const txt = (partes[i + 1] || '').replace(/-\n(?=[a-záéíóúñ])/g, '').replace(/\s+/g, ' ').trim();
+    if(txt) out.push({n: +partes[i], texto: txt});
+  }
+  return out;
+}
+/* Considerandos de trámite que no son el motivo del rechazo. */
+function esConsiderandoTramiteRep(c){
+  const u = normTxt(c.texto);
+  if(/present[oó]\s.{0,240}solicitud|ingres[oó]\s.{0,120}solicitud|solicitud\s.{0,160}\b(?:presentad|ingresad)/.test(u) && /(?:^|\s)(?:que,?\s+)?(?:don|dona|el|la|los|las)\b/.test(u) && c.n <= 2) return true;
+  if(/(?:fueron|han\s+sido|se\s+han|se)\s+analizad|analizados?\s+juridicamente|se\s+analizaron/.test(u) && u.length < 220) return true;
+  return false;
+}
+function datosNegativaRep(texto){
+  const t = String(texto || '').replace(/\b(\d{1,3})\s?[%"”](?=[\s,.;]|$)/g, '$1°'), una = t.replace(/\s+/g, ' ');
+  const d = {};
+  const exp = una.match(/\bexp(?:ediente)?\s*\.?\s*n?\s*[°º*"”“'’]?\s*:?\s*(\d{5,7})\b/i);
+  if(exp) d.expediente = exp[1];
+  const res = una.match(/res(?:oluci[oó]n)?\s*[.,]?\s*exenta\s*n?\s*[°º*"”“']?\s*:?\s*(?:e\s*[-–]?\s*)?(\d{2,7})/i);
+  if(res) d.resN = res[1];
+  /* fecha del acto: la primera «dd de mes de aaaa» antes de VISTOS (lugar y fecha del encabezado) */
+  const cab = una.split(/\bVISTOS?\b/i)[0];
+  const fr = fechaRepDe(cab);
+  if(fr) d.resFecha = fr;
+  const cons = considerandosRep(t);
+  const c1 = cons.find(c => c.n === 1) || cons[0];
+  const base = c1 ? c1.texto : una;
+  /* solicitantes: «doña SONIA … , C.I. 6.998.566-1» (uno o varios) */
+  const reSol = new RegExp('\\b(don|do[ñn]a)\\s+(' + RE_NOMBRE_REP + ')\\s*,?\\s*(?:(?:C\\s*\\.?\\s*[I1l]|R\\s*\\.?\\s*U\\s*\\.?\\s*T|RUN|C\\s*\\.?\\s*N\\s*\\.?\\s*I|c[ée]dula(?:\\s+de\\s+identidad)?)\\s*\\.?\\s*(?:N\\s*[°º]?\\s*)?:?\\s*' + RE_RUT_REP + ')?', 'g');
+  const sols = []; let m;
+  while((m = reSol.exec(base))){
+    const nom = nombreLimpioRep(m[2]);
+    if(nom.split(' ').length < 2 || sols.some(s => normTxt(s.nombre) === normTxt(nom))) continue;
+    sols.push({nombre: nom, rut: m[3] ? rutRep(m[3]) : '', genero: /^do/i.test(m[1]) && /[ñn]a$/i.test(m[1]) ? 'F' : 'M'});
+  }
+  if(!sols.length){
+    const mat = una.match(new RegExp('DENIEGA\\s+SOLICITUD\\s+DE\\s+REGULARIZACI[OÓ]N\\s+DE\\s+(DON|DO[ÑN]A)\\s+(' + RE_NOMBRE_REP + ')', 'i'));
+    if(mat) sols.push({nombre: nombreLimpioRep(mat[2]).replace(/\s+D\s*\.?\s*L$/i, ''), rut: '', genero: /a$/i.test(mat[1]) ? 'F' : 'M'});
+  }
+  if(sols.length) d.solicitantes = sols;
+  /* fecha de la solicitud: «con fecha 08 de agosto de 2023, presentó» */
+  const fs = base.match(new RegExp('con\\s+fecha\\s+' + RE_FECHA_REP + '[^.]{0,40}?(?:present|ingres|solicit)', 'i'));
+  if(fs) d.fechaSolicitud = fechaIsoRep(fs[1], fs[2], fs[3]);
+  /* ubicación: «…propiedad ubicada en CALLE 5 SUR N°383, BLOCK 3, DEPTO. 101, Comuna de Parral, provincia…» */
+  const ub = (base + ' ' + una).match(/ubicad[oa]\s+en\s+(?:el\s+|la\s+)?(.{3,160}?)\s*,?\s*(?:de\s+la\s+)?comuna\s+de\s+([A-Za-zÁÉÍÓÚÑÜáéíóúñü ]{3,30}?)\s*(?:[,.;]|provincia|regi[oó]n|$)/i);
+  if(ub){
+    const lugar = ub[1].replace(/^(?:sector|lugar)\s+(?=\S)/i, m0 => m0).replace(/[\s,]+$/, '').trim();
+    if(lugar && !/^(?:la\s+)?comuna\b/i.test(lugar)) d.ubicacion = lugar;
+    const com = typeof comunaDeTextoOcr === 'function' ? comunaDeTextoOcr(ub[2]) : ub[2].trim();
+    if(com) d.comuna = com;
+  }
+  /* motivo del rechazo: los considerandos que no son de trámite, con letras a.-, b.-… (van al considerando 3) */
+  const motivos = cons.filter(c => !esConsiderandoTramiteRep(c));
+  if(motivos.length) d.fundamentos = motivos.map((c, i) => LETRAS[i] + '.- ' + c.texto.replace(/[\s;]+$/, '')).join('\n');
+  /* artículo por el que se deniega (RESUELVO): sirve de referencia */
+  return d;
+}
+
+/* Escrito del recurso. */
+function datosRecursoRep(texto){
+  /* errores típicos del OCR en los números: «artículo 2%» y «59"» → «2°», «59°» */
+  const t = String(texto || '').replace(/\b(\d{1,3})\s?[%"”](?=[\s,.;]|$)/g, '$1°'), una = t.replace(/\s+/g, ' ');
+  const d = {};
+  /* Hasta el OTROSÍ (lo que sigue son los documentos que acompaña y sus copias). */
+  const corte = una.search(/\bOTROS[IÍ]\s*:?\s*(?:RUEGO|S[IÍ]RVASE|PIDO|SOLICITO|TENGA)/i);
+  const cuerpo = corte > 0 ? una.slice(0, corte) : una;
+  /* «OMAR ENRIQUE MUÑOZ MELLA, CNI N°9.012.714-4, … en su calidad de apoderado de doña SONIA …» */
+  const reRep = new RegExp('(' + RE_NOMBRE_REP + ')\\s*,\\s*(?:(?:C\\s*\\.?\\s*N\\s*\\.?\\s*I|C\\s*\\.?\\s*I|R\\s*\\.?\\s*U\\s*\\.?\\s*[TN]|c[ée]dula(?:\\s+(?:nacional\\s+)?de\\s+identidad)?)\\s*\\.?\\s*(?:N\\s*[°º"]?\\s*)?:?\\s*' + RE_RUT_REP + ')?[^.]{0,220}?en\\s+(?:su\\s+)?(?:calidad\\s+de\\s+|condici[oó]n\\s+de\\s+)?(?:apoderad[oa]|representante|mandatari[oa]|abogad[oa])\\s+(?:legal\\s+|judicial\\s+|convencional\\s+)?(?:de\\s+|del?\\s+)(don|do[ñn]a)\\s+(' + RE_NOMBRE_REP + ')');
+  const mr = cuerpo.match(reRep);
+  if(mr){
+    /* el encabezado «SEÑOR SEREMI … DE LA REGIÓN DEL MAULE» queda pegado delante del nombre */
+    const nomRep = nombreLimpioRep(mr[1]).replace(/^.*\b(?:MAULE|SEREMI|NACIONALES|SE[ÑN]OR(?:A)?|SECRETARI[OA]\s+REGIONAL\s+MINISTERIAL)\s+/i, '');
+    d.representante = {nombre: tituloPropio(nomRep)};
+    d.solicitantes = [{nombre: nombreLimpioRep(mr[4]), rut: '', genero: /a$/i.test(mr[3]) ? 'F' : 'M'}];
+  } else {
+    /* por sí: «SONIA DEL CARMEN MAUREIRA SEPÚLVEDA, cédula … domiciliada en …, a Ud. con respeto digo» */
+    const ms = cuerpo.match(new RegExp('(' + RE_NOMBRE_REP + ')\\s*,\\s*(?:(?:C\\s*\\.?\\s*N\\s*\\.?\\s*I|C\\s*\\.?\\s*I|R\\s*\\.?\\s*U\\s*\\.?\\s*[TN]|c[ée]dula[^,]{0,30})\\s*\\.?\\s*(?:N\\s*[°º"]?\\s*)?:?\\s*' + RE_RUT_REP + ')?[^.]{0,200}?(?:domiciliad([oa])|con\\s+respeto\\s+digo)'));
+    if(ms && !/SEREMI|SECRETARI|MINISTERI/i.test(ms[1])) d.solicitantes = [{nombre: nombreLimpioRep(ms[1]), rut: ms[2] ? rutRep(ms[2]) : '', genero: ms[3] === 'a' ? 'F' : (ms[3] === 'o' ? 'M' : '')}];
+  }
+  const exp = cuerpo.match(/\bexpediente\s*(?:administrativo\s*)?(?:n\s*[°º"]?\s*)?:?\s*(\d{5,7})\b/i);
+  if(exp) d.expediente = exp[1];
+  /* «Resolución Exenta E-29468 de fecha 30 de Agosto de 2023» */
+  const res = cuerpo.match(new RegExp('resoluci[oó]n\\s+exenta\\s*(?:n\\s*[°º"]?\\s*)?:?\\s*(?:e\\s*[-–]?\\s*)?(\\d[\\d.\\s]{1,8}\\d)\\s*(?:,\\s*)?(?:de\\s+fecha\\s+|del?\\s+|,\\s*)?(?:' + RE_FECHA_REP + ')?', 'i'));
+  if(res){
+    d.resN = res[1].replace(/\D/g, '');
+    if(res[2]) d.resFecha = fechaIsoRep(res[2], res[3], res[4]);
+  }
+  /* cómo se notificó: «habiéndome notificado vía correo electrónico con fecha 04 de Septiembre de 2023» */
+  const reNot = new RegExp('notificad[oa]s?\\s+(?:de\\s+(?:la\\s+)?(?:resoluci[oó]n|denegaci[oó]n)[^,]{0,40}\\s+)?(v[ií]a\\s+correo\\s+electr[oó]nico|por\\s+correo\\s+electr[oó]nico|mediante\\s+correo\\s+electr[oó]nico|por\\s+correo|personalmente|en\\s+forma\\s+personal|de\\s+forma\\s+personal|por\\s+carta\\s+certificada|mediante\\s+carta\\s+certificada|por\\s+oficio|mediante\\s+oficio)?[^.]{0,80}?(?:con\\s+fecha|el\\s+d[ií]a|el)\\s+' + RE_FECHA_REP, 'i');
+  const mn = cuerpo.match(reNot);
+  if(mn){
+    const medio = normTxt(mn[1] || '');
+    d.notifForma = /correo/.test(medio) ? 'correo' : /personal/.test(medio) ? 'personal' : /carta|oficio/.test(medio) ? 'ordinario' : '';
+    d.notifFecha = fechaIsoRep(mn[2], mn[3], mn[4]);
+  }
+  const ord = cuerpo.match(/oficio\s+ordinario\s*(?:n\s*[°º"]?\s*)?:?\s*(?:e\s*[-–]?\s*)?(\d{2,7})(?:[^.]{0,30}?de\s+fecha\s+([^.]{6,30}?\d{4}))?/i);
+  if(ord){ d.notifOrdN = ord[1]; if(ord[2]) d.notifOrdFecha = fechaRepDe(ord[2]); if(!d.notifForma) d.notifForma = 'ordinario'; }
+  /* jerárquico en subsidio: «repone, en subsidio apela», «recurso jerárquico en subsidio» */
+  if(/en\s+subsidio\s+(?:apela|jer[aá]rquico|recurso\s+jer[aá]rquico)|jer[aá]rquico\s+en\s+subsidio|recurso\s+de\s+apelaci[oó]n\s+para\s+ante|por\s+interpuesto\s+recurso\s+(?:de\s+apelaci[oó]n|jer[aá]rquico)/i.test(una)) d.jerarquico = true;
+  /* fecha del escrito, si la trae al final: «Parral, 06 de septiembre de 2023» */
+  const ff = cuerpo.match(new RegExp('(?:^|[.\\s])([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?)\\s*,\\s*' + RE_FECHA_REP + '\\s*\\.?\\s*(?:$|[A-ZÁÉÍÓÚÑ]{3,})'));
+  if(ff && !/^(?:Que|Con|En|El|La)$/.test(ff[1])) d.fechaRecurso = fechaIsoRep(ff[2], ff[3], ff[4]);
+  /* ubicación (respaldo): «inmueble ubicado en calle cinco sur 383 de la comuna de Parral» */
+  const ub = cuerpo.match(/inmueble\s+ubicado\s+en\s+(?!la\s+comuna)(.{4,90}?)\s*,?\s*de\s+la\s+comuna\s+de\s+([A-Za-zÁÉÍÓÚÑáéíóúñ ]{3,30}?)(?=[\s,.;]|$)/i)
+    || cuerpo.match(/ubicad[oa]\s+en\s+la\s+comuna\s+de\s+()([A-Za-zÁÉÍÓÚÑáéíóúñ]{3,30}(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?)/i);
+  if(ub){
+    if(ub[1]) d.ubicacion = ub[1].trim();
+    const com = typeof comunaDeTextoOcr === 'function' ? comunaDeTextoOcr(ub[2]) : ub[2].trim();
+    if(com) d.comuna = com;
+  }
+  /* motivo del rechazo según el recurso (respaldo, si no se cargó la denegatoria):
+     «según vuestra resolución denegatoria, … se ha determinado que …» */
+  const mot = cuerpo.match(/(?:seg[uú]n|conforme\s+a)\s+(?:vuestra|la)\s+resoluci[oó]n\s+denegatoria\s*,?\s*(.{20,900})/i);
+  if(mot){
+    /* hasta el punto seguido de mayúscula (fin de la oración) */
+    const fin = mot[1].search(/\.\s+[A-ZÁÉÍÓÚÑ]/);
+    let m0 = (fin > 0 ? mot[1].slice(0, fin) : mot[1]).replace(/^(?:del\s+an[aá]lisis[^,]{0,80},\s*)?(?:se\s+ha\s+determinado|se\s+determin[oó]|se\s+estim[oó]|se\s+resolvi[oó])\s+que\s+/i, '').trim();
+    m0 = m0.replace(/[\s.]+$/, '');
+    if(m0.length > 15) d.fundamentosRecurso = 'a.- Que, ' + m0.charAt(0).toLowerCase() + m0.slice(1) + '.';
+  }
+  /* lo que alega: la «aclaración» o el primer argumento tras «consideraciones:», y los documentos del OTROSÍ */
+  let aleg = '';
+  const acl = cuerpo.match(/aclaraci[oó]n\s*:\s*(.{30,1200}?)(?=\s+(?:Por\s+lo\s+dem[aá]s|Abona|Que\s*,|POR\s+TANTO|En\s+efecto)|$)/i)
+    || cuerpo.match(/(?:siguientes\s+consideraciones|fundamentos)\s*:\s*(.{30,900}?)(?=\s+(?:Que\s*,|POR\s+TANTO)|$)/i);
+  if(acl){
+    const oraciones = acl[1].replace(/\s+/g, ' ').match(/[^.]+(?:\.|$)/g) || [];
+    aleg = oraciones.slice(0, 3).join('').trim();
+    /* «Mi mandante posee…» → «la recurrente posee…» (el considerando 4 habla de la solicitante) */
+    const fem = !d.solicitantes || !d.solicitantes[0] || d.solicitantes[0].genero !== 'M';
+    aleg = aleg.replace(/\b(?:mi|nuestr[oa])\s+mandante\b/gi, fem ? 'la recurrente' : 'el recurrente').replace(/^(?:El\s+suscrito|La\s+suscrita)\s+/i, fem ? 'la recurrente ' : 'el recurrente ');
+    aleg = 'Señalando que ' + aleg.charAt(0).toLowerCase() + aleg.slice(1);
+  }
+  /* documentos del OTROSÍ, uno por renglón numerado («1.- Copia de…»); el OCR a veces pierde el «1.-» */
+  const docs = [];
+  const iOtro = t.search(/OTROS[IÍ]\s*:?\s*(?:RUEGO|S[IÍ]RVASE|PIDO|SOLICITO|TENGA)/i);
+  if(iOtro >= 0){
+    const lineas = t.slice(iOtro).split('\n').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const reNum = /^(\d{1,2})\s*[.)]\s*-?\s*(\S.*)$/;
+    const i0 = lineas.findIndex(l => reNum.test(l));
+    if(i0 >= 0){
+      const prev = lineas[i0 - 1] || '', antes = lineas[i0 - 2] || '';
+      if(/^\d/.test(lineas[i0].match(reNum)[1]) && +lineas[i0].match(reNum)[1] === 2 && /^[A-ZÁÉÍÓÚÑ]/.test(prev) && prev.length < 150 && /[.:]$/.test(antes)) docs.push(prev);
+      for(let i = i0; i < lineas.length && docs.length < 15; i++){
+        const m = lineas[i].match(reNum);
+        if(m) docs.push(m[2]);
+        else if(/^[a-záéíóúñ(]/.test(lineas[i]) && docs.length) docs[docs.length - 1] += ' ' + lineas[i];
+        else break;
+      }
+    }
+  }
+  docs.forEach((x, i) => { x = x.replace(/[.;,\s]+$/, ''); docs[i] = x.length > 170 ? x.slice(0, 170).replace(/\s+\S*$/, '') + '…' : x; });
+  if(docs.length) d.documentos = docs;
+  const docsTxt = docs.length ? 'Se acompaña: ' + docs.map(x => x.charAt(0).toLowerCase() + x.slice(1)).join('; ') + '.' : '';
+  if(aleg || docsTxt) d.alegacion = [aleg, docsTxt].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  return d;
+}
+
+/* ---------- Interfaz del lector de la reposición ---------- */
+const TIPOS_DOC_REP = {negativa: 'Resolución denegatoria', recurso: 'Recurso de reposición'};
+const _lrep = {docs: [], ocupado: false, sec: 0, datos: null};
+function lrepDecir(html, color){ const e = q('lrepEstado'); if(e){ e.innerHTML = html || ''; e.style.color = color || ''; } }
+function lrepElegir(tipo){
+  const inp = q('lrepArchivo'); if(!inp) return; inp.dataset.tipo = tipo || ''; inp.click();
+  setTimeout(() => { try{ obtenerOcrB().catch(() => {}); cargarPdfJsB().catch(() => {}); }catch(e){} }, 50);
+}
+function lrepAgregar(files, tipo){
+  const lista = Array.from(files || []).filter(esArchivoOcrDeslindes);
+  if(!lista.length){ lrepDecir('⚠ Solo se pueden leer imágenes (JPG, PNG…) o PDF.', '#a33'); return; }
+  lista.forEach(f => _lrep.docs.push({id: ++_lrep.sec, file: f, nombre: f.name || 'captura', tipoForzado: tipo || '', tipo: tipo || '', estado: 'en cola', texto: ''}));
+  lrepRender(); lrepProcesar();
+}
+async function lrepProcesar(){
+  if(_lrep.ocupado) return;
+  _lrep.ocupado = true;
+  const zona = q('lrepZona'); zona && zona.classList.add('leyendo');
+  try{
+    let doc;
+    while((doc = _lrep.docs.find(d => d.estado === 'en cola'))){
+      doc.estado = 'leyendo'; lrepRender();
+      try{ await lrepLeerDoc(doc); doc.estado = 'listo'; }
+      catch(err){ console.error(err); doc.estado = 'error'; doc.error = err && err.message || String(err); }
+      lrepRender(); lrepMostrar();
+    }
+  } finally { _lrep.ocupado = false; zona && zona.classList.remove('leyendo'); }
+}
+/* El escrito del recurso suele venir con sus anexos (certificados, boletas, copia de la
+   denegatoria): se lee hasta el «POR TANTO» o el «OTROSÍ» y una página más, donde va la
+   lista de documentos. La denegatoria termina en el RESUELVO. Así no se pasa por OCR
+   todo el expediente. */
+const OPC_PDF_REP = {maxPaginas: 8, parar: pags => {
+  const i = pags.findIndex(p => /POR\s+TANTO|OTROS[IÍ]\s*:?\s*(?:RUEGO|S[IÍ]RVASE|PIDO|SOLICITO|TENGA)|R\s*E\s*S\s*U\s*E\s*L\s*V\s*O\s*:|An[oó]tese/i.test(p));
+  return i >= 0 && pags.length >= i + 2;
+}};
+async function lrepLeerDoc(doc){
+  const progreso = m => { doc.progreso = m; const el = document.querySelector(`[data-lrep="${doc.id}"] .lector-prog`); if(el) el.textContent = m + '…'; };
+  progreso('preparando el lector (la primera vez puede tardar unos segundos)');
+  const datos = await leerArchivoB(doc.file);
+  const esPdf = /pdf$/i.test(doc.file.type) || /\.pdf$/i.test(doc.nombre);
+  let r = esPdf ? await textoDePdfB(datos, progreso, false, true, OPC_PDF_REP) : await textoDeImagenB(datos, progreso, true);
+  doc.usoOcr = !esPdf || !!r.usoOcr;
+  if(esPdf && String(r.texto || '').replace(/\s+/g, '').length < 60){ r = await textoDePdfB(datos, progreso, true, true, OPC_PDF_REP); doc.usoOcr = true; }
+  doc.paginas = r.paginas || 0; doc.paginasTotal = r.paginasTotal || 0;
+  doc.texto = String(r.texto || '').replace(/([Nn0-9])º/g, '$1°').trim();
+  if(!doc.texto) throw new Error('no se encontró texto (prueba con una imagen más nítida)');
+  if(!doc.tipoForzado) doc.tipo = clasificarDocRep(doc.texto);
+}
+/* Los documentos del mismo tipo (p. ej. un escrito fotografiado página por página) se leen juntos. */
+function lrepCombinar(){
+  const listos = _lrep.docs.filter(d => d.estado === 'listo' && d.texto);
+  const txt = tipo => listos.filter(d => d.tipo === tipo).map(d => d.texto).join('\n');
+  const tn = txt('negativa'), tr = txt('recurso');
+  const N = tn ? datosNegativaRep(tn) : {}, R = tr ? datosRecursoRep(tr) : {};
+  const out = {_fuente: {}, _otros: {}, hayN: !!tn, hayR: !!tr};
+  const tomar = (k, kN, kR) => {
+    const a = N[kN || k], b = R[kR || k];
+    if(a != null && a !== ''){ out[k] = a; out._fuente[k] = TIPOS_DOC_REP.negativa;
+      if(b != null && b !== '' && !['solicitantes', 'ubicacion', 'fundamentos'].includes(k) && normTxt(String(a)).replace(/[^a-z0-9]/g, '') !== normTxt(String(b)).replace(/[^a-z0-9]/g, '')) out._otros[k] = [TIPOS_DOC_REP.recurso + ': ' + b]; }
+    else if(b != null && b !== ''){ out[k] = b; out._fuente[k] = TIPOS_DOC_REP.recurso; }
+  };
+  ['expediente', 'solicitantes', 'ubicacion', 'comuna', 'fechaSolicitud', 'resN', 'resFecha'].forEach(k => tomar(k));
+  tomar('fundamentos', 'fundamentos', 'fundamentosRecurso');
+  if(out._fuente.fundamentos === TIPOS_DOC_REP.recurso) out._fuente.fundamentos = 'lo que cita el recurso (carga la denegatoria para tener su texto exacto)';
+  ['notifForma', 'notifFecha', 'notifOrdN', 'notifOrdFecha', 'representante', 'jerarquico', 'fechaRecurso', 'alegacion'].forEach(k => { if(R[k] != null && R[k] !== ''){ out[k] = R[k]; out._fuente[k] = TIPOS_DOC_REP.recurso; } });
+  /* si la denegatoria no trae RUT pero el recurso sí, se completa */
+  return out;
+}
+const FORMAS_NOTIF_REP = {ordinario: 'Por el Oficio Ordinario (carta certificada)', personal: 'Personal, en oficinas de la SEREMI', correo: 'Por correo electrónico (Formulario N° 1)', tacita: 'Tácita, con la sola presentación del recurso'};
+function lrepFilas(d){
+  const f = [], fmtF = iso => iso ? iso.split('-').reverse().join('/') : '';
+  const ss = sols();
+  if(d.expediente) f.push({k: 'expediente', t: 'N° de expediente', v: d.expediente, actual: val('expN')});
+  if(d.solicitantes && d.solicitantes.length){
+    const trato = d.solicitantes.map(s => s.genero === 'F' ? 'doña' : s.genero === 'M' ? 'don' : '').filter(Boolean);
+    f.push({k: 'solicitante', t: 'Solicitante' + (d.solicitantes.length > 1 ? 's' : '') + (trato.length ? ' · ' + trato.join(' / ') + ' (según el documento)' : ''), v: d.solicitantes.map(s => s.nombre).join(' / '), actual: ss.map(s => s.nombre).filter(Boolean).join(' / ')});
+    if(d.solicitantes.some(s => s.rut)) f.push({k: 'rut', t: 'RUT', v: d.solicitantes.map(s => s.rut || '').join(' / '), actual: ss.map(s => s.rut).filter(Boolean).join(' / ')});
+  }
+  if(d.ubicacion) f.push({k: 'ubicacion', t: 'Ubicación del inmueble', v: d.ubicacion, actual: val('ubicacion')});
+  if(d.comuna) f.push({k: 'comuna', t: 'Comuna', v: d.comuna, actual: val('comuna')});
+  if(d.fechaSolicitud) f.push({k: 'fechaSolicitud', t: 'Fecha de ingreso de la solicitud', v: d.fechaSolicitud, tipo: 'date', actual: fmtF(val('fechaSolicitud'))});
+  if(d.resN) f.push({k: 'resN', t: 'N° Res. Exenta denegatoria (después de «E-»)', v: d.resN, actual: val('repResDenegN')});
+  if(d.resFecha) f.push({k: 'resFecha', t: 'Fecha de la resolución denegatoria', v: d.resFecha, tipo: 'date', actual: fmtF(val('repResDenegFecha'))});
+  if(d.fundamentos) f.push({k: 'fundamentos', t: 'Motivo del rechazo → considerando 3', v: d.fundamentos, tipo: 'area', filas: 7, actual: val('repFundamentos'),
+    nota: 'Van con letras a.-, b.-… y se incorporan al considerando 3 como un solo párrafo, igual que si los pegaras a mano.'});
+  if(d.notifForma) f.push({k: 'notifForma', t: 'Cómo se notificó la denegatoria', v: d.notifForma, tipo: 'notif', marcar: formaNotifRep() !== d.notifForma, actual: FORMAS_NOTIF_REP[formaNotifRep()] || ''});
+  if(d.notifFecha) f.push({k: 'notifFecha', t: 'Fecha de la notificación', v: d.notifFecha, tipo: 'date', marcar: !val(d.notifForma === 'ordinario' ? 'repOrdNotifFecha' : 'repFechaNotifPersonal'), actual: fmtF(val(d.notifForma === 'ordinario' ? 'repOrdNotifFecha' : 'repFechaNotifPersonal'))});
+  if(d.notifOrdN) f.push({k: 'notifOrdN', t: 'N° del Oficio Ordinario que la notificó', v: d.notifOrdN, actual: val('repOrdNotifN')});
+  if(d.representante) f.push({k: 'representante', t: 'Representante (apoderado) que presenta el recurso', v: d.representante.nombre, actual: chk('repHayRepresentante') ? val('repRepresentante') : ''});
+  if(d.jerarquico) f.push({k: 'jerarquico', t: 'Recurso jerárquico en subsidio («en subsidio apela»)', v: 'si', tipo: 'sino', actual: chk('repJerarquico') ? 'Sí' : ''});
+  if(d.fechaRecurso) f.push({k: 'fechaRecurso', t: 'Fecha en que se dedujo el recurso', v: d.fechaRecurso, tipo: 'date', actual: fmtF(val('repFechaRecurso'))});
+  if(d.alegacion) f.push({k: 'alegacion', t: 'Lo que alega y los documentos que acompaña → considerando 4', v: d.alegacion, tipo: 'area', filas: 6, actual: val('repAlegacion')});
+  f.forEach(x => { x.fuente = d._fuente[x.k === 'solicitante' || x.k === 'rut' ? 'solicitantes' : x.k] || ''; x.otros = d._otros[x.k] || []; });
+  return f;
+}
+function lrepMostrar(){
+  const d = _lrep.datos = lrepCombinar(), caja = q('lrepResultado'); if(!caja) return;
+  const filas = lrepFilas(d), leyendo = _lrep.docs.some(x => x.estado === 'en cola' || x.estado === 'leyendo');
+  const esc = escaparHtml;
+  caja.innerHTML = !filas.length ? '' : `<table class="ocr-gen-tabla lrep-tabla"><thead><tr><th></th><th>Dato</th><th>Leído <span class="hint">(puedes corregirlo)</span></th></tr></thead><tbody>`
+    + filas.map(x => {
+      const tiene = x.actual && String(x.actual).trim();
+      const campo = x.tipo === 'area' ? `<textarea data-v="${x.k}" rows="${x.filas || 4}">${esc(x.v)}</textarea>`
+        : x.tipo === 'date' ? `<input type="date" data-v="${x.k}" value="${escapeAttr(x.v)}">`
+        : x.tipo === 'notif' ? `<select data-v="notifForma">${Object.entries(FORMAS_NOTIF_REP).map(([k, t]) => `<option value="${k}"${k === x.v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`
+        : x.tipo === 'sino' ? `<select data-v="jerarquico"><option value="si" selected>Sí</option><option value="no">No</option></select>`
+        : `<input type="text" data-v="${x.k}" value="${escapeAttr(x.v)}">`;
+      return `<tr><td><input type="checkbox" data-k="${x.k}" ${(x.marcar != null ? x.marcar : !tiene) ? 'checked' : ''}></td><td><b>${esc(x.t)}</b>${tiene ? `<div class="hint">ahora: ${esc(String(x.actual).slice(0, 70))}</div>` : ''}</td>`
+        + `<td>${x.fuente ? `<div class="hint lector-fuente">de: ${esc(x.fuente)}</div>` : ''}${x.otros.length ? `<div class="lector-difiere">⚠ No coincide · ${x.otros.map(esc).join(' · ')}</div>` : ''}${campo}${x.nota ? `<div class="hint">${esc(x.nota)}</div>` : ''}</td></tr>`;
+    }).join('')
+    + `</tbody></table>`
+    + lrepFaltan(d)
+    + `<div class="ocr-gen-acciones"><button type="button" class="btn btn-primary btn-sm" onclick="aplicarLectorRep()">✓ Aplicar los marcados</button>
+      <span class="hint">Los que ya tenían un valor vienen desmarcados para no reemplazarlos sin querer.</span></div>`;
+  const n = filas.length;
+  lrepDecir(!_lrep.docs.length ? '' : (leyendo ? '⏳ Leyendo… ' : '')
+    + (n ? `✓ ${n} dato${n === 1 ? '' : 's'} encontrado${n === 1 ? '' : 's'}. <b>Revísalos</b>, marca los que quieras y pulsa «Aplicar los marcados».` : (leyendo ? '' : '⚠ Se leyó el texto, pero no se reconocieron datos.')),
+    n ? '#2f6b3a' : '#8a6d1f');
+}
+/* Lo que el lector no puede sacar de los documentos (o no venía en ellos). */
+function lrepFaltan(d){
+  const f = [];
+  if(!d.hayN) f.push('Agrega la <b>resolución denegatoria</b> para tener el texto exacto del motivo del rechazo y el RUT.');
+  if(!d.hayR) f.push('Agrega el <b>escrito del recurso</b> para la notificación, el representante y lo que alega.');
+  if(d.hayR && !d.fechaRecurso) f.push('La <b>fecha en que se dedujo el recurso</b> y el <b>N° de folio</b> van en el timbre de Oficina de Partes: ingrésalos a mano.');
+  if(d.hayR && !d.notifForma) f.push('No encontré cómo se notificó la denegatoria: márcalo en «Notificación de la resolución denegatoria».');
+  return f.length ? `<ul class="lrep-faltan">${f.map(x => `<li>${x}</li>`).join('')}</ul>` : '';
+}
+function lrepRender(){
+  const cont = q('lrepDocs'); if(!cont) return;
+  cont.innerHTML = _lrep.docs.map(d => `<div class="lector-doc ${d.estado}" data-lrep="${d.id}">
+      <span class="lector-ico">${d.estado === 'listo' ? '✅' : d.estado === 'error' ? '⚠️' : '⏳'}</span>
+      <span class="lector-nom" title="${escapeAttr(d.nombre)}">${escaparHtml(d.nombre)}</span>
+      <select aria-label="Tipo de documento" onchange="lrepCambiarTipo(${d.id}, this.value)">${Object.entries(TIPOS_DOC_REP).map(([k, t]) => `<option value="${k}"${k === d.tipo ? ' selected' : ''}>${t}</option>`).join('')}${d.tipo ? '' : '<option value="" selected>reconociendo…</option>'}</select>
+      <button type="button" class="lector-x" title="Quitar este documento" onclick="lrepQuitar(${d.id})">✕</button>
+      <div class="lector-prog">${d.estado === 'leyendo' ? escaparHtml(d.progreso || 'leyendo') + '…' : d.estado === 'en cola' ? 'en espera…' : d.estado === 'error' ? 'No se pudo leer: ' + escaparHtml(d.error || '')
+        : (d.usoOcr ? 'leído con OCR' : 'texto del PDF') + (d.paginasTotal > d.paginas && d.paginas ? ` · ${d.paginas} de ${d.paginasTotal} páginas (el resto son anexos)` : '')}</div>
+      ${d.texto ? `<details class="ocr-bruto"><summary>Ver el texto leído</summary><textarea rows="5" readonly spellcheck="false">${escaparHtml(d.texto)}</textarea></details>` : ''}
+    </div>`).join('') + (_lrep.docs.length ? `<div class="lector-pie"><button type="button" class="btn btn-outline btn-sm" onclick="lrepLimpiar()">Limpiar lector</button></div>` : '');
+}
+function lrepCambiarTipo(id, tipo){ const d = _lrep.docs.find(x => x.id === id); if(!d) return; d.tipo = d.tipoForzado = tipo; lrepRender(); lrepMostrar(); }
+function lrepQuitar(id){ _lrep.docs = _lrep.docs.filter(x => x.id !== id || x.estado === 'leyendo'); lrepRender(); lrepMostrar(); if(!_lrep.docs.length) lrepDecir(''); }
+function lrepLimpiar(){ _lrep.docs = _lrep.docs.filter(x => x.estado === 'leyendo'); lrepRender(); const c = q('lrepResultado'); if(c) c.innerHTML = ''; lrepDecir(''); }
+async function lrepPegar(){
+  if(navigator.clipboard && navigator.clipboard.read){
+    try{
+      const items = await navigator.clipboard.read(), files = [];
+      for(const it of items){ const tipo = it.types.find(t => /^image\//.test(t)); if(tipo){ const blob = await it.getType(tipo); files.push(new File([blob], 'captura.' + (tipo.split('/')[1] || 'png'), {type: tipo})); } }
+      if(files.length) return lrepAgregar(files, '');
+      lrepDecir('⚠ No hay una imagen copiada. Toma la captura (Win+Shift+S o Impr Pant) y vuelve a pulsar «Pegar captura».', '#8a6d1f'); return;
+    }catch(e){}
+  }
+  const zona = q('lrepZona'); if(zona) zona.focus();
+  lrepDecir('👉 Presiona <b>Ctrl+V</b> ahora para pegar la captura.');
+}
+function aplicarLectorRep(){
+  const caja = q('lrepResultado'); if(!caja) return;
+  const v = k => { const el = caja.querySelector(`[data-v="${k}"]`); return String(el ? el.value : '').trim(); };
+  const marcados = [...caja.querySelectorAll('input[type=checkbox][data-k]:checked')].map(c => c.dataset.k);
+  const d = _lrep.datos || {};
+  let n = 0;
+  marcados.forEach(k => {
+    const x = v(k);
+    if(k === 'jerarquico'){ const c = q('repJerarquico'); if(c){ c.checked = x === 'si'; c.dispatchEvent(new Event('change', {bubbles: true})); n++; } return; }
+    if(!x) return;
+    n++;
+    if(k === 'expediente') ponerCampo('expN', x.replace(/\D/g, ''));
+    else if(k === 'solicitante' || k === 'rut'){
+      const partes = x.split(/\s*\/\s*/).filter(Boolean);
+      while(sols().length < partes.length) sols().push(solicitanteVacio());
+      partes.forEach((p, i) => {
+        const s = sols()[i];
+        if(k === 'rut'){ s.rut = rutRep(p); return; }
+        const doc = (d.solicitantes || [])[i];
+        if(s.nombre !== p && s.generoPor !== 'manual') s.generoPor = '';
+        s.nombre = p;
+        if(doc && doc.genero && normTxt(doc.nombre) === normTxt(p) && s.generoPor !== 'manual'){ try{ cambiarGeneroPersona(s, doc.genero); }catch(e){ s.genero = doc.genero; } s.generoPor = 'documento'; }
+        else { try{ autoGeneroSolicitante(i, true); }catch(e){} }
+      });
+      try{ renderSolicitantes(); }catch(e){}
+    }
+    else if(k === 'ubicacion') ponerCampo('ubicacion', x);
+    else if(k === 'comuna'){ const sel = q('comuna'); const o = sel && [...sel.options].find(z => normTxt(z.value) === normTxt(x)); if(o){ sel.value = o.value; try{ onComunaChange(); }catch(e){} } }
+    else if(k === 'fechaSolicitud') ponerCampo('fechaSolicitud', x);
+    else if(k === 'resN') ponerCampo('repResDenegN', x.replace(/\D/g, ''));
+    else if(k === 'resFecha') ponerCampo('repResDenegFecha', x);
+    else if(k === 'fundamentos') ponerCampo('repFundamentos', x);
+    else if(k === 'notifForma'){ const r = q('repForma_' + x); if(r){ r.checked = true; r.dispatchEvent(new Event('change', {bubbles: true})); } }
+    else if(k === 'notifFecha'){ const forma = marcados.includes('notifForma') ? v('notifForma') : formaNotifRep(); ponerCampo(forma === 'ordinario' ? 'repOrdNotifFecha' : 'repFechaNotifPersonal', x); }
+    else if(k === 'notifOrdN') ponerCampo('repOrdNotifN', x.replace(/\D/g, ''));
+    else if(k === 'representante'){
+      const c = q('repHayRepresentante'); if(c && !c.checked){ c.checked = true; try{ aplicarRepresentanteUI(); }catch(e){} }
+      const g = (typeof generoSegunNombre === 'function' ? generoSegunNombre(x) : {}).g;
+      if(q('repRepresentanteTrato')) q('repRepresentanteTrato').value = g === 'F' ? 'doña' : 'don';
+      ponerCampo('repRepresentante', x.replace(/^(?:don|doña)\s+/i, ''));
+    }
+    else if(k === 'fechaRecurso') ponerCampo('repFechaRecurso', x);
+    else if(k === 'alegacion') ponerCampo('repAlegacion', x);
+  });
+  try{ aplicarSentidoRepUI(); }catch(e){}
+  try{ generar(); }catch(e){}
+  lrepMostrar();
+  lrepDecir(n ? `✓ ${n} dato${n === 1 ? '' : 's'} aplicado${n === 1 ? '' : 's'} a la reposición. Revisa el documento.` : 'No había datos marcados para aplicar.', n ? '#2f6b3a' : '#8a6d1f');
+}
+/* Arrastrar y soltar, y pegar una captura (Ctrl+V) sobre el lector. */
+(function(){
+  const arrancar = () => {
+    const zona = q('lrepZona'); if(!zona) return;
+    const conArchivos = e => Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files');
+    zona.addEventListener('dragover', e => { if(!conArchivos(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; zona.classList.add('arrastrando'); });
+    zona.addEventListener('dragleave', e => { if(!zona.contains(e.relatedTarget)) zona.classList.remove('arrastrando'); });
+    zona.addEventListener('drop', e => { if(!conArchivos(e)) return; e.preventDefault(); zona.classList.remove('arrastrando'); lrepAgregar(e.dataTransfer.files, ''); });
+    zona.addEventListener('paste', e => {
+      if(e.target && e.target.closest && e.target.closest('textarea,input')) return;
+      const files = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(esArchivoOcrDeslindes);
+      if(!files.length) return;
+      e.preventDefault(); e.stopImmediatePropagation(); lrepAgregar(files, '');
+    }, true);
+  };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar); else arrancar();
+})();
+
 async function pegarCapturaDeslindes(){
   const estado = q('bDeslindesOcrEstado');
   const decir = (html, color) => { if(estado){ estado.innerHTML = html; estado.style.color = color || ''; } };
