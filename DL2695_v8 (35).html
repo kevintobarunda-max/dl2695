@@ -25789,8 +25789,9 @@ function datosResolucionB(texto, base){
     sols.push({nombre: nom, rut, genero: /a$/i.test(m[1]) ? 'F' : 'M'});
   }
   if(!sols.length){
-    const c1 = una.match(/el\s+solicitante\s*,\s*([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{5,80}?)\s*,|la\s+solicitante\s*,\s*([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{5,80}?)\s*,/);
-    if(c1) sols.push({nombre: (c1[1] || c1[2]).trim(), rut: '', genero: c1[1] ? 'M' : 'F'});
+    /* «el solicitante, JOSÉ …,» o «la solicitante doña ANGELA … ejerce posesión…» */
+    const c1 = una.match(/\b(el|la)\s+solicitante\s*,?\s*(?:(don|do[ñn]a)\s+)?([A-ZÁÉÍÓÚÑÜ][A-ZÁÉÍÓÚÑÜ ]{5,80}?)\s*(?:,|\s+ejerce\b)/);
+    if(c1 && c1[3].trim().split(/\s+/).length >= 2) sols.push({nombre: c1[3].trim(), rut: '', genero: c1[2] ? (/a$/i.test(c1[2]) ? 'F' : 'M') : (c1[1] === 'la' ? 'F' : 'M')});
   }
   /* Tercera fuente: el título «ACEPTA SOLICITUD Y ORDENA PUBLICACIONES DE JOSÉ VICENTE ARENAS RAMÍREZ, D.L.» */
   if(!sols.length){
@@ -25809,7 +25810,8 @@ function datosResolucionB(texto, base){
     if(sols.length === 1 && sols[0].genero){ d.genero = sols[0].genero; d.generoPor = 'tratamiento'; }
   }
   /* «…respecto del inmueble ubicado en lugar EL PAJONAL, comuna de Rauco, provincia de Curicó» */
-  const ub = (res1 + ' ' + una).match(/ubicad[oa]\s+en\s+(?:el\s+)?(?:lugar|sector|localidad)?\s*(.{2,120}?)\s*,\s*comuna\s+de\s+([A-Za-zÁÉÍÓÚÑÜáéíóúñü ]{3,30}?)\s*(?:[,.;]|provincia|regi[oó]n)/i);
+  /* también «…ubicado en EL LLANO, HIJUELA N°2 (PARTE), comuna Rauco, provincia Curicó…» (sin «de») */
+  const ub = (res1 + ' ' + una).match(/ubicad[oa]\s+en\s+(?:el\s+(?=lugar|sector|localidad))?(?:lugar|sector|localidad)?\s*(.{2,120}?)\s*,\s*comuna\s+(?:de\s+)?([A-Za-zÁÉÍÓÚÑÜáéíóúñü ]{3,30}?)\s*(?:[,.;]|provincia|regi[oó]n)/i);
   if(ub){
     const lugar = ub[1].replace(/^(?:el\s+)?(?:lugar|sector)\s+/i, '').trim();
     if(lugar) d.ubicacion = lugar;
@@ -26616,7 +26618,7 @@ function datosNegativaRep(texto){
   const fs = base.match(new RegExp('con\\s+fecha\\s+' + RE_FECHA_REP + '[^.]{0,40}?(?:present|ingres|solicit)', 'i'));
   if(fs) d.fechaSolicitud = fechaIsoRep(fs[1], fs[2], fs[3]);
   /* ubicación: «…propiedad ubicada en CALLE 5 SUR N°383, BLOCK 3, DEPTO. 101, Comuna de Parral, provincia…» */
-  const ub = (base + ' ' + una).match(/ubicad[oa]\s+en\s+(?:el\s+|la\s+)?(.{3,160}?)\s*,?\s*(?:de\s+la\s+)?comuna\s+de\s+([A-Za-zÁÉÍÓÚÑÜáéíóúñü ]{3,30}?)\s*(?:[,.;]|provincia|regi[oó]n|$)/i);
+  const ub = (base + ' ' + una).match(/ubicad[oa]\s+en\s+(?:el\s+(?=lugar|sector)|la\s+(?=localidad))?(.{3,160}?)\s*,?\s*(?:de\s+la\s+)?comuna\s+(?:de\s+)?([A-Za-zÁÉÍÓÚÑÜáéíóúñü ]{3,30}?)\s*(?:[,.;]|provincia|regi[oó]n|$)/i);
   if(ub){
     const lugar = ub[1].replace(/^(?:sector|lugar)\s+(?=\S)/i, m0 => m0).replace(/[\s,]+$/, '').trim();
     if(lugar && !/^(?:la\s+)?comuna\b/i.test(lugar)) d.ubicacion = lugar;
