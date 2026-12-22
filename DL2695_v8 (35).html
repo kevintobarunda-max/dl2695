@@ -17063,7 +17063,8 @@ function partesCPositiva(tab){
   } else {
     /* El Visto cita el certificado sin N° ni fecha (modelo Res. C 156722). */
     const certificadoTexto = val('cCertTexto') || 'Certificado del cual consta que se efectuaron las publicaciones legales, se fijaron los carteles y no se ha deducido oposición dentro del proceso de saneamiento hasta plazo legal de sesenta días hábiles posteriores a la segunda publicación,';
-    const visto = `La solicitud adjunta y declaración jurada ${delPeticionario()}, la Resolución Exenta N° E-${blank(val('cResPreviaN'))}, de fecha ${fechaDelAnio(val('cResPreviaFecha'))}, ${String(val('cRectN') || '').trim() ? `rectificada por la Resolución Exenta N° E-${String(val('cRectN')).trim().replace(/^E-\s*/i, '')}, de fecha ${fechaDelAnio(val('cRectFecha'))}, ` : ''}${certificadoTexto} ${normativaVistoC(false)}`;
+    /* Puntuación del modelo: «…declaración jurada del peticionario; la Resolución Exenta N° E-…, de fecha …; Certificado …, lo dispuesto…» */
+    const visto = `La solicitud adjunta y declaración jurada ${delPeticionario()}; la Resolución Exenta N° E-${blank(val('cResPreviaN'))}, de fecha ${fechaDelAnio(val('cResPreviaFecha'))}${String(val('cRectN') || '').trim() ? `, rectificada por la Resolución Exenta N° E-${String(val('cRectN')).trim().replace(/^E-\s*/i, '')}, de fecha ${fechaDelAnio(val('cRectFecha'))}` : ''}; ${certificadoTexto} ${normativaVistoC(false)}`;
     bloques.push(bl('exp', `Exp.N°: ${d.expN}`), bl('materia', materia),
       bl('lugarFecha', `Región del Maule, ${fechaProsa(val('resCFecha'))}`),
       bl('resN', `RES. EXENTA N°: E-${blank(val('resCN'))}`),
