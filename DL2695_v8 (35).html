@@ -26291,6 +26291,20 @@ const MODOS_TITULO_OCR = [[/mera\s+posesi|simple\s+posesi|sin\s+t[ií]tulo/i, 's
   [/cuota|derechos\s+y\s+acciones/i, 'compraventaCuota'], [/comit[eé]|loteo/i, 'comite'], [/documento\s+privado/i, 'privado'],
   [/compraventa|escritura/i, 'compraventa'], [/donaci[oó]n/i, 'donacion'], [/adjudicaci[oó]n|liquidaci[oó]n\s+de\s+comunidad/i, 'adjudicacion'],
   [/sociedad\s+conyugal/i, 'conyugal']];
+/* Deslindes de la Res. B: corta en el considerando o resuelvo siguiente aunque venga con raya («3.– Que»),
+   sin punto («3- Que»), sin «Que» («3.- El inmueble…»), o pegado al último deslinde en el mismo renglón. */
+function finDeslindesB(bloque){
+  const b = String(bloque || '');
+  const res = [
+    /(?:^|\n|[.;:]\s+)\d{1,2}\s*[.,]\s*[-–—]+\s*(?=\S)/,
+    /(?:^|\n|[.;:]\s+)\d{1,2}\s*[.,]?\s*[-–—]*\s*Que\b/,
+    /(?:^|\n|[.;]\s+)Que\s*,/,
+    /\b(?:RESUELVO|POR\s+TANTO|TENIENDO\s+PRESENTE|AN[OÓ]TESE|CONSIDERANDO)\b/
+  ];
+  let corte = b.length;
+  res.forEach(re => { const m = re.exec(b); if(m){ const lead = (m[0].match(/^[.;:]/) || [''])[0].length; corte = Math.min(corte, m.index + lead); } });
+  return b.slice(0, corte);
+}
 function datosResolucionB(texto, base){
   const t = String(texto || '').replace(/\r/g, '').replace(/([Nn])º/g, '$1°'), una = t.replace(/\s+/g, ' ');
   const d = {};
@@ -26361,8 +26375,13 @@ function datosResolucionB(texto, base){
   if(md){
     const reInicio = /^\s*(?:al\s+)?(?:nor|sur|este|oeste|oriente|poniente|norte|lote|sitio|parcela|retazo|hijuela|nota|observaci|predio|resto)/i;
     const unidas = [];
-    md[1].split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).forEach(l => {
+    let cerrado = false;
+    finDeslindesB(md[1]).split('\n').map(l => l.replace(/[ \t]+/g, ' ').trim()).filter(Boolean).forEach(l => {
+      if(cerrado) return;
       const prev = unidas[unidas.length - 1];
+      /* el último deslinde termina en punto («…separado por cerco.»): lo que sigue y no es otro deslindes
+         ni otro lote es texto de la resolución y no se copia */
+      if(prev && !reInicio.test(l) && /[a-záéíóúñ0-9)]{4,}\.$/i.test(prev) && unidas.some(x => /\b(nor|sur|este|oeste|oriente|poniente)/i.test(x))){ cerrado = true; return; }
       if(prev && !reInicio.test(l) && !/[.;:]$/.test(prev)) unidas[unidas.length - 1] = prev + ' ' + l; else unidas.push(l);
     });
     if(unidas.length && unidas.some(l => /\b(nor|sur|este|oeste|oriente|poniente|norte)/i.test(l))) d.deslindes = unidas.join('\n');
