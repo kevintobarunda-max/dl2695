@@ -2678,6 +2678,7 @@ window.addEventListener('load', () => {
 </fieldset>
 
 <fieldset class="c-card" id="cDatosPositivos"><legend><span class="c-num">2</span>Inmueble</legend>
+  <div class="field"><label for="cLugar">Lugar del inmueble <span class="c-ayuda">· «…se encuentra ubicado en el lugar …» · es el mismo de la Ubicación del panel</span></label><input type="text" id="cLugar" data-temporal autocomplete="off" placeholder="EL PAJONAL" oninput="ponerCampo('ubicacion', this.value)"></div>
   <div class="c-fila c-fila3">
     <div class="field"><label for="cPlano">N° de plano <span class="c-ayuda">· sin la sigla</span></label><div class="plano-fila">
       <input type="text" id="cPlano" autocomplete="off" placeholder="07408-22.770" onchange="normalizarCamposC()">
@@ -16707,6 +16708,7 @@ function actualizarModelosCRepo(){
   q('cBloqueNegativo').style.display = positiva ? 'none' : '';
   try{ avisosInscripcionC(); }catch(e){}
   try{ sincronizarCatastralC(); }catch(e){}
+  try{ const l = q('cLugar'); if(l && document.activeElement !== l && l.value !== val('ubicacion')) l.value = val('ubicacion'); }catch(e){}
   try{ sincronizarSiglaPlanoC();
     const cp = q('cPlano'), cs = q('cSuperficie');
     if(cp && !cp.value.trim() && val('bPlano')) cp.placeholder = String(val('bPlano')).replace(/\s*[-–]?\s*S\.?\s*[RU]\.?\s*$/i, '') + ' (el de B)';
@@ -25664,6 +25666,10 @@ function informeSinObservaciones(t){
 }
 function extraerDatosDoc(doc){
   const d = extraerDatosInformeTecnico(doc.tipo === 'informe' ? informeSinObservaciones(doc.texto) : doc.texto);
+  /* Tipo de plano: «Plano Catastral N° …» → catastral; en la Res. B, «Plano N° …» sin «Catastral» → no. */
+  { const u = String(doc.texto || '').replace(/\s+/g, ' ');
+    if(/plano\s+catastral/i.test(u)) d.planoCatastral = 'si';
+    else if(doc.tipo === 'resB' && /\bplano\s*n\s*[°º.o]/i.test(u)) d.planoCatastral = 'no'; }
   /* Minuta: el bloque completo entre «…siguientes deslindes:» y la fila siguiente
      (REGIÓN, PROVINCIA, COMUNA, LUGAR, ID Catastral), limpio de errores típicos del OCR
      («NORESTE 1:» → «NORESTE :») y con los renglones partidos unidos. */
@@ -25833,8 +25839,6 @@ function datosResolucionB(texto, base){
     }
   }
   /* Inscripción que se cancela: «…Fojas 4.027 N° 2.899 del año 2013 del Registro de Propiedad del Conservador de Bienes Raíces de Curicó. (Parcial)» */
-  /* «…según minuta de deslindes y Plano Catastral N° 07305 – 20.420 - S.R.…» */
-  if(/plano\s+catastral\s*n/i.test(una)) d.planoCatastral = true;
   const ins = una.match(/fojas?\s+([\d.]+)\s*(vta\.?|vuelta)?\s*,?\s*(?:bajo\s+el\s+)?n(?:[°º]|ú?mero|o\.)\s*([\d.]+)\s*,?\s*del?\s+a[ñn]o\s+(\d{4})(.{0,140}?Conservador\s+de\s+Bienes\s+Ra[ií]ces\s+de\s+([A-ZÁÉÍÓÚÑ][A-Za-zÁÉÍÓÚÑáéíóúñ ]{2,30}?)\s*(?=[.,;(]|$))?(\s*\.?\s*\(?\s*(?:parcial|total)\s*\)?)?/i);
   if(/carece\s+de\s+inscripci[oó]n|sin\s+inscripci[oó]n\s+conservatoria|no\s+(?:registra|tiene|posee|cuenta\s+con)\s+inscripci[oó]n|no\s+se\s+encuentra\s+inscrit/i.test(una) && !ins) d.sinInscripcion = true;
   else if(ins){
@@ -26264,8 +26268,15 @@ function filasOcrGeneralBase(d){
   if(false && d.certFecha) f.push({k: 'certFecha', t: 'Fecha del certificado', v: d.certFecha, fecha: true, actual: val('cCertFecha') ? val('cCertFecha').split('-').reverse().join('/') : ''});
   if(d.expediente) f.push({k: 'expediente', t: 'N° de expediente', v: d.expediente, actual: val('expN')});
   if(d.comuna) f.push({k: 'comuna', t: 'Comuna', v: d.comuna, actual: val('comuna')});
-  if(d.ubicacion) f.push({k: 'ubicacion', t: 'Ubicación del inmueble (Lugar)', v: d.ubicacion, actual: val('ubicacion')});
+  /* El lugar de la Res. B se propone marcado si es distinto del que hay (la Res. C lo cita tal cual). */
+  if(d.ubicacion) f.push({k: 'ubicacion', t: 'Ubicación del inmueble (Lugar)', v: d.ubicacion, actual: val('ubicacion'),
+    marcar: d._fuente && d._fuente.ubicacion === TIPOS_DOC.resB && val('ubicacion') && normTxt(val('ubicacion')) !== normTxt(d.ubicacion) ? true : undefined});
   if(d.plano) f.push({k: 'plano', t: 'N° de plano', v: d.plano.num + (d.plano.sigla ? ' · ' + d.plano.sigla : ''), actual: val('bPlano')});
+  if(d.planoCatastral){
+    const ahora = (activeMainTab() === 'resolucionC' && q('cPlanoCat') ? val('cPlanoCat') === 'si' : chk('bPlanoCatastral')) ? 'si' : 'no';
+    f.push({k: 'planoCat', t: 'Tipo de plano', v: d.planoCatastral, actual: ahora === 'si' ? 'Plano catastral' : 'Plano', marcar: ahora !== d.planoCatastral,
+      nota: d.planoCatastral === 'si' ? 'El documento dice «Plano Catastral N° …».' : 'El documento dice «Plano N° …» (sin «Catastral»).'});
+  }
   if(d.rol) f.push({k: 'rol', t: 'Rol de avalúo', v: d.rol, actual: val('rolAvaluo')});
   if(d.rolMatriz) f.push({k: 'rolMatriz', t: 'Rol Matriz (distinto al de avalúo)', v: d.rolMatriz, actual: val('bRolMatriz') !== val('rolAvaluo') ? val('bRolMatriz') : ''});
   if(d.superficie) f.push({k: 'superficie', t: 'Superficie', v: d.superficie.valor, unidad: d.superficie.unidad, deTabla: d.superficie.deTabla, actual: val('superficie') ? val('superficie') + ' ' + (unidadSup() === 'ha' ? 'ha' : 'm²') : ''});
@@ -26318,6 +26329,7 @@ function mostrarResultadoOcrGeneral(d){
         : x.k === 'rechazo' ? `<select data-v="rechazo">${Object.entries(MOTIVOS_OCR_RECHAZO).map(([k, m]) => `<option value="${k}"${k === x.v ? ' selected' : ''}>${escaparHtml(m.t)}</option>`).join('')}</select><div class="hint">marca «No procede continuar» y el motivo del rechazo</div>`
         : x.k === 'tipoBien' ? `<select data-v="tipoBien"><option${x.v === 'Rural' ? ' selected' : ''}>Rural</option><option${x.v === 'Urbano' ? ' selected' : ''}>Urbano</option></select>${x.por ? `<div class="hint">según ${escaparHtml(x.por)}</div>` : ''}`
         : x.fecha ? `<input type="date" data-v="${x.k}" value="${escapeAttr(x.v)}">`
+        : x.k === 'planoCat' ? `<select data-v="planoCat"><option value="no"${x.v === 'no' ? ' selected' : ''}>Plano</option><option value="si"${x.v === 'si' ? ' selected' : ''}>Plano catastral</option></select>${x.nota ? `<div class="hint">${escaparHtml(x.nota)}</div>` : ''}`
         : x.k === 'alcance' && x.cc ? `<select data-v="alcance"><option value="parcial"${x.v === 'parcial' ? ' selected' : ''}>Parcial</option><option value="total"${x.v === 'total' ? ' selected' : ''}>Total</option></select>${x.nota ? `<div class="hint">${escaparHtml(x.nota)}</div>` : ''}`
         : x.k === 'alcance' ? `<select data-v="alcance"><option value="parcial"${x.v === 'parcial' ? ' selected' : ''}>Parcial · conforme a la cabida que se intenta regularizar</option><option value="derechos"${x.v === 'derechos' ? ' selected' : ''}>Parcial conforme a la cabida y total respecto de los derechos del solicitante</option><option value="total"${x.v === 'total' ? ' selected' : ''}>Total</option></select>${x.nota ? `<div class="hint">${escaparHtml(x.nota)}</div>` : ''}`
         : x.k === 'cuerpoCierto' ? `<input type="text" data-v="cuerpoCierto" value="${escapeAttr(x.v)}">${x.nota ? `<div class="hint">${escaparHtml(x.nota)}</div>` : ''}`
@@ -26366,8 +26378,10 @@ function aplicarOcrGeneral(){
       if(activeMainTab() === 'resolucionC' && q('cPlano')){
         ponerCampo('cPlano', (m ? m[1] : v).replace(/\s*[-–]?\s*S\.?\s*[RU]\.?\s*$/i, '').trim());
         if(m && m[2]){ ponerCampo('cPlanoTipo', 'S.' + m[2].replace(/[^RU]/gi, '').toUpperCase() + '.'); q('cPlanoTipoManual').value = '1'; }
-        if(_ocrGeneralDatos && _ocrGeneralDatos.planoCatastral && q('cPlanoCat')){ ponerCampo('cPlanoCat', 'si'); q('cPlanoCatManual').value = '1'; }
       }
+    } else if(k === 'planoCat'){
+      const cb = q('bPlanoCatastral'); if(cb){ cb.checked = v === 'si'; toggleClass('row-bPlanoCatastral', 'checked', cb.checked); }
+      if(q('cPlanoCat')){ q('cPlanoCat').value = v === 'si' ? 'si' : 'no'; q('cPlanoCatManual').value = '1'; }
     } else if(k === 'rol') ponerCampo('rolAvaluo', v);
     else if(k === 'rolMatriz') ponerCampo('bRolMatriz', v);
     else if(k === 'expediente') ponerCampo('expN', v.replace(/\D/g, ''));
