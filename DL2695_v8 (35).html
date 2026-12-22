@@ -2686,7 +2686,7 @@ window.addEventListener('load', () => {
         <option value="S.R.">S.R. · Rural</option>
         <option value="S.U.">S.U. · Urbano</option>
       </select><input type="hidden" id="cPlanoTipoManual"></div></div>
-    <div class="field"><label for="cRol">Rol de Avalúo</label><input type="text" id="cRol" autocomplete="off" placeholder="165-900"></div>
+    <div class="field"><label for="cRol">Pre Rol <span class="c-ayuda">· el que otorga el SII al inmueble regularizado, no el rol de avalúo de la Res. B</span></label><input type="text" id="cRol" autocomplete="off" placeholder="Pre Rol, ej. 165-900" title="Escribe el Pre Rol asignado por el SII (no el rol de avalúo ni el rol matriz que cita la Resolución B)"></div>
     <div class="field"><label for="cSuperficie">Superficie</label><div class="sup-row">
       <input type="text" inputmode="decimal" id="cSuperficie" autocomplete="off" placeholder="1.927,04" onchange="normalizarCamposC()">
       <select id="cSupUnidad" onchange="cambiarUnidadC()" aria-label="Unidad de la superficie">
@@ -23169,7 +23169,7 @@ const REVEXP_PROPIOS = {
   resolucionFallecimiento: [['tfNombre', 'Nombre del solicitante fallecido'], ['tfFechaDefuncion', 'Fecha de fallecimiento'], ['tfFolioCertificado', 'Folio del certificado de defunción']],
   notificacionFallecimiento: [['tfDestDireccion', 'Domicilio de notificación'], ['tfDestComuna', 'Comuna del domicilio de notificación']],
   notificacionPresunto: [['presSel', 'A quién se notifica']],
-  resolucionC: [['cResPreviaN', 'N° de la resolución que ordenó las publicaciones'], ['cResPreviaFecha', 'Fecha de esa resolución'], ['cPlano', 'N° de plano'], ['cRol', 'Rol de avalúo (Resolución C)'], ['cSuperficie', 'Superficie (Resolución C)'], ['cCbr', 'Conservador para la inscripción'], ['cNegFundamentos', 'Fundamentos del rechazo']],
+  resolucionC: [['cResPreviaN', 'N° de la resolución que ordenó las publicaciones'], ['cResPreviaFecha', 'Fecha de esa resolución'], ['cPlano', 'N° de plano'], ['cRol', 'Pre Rol (Resolución C)'], ['cSuperficie', 'Superficie (Resolución C)'], ['cCbr', 'Conservador para la inscripción'], ['cNegFundamentos', 'Fundamentos del rechazo']],
   resolucionRep: [['repResDenegN', 'N° de la resolución denegatoria'], ['repResDenegFecha', 'Fecha de la resolución denegatoria'], ['repFechaRecurso', 'Fecha en que se dedujo el recurso'], ['repMotivoRechazo', 'Motivo del rechazo'], ['repMotivoCons5', 'Motivo para acoger']],
   jerarquico: [['jqMateria', 'Materia'], ['jqResN', 'N° de la resolución recurrida'], ['jqResFecha', 'Fecha de la resolución recurrida'], ['jqFechaNotif', 'Fecha de notificación del acto'], ['jqFechaInterp', 'Fecha de interposición del recurso'], ['jqConclusion', 'Lo que sugiere la Unidad']]
 };
@@ -26228,7 +26228,11 @@ function extraerDatosDoc(doc){
     try{ if(parsearDeslindes(limpio).hallados) d.deslindes = limpio.split('\n').map(l => l.replace(/[ \t]+$/, '')).join('\n').replace(/\n{3,}/g, '\n\n').trim(); }catch(e){}
   }
   if(doc.tipo === 'rechazo') Object.assign(d, datosInformeRechazo(doc.texto, d));
-  if(doc.tipo === 'resB') Object.assign(d, datosResolucionB(doc.texto, d));
+  if(doc.tipo === 'resB'){
+    Object.assign(d, datosResolucionB(doc.texto, d));
+    /* El rol que cita la Res. B (de avalúo o matriz) no se usa: en la Res. C va el Pre Rol que otorga el SII. */
+    delete d.rol; delete d.rolMatriz; delete d.rolC;
+  }
   if(doc.tipo === 'certC'){
     const keep = {}; ['expediente'].forEach(k => { if(d[k]) keep[k] = d[k]; });
     Object.keys(d).forEach(k => delete d[k]); Object.assign(d, keep, datosCertificadoC(doc.texto));
