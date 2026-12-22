@@ -2722,8 +2722,15 @@ window.addEventListener('load', () => {
     <p class="c-nota">En blanco se usan las inscripciones del panel izquierdo (con varias: «… y …, ambas del Registro…»).</p>
     <div id="cAvisosCbr"></div>
     <div class="field" id="cFormaCCCampo" style="display:none"><label>Cancelación de la inscripción anterior <span class="c-ayuda">· Conservadores que piden cuerpo cierto (Curicó, Talca y San Javier)</span></label>
-      <div class="c-pestanas" role="tablist" aria-label="Forma de la cancelación"><button type="button" role="tab" data-forma="parcial" onclick="elegirFormaCC('parcial')">Parcial</button><button type="button" role="tab" data-forma="total" onclick="elegirFormaCC('total')">Total</button></div>
-      <div class="c-nota" id="cFormaCCNota"></div></div>
+      <div class="c-pestanas" role="tablist" aria-label="Forma de la cancelación"><button type="button" role="tab" data-forma="parcial" onclick="elegirFormaCC('parcial')">Parcial</button><button type="button" role="tab" data-forma="total" onclick="elegirFormaCC('total')">Total</button><button type="button" role="tab" data-forma="mixta" onclick="elegirFormaCC('mixta')">Total y parcial</button></div>
+      <div class="c-nota" id="cFormaCCNota"></div>
+      <div id="cCCMixta" style="display:none">
+        <div class="field"><label for="cCCTotal">De forma TOTAL · derechos y acciones <span class="c-ayuda">· pega el texto o escribe una por línea: «fojas 8242 vuelta, número 5161 del año 2007»</span></label>
+          <textarea id="cCCTotal" rows="3" oninput="generar()" placeholder="fojas 8242 vuelta, número 5161 del año 2007; fojas 8242, número 5160 del año 2007…"></textarea><div class="c-nota" id="cCCTotalNota"></div></div>
+        <div class="field"><label for="cCCParcial">En forma PARCIAL · respecto a la superficie a regularizar <span class="c-ayuda">· en blanco se usan las inscripciones de arriba</span></label>
+          <textarea id="cCCParcial" rows="3" oninput="generar()" placeholder="fojas 5649 vuelta, número 3793 del año 2003; fojas 150, número 104 del año 2004…"></textarea><div class="c-nota" id="cCCParcialNota"></div></div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="copiarInscCC()">↓ Copiar las inscripciones de arriba a la lista PARCIAL</button>
+      </div></div>
     <div class="field" id="cCuerpoCiertoCampo"><label for="cCuerpoCierto">Cuerpo cierto del inmueble a cancelar <span class="c-ayuda">· opcional · si lo escribes se agrega al final del punto 3</span></label><input type="text" id="cCuerpoCierto" oninput="generar()" autocomplete="off" placeholder="el Lote N° 6 de la Parcela Santa Regina, de 1.927,04 m²"></div>
     <div class="field" id="cAlcanceTipoCampo"><label for="cAlcanceTipo">Alcance de la cancelación</label><select id="cAlcanceTipo" onchange="generar()"><option value="parcial">Parcial · conforme a la cabida que se intenta regularizar</option><option value="derechos">Parcial conforme a la cabida y total respecto de los derechos del solicitante</option><option value="total">Total</option><option value="mixta">Total una inscripción y parcial la otra (cabida y derechos)</option></select></div>
     <div class="field" id="cJurisdiccionCampo"><label for="cJurisdiccion">Cambio de jurisdicción <span class="c-ayuda">· resuelvo arts. 54, 88 y 89 del Reglamento del Registro Conservatorio</span></label><select id="cJurisdiccion" onchange="generar()"><option value="auto">Automático · solo si inscribe un Conservador nuevo (San Clemente, Longaví o Maule) y la inscripción anterior está en otro</option><option value="si">Sí, agregarlo</option><option value="no">No agregarlo</option></select></div>
@@ -16503,14 +16510,24 @@ function avisosInscripcionC(){
   if(alc && alc.dataset.autoCurico === '1'){ if(alc.value === 'derechos') alc.value = 'parcial'; alc.dataset.autoCurico = ''; }
   if(pideCuerpo){
     tarjetas.push({tipo: 'cbr', titulo: 'Conservador de Bienes Raíces de ' + escaparHtml(ant), items: [
-      ok(`Punto 3 con la forma para Conservadores que piden cuerpo cierto: «cancélense materialmente… de forma <b>${formaCC()}</b> respecto a la superficie a regularizar». Elige <b>Parcial</b> o <b>Total</b> abajo.`)]
+      ok(formaCC() === 'mixta' ? 'Punto 3 con la forma para Conservadores que piden cuerpo cierto, <b>total y parcial</b>: total los derechos y acciones en unas inscripciones y parcial respecto a la superficie en otras. Escríbelas abajo.'
+        : `Punto 3 con la forma para Conservadores que piden cuerpo cierto: «cancélense materialmente… de forma <b>${formaCC()}</b> respecto a la superficie a regularizar». Elige <b>Parcial</b>${esCuricoCC() ? ', <b>Total</b> o <b>Total y parcial</b>' : ' o <b>Total</b>'} abajo.`)]
 });
   }
   const campoForma = q('cFormaCCCampo');
   if(campoForma){
     campoForma.style.display = pideCuerpo ? '' : 'none';
     campoForma.querySelectorAll('[data-forma]').forEach(b => { const on = b.dataset.forma === formaCC(); b.classList.toggle('activa', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-    const nota = q('cFormaCCNota'); if(nota) nota.textContent = `Queda: «…en lo pertinente, de forma ${formaCC()} respecto a la superficie a regularizar, la de Fojas …»`;
+    const nota = q('cFormaCCNota'), mx = formaCC() === 'mixta';
+    if(nota) nota.textContent = mx ? 'Queda: «…especialmente y de forma TOTAL los derechos y acciones que le puedan corresponder a la solicitante en inscripción de fojas … y en forma PARCIAL respecto a superficie a regularizar, las inscripciones de fojas …; todas del Registro de Propiedad…»'
+      : `Queda: «…en lo pertinente, de forma ${formaCC()} respecto a la superficie a regularizar, la de Fojas …»`;
+    const cajaMx = q('cCCMixta'); if(cajaMx) cajaMx.style.display = mx ? '' : 'none';
+    const tabMx = campoForma.querySelector('[data-forma="mixta"]'); if(tabMx) tabMx.style.display = esCuricoCC() ? '' : 'none';
+    if(mx){
+      const lt = leerInscCC(val('cCCTotal')), lpE = leerInscCC(val('cCCParcial')), lp = lpE.length ? lpE : inscBaseCC();
+      const nt = q('cCCTotalNota'); if(nt) nt.textContent = val('cCCTotal').trim() ? `✔ Leí ${lt.length} ${lt.length === 1 ? 'inscripción' : 'inscripciones'}${lt.length ? ': ' + lt.map(x => `${x.fojas}${x.vta ? ' vta.' : ''} N° ${x.num}/${x.anio || '?'}`).join(' · ') : ' (escríbelas como «fojas 150, número 104 del año 2004»)'}` : 'Vacía: no se cancela nada de forma total.';
+      const np = q('cCCParcialNota'); if(np) np.textContent = `${lpE.length ? '✔ Leí' : 'Se usan las de arriba:'} ${lp.length} ${lp.length === 1 ? 'inscripción' : 'inscripciones'}${lp.length ? ': ' + lp.map(x => `${x.fojas}${x.vta ? ' vta.' : ''} N° ${x.num}/${x.anio || '?'}`).join(' · ') : ''}`;
+    }
   }
   const campoTipo = q('cAlcanceTipoCampo'); if(campoTipo) campoTipo.style.display = pideCuerpo ? 'none' : '';
   if(esNuevo){
@@ -16639,8 +16656,49 @@ function inscripcionesPropiasC(){
 }
 /* ¿La inscripción anterior está en un Conservador que pide cuerpo cierto (Curicó, Talca, San Javier)? */
 function cancelacionCuerpoCiertoC(){ return !cSinInscripcion() && CBR_CUERPO_CIERTO.includes(normTxt(cbrAnteriorC())); }
-function formaCC(){ return val('cAlcanceTipo') === 'total' ? 'total' : 'parcial'; }
-function elegirFormaCC(f){ const t = q('cAlcanceTipo'); if(t){ t.value = f === 'total' ? 'total' : 'parcial'; } generar(); try{ guardarTodo(); }catch(e){} }
+/* «Total y parcial» (total los derechos y acciones + parcial la superficie) es solo para el Conservador de Curicó. */
+function esCuricoCC(){ return normTxt(cbrAnteriorC()) === 'curico'; }
+function formaCC(){ const t = val('cAlcanceTipo'); return t === 'total' ? 'total' : t === 'mixta' && esCuricoCC() ? 'mixta' : 'parcial'; }
+function elegirFormaCC(f){ const t = q('cAlcanceTipo'); if(t){ t.value = f === 'total' || f === 'mixta' ? f : 'parcial'; } generar(); try{ guardarTodo(); }catch(e){} }
+/* «Total y parcial»: inscripciones escritas o pegadas («fojas 8242 vuelta, número 5161 del año 2007»,
+   «Fs. 150 N° 104 año 2004», una por línea o separadas por «;»). */
+function leerInscCC(texto){
+  const out = [], t = String(texto || '');
+  const re = /f(?:ojas|s)\.?\s*(\d[\d.]*)\s*(vuelta|vta\.?|v\.|v(?=\s|,))?\s*,?\s*(?:n(?:[°º]|ro\.?|o\.)|n[úu]mero|nro\.?)\s*(\d[\d.]*)\s*,?\s*(?:del?\s+)?(?:a[ñn]o\s+)?(\d{4})?/gi;
+  let m;
+  while((m = re.exec(t))) out.push({fojas: m[1].replace(/\.$/, ''), vta: !!m[2], num: m[3].replace(/\.$/, ''), anio: m[4] || ''});
+  return out;
+}
+function inscBaseCC(){
+  const lista = inscripcionesPropiasC();
+  return (lista.length ? lista : inscripcionesDominio()).filter(x => [x.fojas, x.num, x.anio].some(v => String(v || '').trim()))
+    .map(x => { const vta = !!x.vta || /\s*(vuelta|vta\.?|v\.?)\s*$/i.test(String(x.fojas || '')); return {fojas: String(x.fojas || '').replace(/\s*(vuelta|vta\.?|v\.?)\s*$/i, '').trim(), vta, num: x.num, anio: x.anio, cbr: x.cbr}; });
+}
+const inscTxtCC = x => `fojas ${blank(x.fojas, '____')}${x.vta ? ' vuelta' : ''}, número ${blank(x.num, '____')} del año ${blank(x.anio, '____')}`;
+function copiarInscCC(){
+  const t = q('cCCParcial'); if(!t) return;
+  t.value = inscBaseCC().map(inscTxtCC).join(';\n');
+  generar(); try{ guardarTodo(); }catch(e){}
+}
+/* «…; fojas 8243, número 5162 del año 2007; y fojas 8244 vuelta, número 5164 del año 2007» */
+function listaInscCC(a){ const t = a.map(inscTxtCC); return t.length < 2 ? (t[0] || '') : t.slice(0, -1).join('; ') + '; y ' + t[t.length - 1]; }
+function alSolicitanteCC(){ return g('al solicitante', 'a la solicitante', 'a los solicitantes', 'a las solicitantes'); }
+function cancelacionMixtaCC(cbr){
+  const total = leerInscCC(val('cCCTotal'));
+  const parcialEsc = leerInscCC(val('cCCParcial'));
+  const parcial = parcialEsc.length ? parcialEsc : inscBaseCC();
+  const claves = new Set(total.concat(parcial).map(x => [x.fojas, x.vta ? 'v' : '', x.num, x.anio].join('|')));
+  const n = claves.size;
+  const cierre = `${n > 2 ? 'todas del' : n === 2 ? 'ambas del' : 'del'} Registro de Propiedad del Conservador de Bienes Raíces de ${blank(cbr, '____________')}`;
+  let cuerpo;
+  if(total.length && parcial.length)
+    cuerpo = `especialmente y de forma TOTAL los derechos y acciones que le puedan corresponder ${alSolicitanteCC()} en inscripción de ${listaInscCC(total)} y en forma PARCIAL respecto a superficie a regularizar, ${parcial.length > 1 ? 'las inscripciones' : 'la inscripción'} de ${listaInscCC(parcial)}`;
+  else if(total.length)
+    cuerpo = `especialmente y de forma TOTAL los derechos y acciones que le puedan corresponder ${alSolicitanteCC()} en inscripción de ${listaInscCC(total)}`;
+  else
+    cuerpo = `especialmente y en forma PARCIAL respecto a superficie a regularizar, ${parcial.length > 1 ? 'las inscripciones' : 'la inscripción'} de ${listaInscCC(parcial)}`;
+  return `3.- Transcurrido el plazo de dos años, cancélense materialmente y por el sólo ministerio de la ley, las inscripciones anteriores relativas al mismo inmueble, ${cuerpo}; ${cierre}. Subinscribiéndose al margen de ${n > 1 ? 'ellas' : 'ella'} la presente Resolución e Inscripción;`;
+}
 function cancelacionC(){
   const listaC = inscripcionesPropiasC();
   const propias = listaC.length > 0;
@@ -16657,6 +16715,7 @@ function cancelacionC(){
      mismo inmueble, en lo pertinente, de forma parcial|total respecto a la superficie a regularizar, la de Fojas …» */
   if(cancelacionCuerpoCiertoC()){
     const libreCC = String(val('cAlcanceCancelacion') || '').trim().replace(/[.,;\s]+$/, '');
+    if(formaCC() === 'mixta' && !libreCC) return cancelacionMixtaCC(cbrAnteriorC());
     /* sin «en lo relativo al cuerpo cierto…»: termina en el Conservador y «subinscribiéndose…» */
     const f = formula.replace(/(del año [^\s,]+), del Registro/g, '$1 del Registro');
     return `3.- Transcurrido el plazo de dos años, cancélense materialmente y por el sólo ministerio de la ley las inscripciones anteriores relativas al mismo inmueble, en lo pertinente, ${libreCC || 'de forma ' + formaCC() + ' respecto a la superficie a regularizar'}, ${varias ? 'las' : 'la'} de ${f}, subinscribiéndose al margen de ${varias ? 'ellas' : 'ella'} la presente Resolución e Inscripción;`;
