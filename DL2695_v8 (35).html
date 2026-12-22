@@ -2011,12 +2011,11 @@ window.addEventListener('load', () => {
               <input type="file" id="lectorArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden
                      onchange="lectorAgregar(this.files, this.dataset.tipo || ''); this.value=''">
               <div class="ocr-titulo">🔎 Lector de documentos (OCR)</div>
-              <div class="ocr-sub">Agrega la <b>minuta de deslindes</b> y el <b>informe técnico</b> (PDF o imagen). Se leen juntos y se proponen los datos del expediente.<span class="lector-solo-c"> En la Etapa C agrega también la <b>Resolución B</b> (la que ordenó las publicaciones): de ella salen el N° y fecha para el VISTO, el plano, la superficie, los deslindes, la inscripción que se cancela con su alcance y cuerpo cierto, el rol y la forma de adquisición. Si hay rectificatoria o certificado de publicaciones, agrégalos también.</span></div>
+              <div class="ocr-sub">Agrega la <b>minuta de deslindes</b> y el <b>informe técnico</b> (PDF o imagen). Se leen juntos y se proponen los datos del expediente.<span class="lector-solo-c"> En la Etapa C agrega también la <b>Resolución B</b> (la que ordenó las publicaciones): de ella salen el N° y fecha para el VISTO, el plano, la superficie, los deslindes, la inscripción que se cancela con su alcance, el rol y la forma de adquisición. Si hay rectificatoria, agrégala también.</span></div>
               <div class="lector-botones">
                 <button type="button" class="btn btn-outline btn-sm" onclick="lectorElegir('minuta')">📄 Minuta de deslindes</button>
                 <button type="button" class="btn btn-outline btn-sm" onclick="lectorElegir('informe')">📄 Informe técnico</button>
                 <button type="button" class="btn btn-outline btn-sm lector-solo-c" onclick="lectorElegir('resB')" title="La resolución que aceptó la solicitud y ordenó las publicaciones (o su rectificatoria)">📄 Resolución B</button>
-                <button type="button" class="btn btn-outline btn-sm lector-solo-c" onclick="lectorElegir('certC')" title="El certificado de que se publicó, se fijaron carteles y no hubo oposición">📄 Certificado de publicaciones</button>
                 <button type="button" class="btn btn-primary btn-sm" onclick="pegarCapturaDeslindes()" title="Pega la captura de pantalla que copiaste (Win+Shift+S o Impr Pant)">📋 Pegar captura</button>
               </div>
               <span class="ocr-tip">También puedes arrastrar aquí varios archivos a la vez: se reconoce solo qué documento es cada uno.</span>
@@ -2671,11 +2670,7 @@ window.addEventListener('load', () => {
       <div class="field"><label for="cRectN">Rectificatoria de la Res. B <span class="c-ayuda">· si la hubo</span></label><div class="c-pre"><span>E-</span><input type="text" id="cRectN" value="" autocomplete="off"></div></div>
       <div class="field"><label for="cRectFecha">Fecha de la rectificatoria</label><input type="date" id="cRectFecha" value=""></div>
     </div>
-    <details class="c-mas"><summary>Certificado de publicaciones y Visto a mano <span>opcional</span></summary>
-      <div class="c-fila">
-        <div class="field"><label for="cCertN">N° del certificado</label><input type="text" id="cCertN" value="" autocomplete="off"></div>
-        <div class="field"><label for="cCertFecha">Fecha del certificado</label><input type="date" id="cCertFecha" value=""></div>
-      </div>
+    <details class="c-mas"><summary>Texto del certificado y Visto a mano <span>opcional</span></summary>
       <div class="field"><label for="cCertTexto">Contenido del certificado <span class="c-ayuda">· en blanco: «Certificado del cual consta que se efectuaron las publicaciones legales…»</span></label><textarea id="cCertTexto" rows="3"></textarea></div>
       <div class="field"><label for="vTexto_resolucionC">Visto completo <span class="c-ayuda">· reemplaza todo el Visto generado</span></label><textarea id="vTexto_resolucionC" rows="3"></textarea></div>
     </details>
@@ -16872,8 +16867,8 @@ function partesCPositiva(tab){
       bl('contacto', 'Para mayor información, sus consultas hágalas a la línea 800 104 559, de manera gratuita, o bien comunicándose directamente al fono 71-2616288 de la SECRETARÍA REGIONAL MINISTERIAL DE BIENES NACIONALES REGIÓN DEL MAULE.'),
       bl('saluda', 'Saluda atentamente,'));
   } else {
-    const certificado = [val('cCertN') ? 'N° '+val('cCertN') : '', val('cCertFecha') ? 'de fecha '+fechaProsa(val('cCertFecha')) : ''].filter(Boolean).join(', ');
-    const certificadoTexto = (val('cCertTexto') || 'Certificado del cual consta que se efectuaron las publicaciones legales, se fijaron los carteles y no se ha deducido oposición dentro del proceso de saneamiento hasta plazo legal de sesenta días hábiles posteriores a la segunda publicación,').replace(/^Certificado\b/, 'Certificado' + (certificado ? ' '+certificado+',' : ''));
+    /* El Visto cita el certificado sin N° ni fecha (modelo Res. C 156722). */
+    const certificadoTexto = val('cCertTexto') || 'Certificado del cual consta que se efectuaron las publicaciones legales, se fijaron los carteles y no se ha deducido oposición dentro del proceso de saneamiento hasta plazo legal de sesenta días hábiles posteriores a la segunda publicación,';
     const visto = `La solicitud adjunta y declaración jurada ${delPeticionario()}, la Resolución Exenta N° E-${blank(val('cResPreviaN'))}, de fecha ${fechaDelAnio(val('cResPreviaFecha'))}, ${String(val('cRectN') || '').trim() ? `rectificada por la Resolución Exenta N° E-${String(val('cRectN')).trim().replace(/^E-\s*/i, '')}, de fecha ${fechaDelAnio(val('cRectFecha'))}, ` : ''}${certificadoTexto} ${normativaVistoC(false)}`;
     bloques.push(bl('exp', `Exp.N°: ${d.expN}`), bl('materia', materia),
       bl('lugarFecha', `Región del Maule, ${fechaProsa(val('resCFecha'))}`),
@@ -22979,7 +22974,7 @@ const REVEXP_PROPIOS = {
   resolucionFallecimiento: [['tfNombre', 'Nombre del solicitante fallecido'], ['tfFechaDefuncion', 'Fecha de fallecimiento'], ['tfFolioCertificado', 'Folio del certificado de defunción']],
   notificacionFallecimiento: [['tfDestDireccion', 'Domicilio de notificación'], ['tfDestComuna', 'Comuna del domicilio de notificación']],
   notificacionPresunto: [['presSel', 'A quién se notifica']],
-  resolucionC: [['cResPreviaN', 'N° de la resolución que ordenó las publicaciones'], ['cResPreviaFecha', 'Fecha de esa resolución'], ['cCertN', 'N° del certificado'], ['cCertFecha', 'Fecha del certificado'], ['cPlano', 'N° de plano'], ['cRol', 'Rol de avalúo (Resolución C)'], ['cSuperficie', 'Superficie (Resolución C)'], ['cCbr', 'Conservador para la inscripción'], ['cNegFundamentos', 'Fundamentos del rechazo']],
+  resolucionC: [['cResPreviaN', 'N° de la resolución que ordenó las publicaciones'], ['cResPreviaFecha', 'Fecha de esa resolución'], ['cPlano', 'N° de plano'], ['cRol', 'Rol de avalúo (Resolución C)'], ['cSuperficie', 'Superficie (Resolución C)'], ['cCbr', 'Conservador para la inscripción'], ['cNegFundamentos', 'Fundamentos del rechazo']],
   resolucionRep: [['repResDenegN', 'N° de la resolución denegatoria'], ['repResDenegFecha', 'Fecha de la resolución denegatoria'], ['repFechaRecurso', 'Fecha en que se dedujo el recurso'], ['repMotivoRechazo', 'Motivo del rechazo'], ['repMotivoCons5', 'Motivo para acoger']],
   jerarquico: [['jqMateria', 'Materia'], ['jqResN', 'N° de la resolución recurrida'], ['jqResFecha', 'Fecha de la resolución recurrida'], ['jqFechaNotif', 'Fecha de notificación del acto'], ['jqFechaInterp', 'Fecha de interposición del recurso'], ['jqConclusion', 'Lo que sugiere la Unidad']]
 };
@@ -26252,8 +26247,8 @@ function filasOcrGeneralBase(d){
   if(d.resBFecha) f.push({k: 'resBFecha', t: 'Fecha de la Res. B', v: d.resBFecha, fecha: true, actual: val('cResPreviaFecha') ? val('cResPreviaFecha').split('-').reverse().join('/') : ''});
   if(d.rectN) f.push({k: 'rectN', t: 'Rectificatoria de la Res. B (N° después de «E-»)', v: d.rectN, actual: val('cRectN')});
   if(d.rectFecha) f.push({k: 'rectFecha', t: 'Fecha de la rectificatoria', v: d.rectFecha, fecha: true, actual: val('cRectFecha') ? val('cRectFecha').split('-').reverse().join('/') : ''});
-  if(d.certN) f.push({k: 'certN', t: 'N° del certificado de publicaciones (sin oposición)', v: d.certN, actual: val('cCertN')});
-  if(d.certFecha) f.push({k: 'certFecha', t: 'Fecha del certificado', v: d.certFecha, fecha: true, actual: val('cCertFecha') ? val('cCertFecha').split('-').reverse().join('/') : ''});
+  if(false && d.certN) f.push({k: 'certN', t: 'N° del certificado de publicaciones (sin oposición)', v: d.certN, actual: val('cCertN')});
+  if(false && d.certFecha) f.push({k: 'certFecha', t: 'Fecha del certificado', v: d.certFecha, fecha: true, actual: val('cCertFecha') ? val('cCertFecha').split('-').reverse().join('/') : ''});
   if(d.expediente) f.push({k: 'expediente', t: 'N° de expediente', v: d.expediente, actual: val('expN')});
   if(d.comuna) f.push({k: 'comuna', t: 'Comuna', v: d.comuna, actual: val('comuna')});
   if(d.ubicacion) f.push({k: 'ubicacion', t: 'Ubicación del inmueble (Lugar)', v: d.ubicacion, actual: val('ubicacion')});
