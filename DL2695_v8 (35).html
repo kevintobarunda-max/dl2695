@@ -969,6 +969,10 @@
   .lrep-faltan li{margin:2px 0}
   .lrep-tabla input[type=date]{padding:4px 6px;border:1px solid #c9d3df;border-radius:6px}
   #sidePanel:not([data-campos~="fichaC"]) .lector-solo-c{display:none}
+  .c-pestanas{display:inline-flex;border:1px solid var(--gris-300,#cfd6e0);border-radius:9px;overflow:hidden;margin:2px 0 4px}
+  .c-pestanas button{border:none;background:#fff;padding:6px 22px;font-size:13.5px;font-weight:600;color:#334;cursor:pointer}
+  .c-pestanas button+button{border-left:1px solid var(--gris-300,#cfd6e0)}
+  .c-pestanas button.activa{background:var(--azul,#1f3a68);color:#fff}
   .lector-otroexp{background:#fff4e0;border:1px solid #f0b45a;color:#7a4a00;border-radius:8px;padding:8px 10px;margin:6px 0 8px;font-size:12.5px;line-height:1.4}
   .ocr-zona{margin-top:8px;border:1.5px dashed #b9c3d3;border-radius:9px;padding:9px 10px;background:#f8fafc;cursor:pointer;transition:background .15s,border-color .15s;}
   .ocr-zona:hover,.ocr-zona:focus-visible{border-color:var(--azul-800,#1e3a5f);outline:none;}
@@ -2717,9 +2721,12 @@ window.addEventListener('load', () => {
     <button type="button" class="btn btn-outline btn-sm" onclick="agregarCInscExtra()" style="margin:8px 0 4px">＋ Agregar otra inscripción</button>
     <p class="c-nota">En blanco se usan las inscripciones del panel izquierdo (con varias: «… y …, ambas del Registro…»).</p>
     <div id="cAvisosCbr"></div>
-    <div class="field" id="cCuerpoCiertoCampo"><label for="cCuerpoCierto">Cuerpo cierto del inmueble a cancelar <span class="c-ayuda">· obligatorio para Curicó, Talca y San Javier (pauta C)</span></label><input type="text" id="cCuerpoCierto" oninput="generar()" autocomplete="off" placeholder="el Lote N° 6 de la Parcela Santa Regina, de 1.927,04 m²"></div>
-    <div class="field"><label for="cAlcanceTipo">Alcance de la cancelación</label><select id="cAlcanceTipo" onchange="generar()"><option value="parcial">Parcial · conforme a la cabida que se intenta regularizar</option><option value="derechos">Parcial conforme a la cabida y total respecto de los derechos del solicitante</option><option value="total">Total</option><option value="mixta">Total una inscripción y parcial la otra (cabida y derechos)</option></select></div>
-    <div class="field" id="cJurisdiccionCampo"><label for="cJurisdiccion">Cambio de jurisdicción <span class="c-ayuda">· resuelvo arts. 54, 88 y 89 del Reglamento del Registro Conservatorio</span></label><select id="cJurisdiccion" onchange="generar()"><option value="auto">Automático · si el Conservador que inscribe es distinto al de la inscripción anterior</option><option value="si">Sí, agregarlo</option><option value="no">No agregarlo</option></select></div>
+    <div class="field" id="cFormaCCCampo" style="display:none"><label>Cancelación de la inscripción anterior <span class="c-ayuda">· Conservadores que piden cuerpo cierto (Curicó, Talca y San Javier)</span></label>
+      <div class="c-pestanas" role="tablist" aria-label="Forma de la cancelación"><button type="button" role="tab" data-forma="parcial" onclick="elegirFormaCC('parcial')">Parcial</button><button type="button" role="tab" data-forma="total" onclick="elegirFormaCC('total')">Total</button></div>
+      <div class="c-nota" id="cFormaCCNota"></div></div>
+    <div class="field" id="cCuerpoCiertoCampo"><label for="cCuerpoCierto">Cuerpo cierto del inmueble a cancelar <span class="c-ayuda">· opcional · si lo escribes se agrega al final del punto 3</span></label><input type="text" id="cCuerpoCierto" oninput="generar()" autocomplete="off" placeholder="el Lote N° 6 de la Parcela Santa Regina, de 1.927,04 m²"></div>
+    <div class="field" id="cAlcanceTipoCampo"><label for="cAlcanceTipo">Alcance de la cancelación</label><select id="cAlcanceTipo" onchange="generar()"><option value="parcial">Parcial · conforme a la cabida que se intenta regularizar</option><option value="derechos">Parcial conforme a la cabida y total respecto de los derechos del solicitante</option><option value="total">Total</option><option value="mixta">Total una inscripción y parcial la otra (cabida y derechos)</option></select></div>
+    <div class="field" id="cJurisdiccionCampo"><label for="cJurisdiccion">Cambio de jurisdicción <span class="c-ayuda">· resuelvo arts. 54, 88 y 89 del Reglamento del Registro Conservatorio</span></label><select id="cJurisdiccion" onchange="generar()"><option value="auto">Automático · solo si inscribe un Conservador nuevo (San Clemente, Longaví o Maule) y la inscripción anterior está en otro</option><option value="si">Sí, agregarlo</option><option value="no">No agregarlo</option></select></div>
     <details class="c-mas" id="cAlcanceManual"><summary>Redactar el alcance a mano <span>reemplaza la opción elegida</span></summary>
       <textarea id="cAlcanceCancelacion" rows="2" aria-label="Alcance escrito a mano"></textarea>
     </details>
@@ -16368,21 +16375,22 @@ function avisosInscripcionC(){
   const tarjetas = [];
   const ok = (t)=> `<li class="ok">✓ ${t}</li>`, pend = (t)=> `<li class="pend">• ${t}</li>`;
 
-  /* Curicó: la fórmula se aplica sola una vez, al pasar a Curicó. */
+  /* Curicó, Talca y San Javier: punto 3 con la forma «de forma parcial|total respecto a la superficie
+     a regularizar» (modelo Res. C 156722); se elige Parcial o Total en la pestaña. */
   const alc = q('cAlcanceTipo');
-  if(alc){
-    if(!sin && nAnt === 'curico' && alc.dataset.autoCurico !== '1'){ alc.value = 'derechos'; alc.dataset.autoCurico = '1'; setTimeout(()=>{ try{ generar(); guardarTodo(); }catch(e){} }, 0); }
-    if(nAnt !== 'curico' && alc.dataset.autoCurico === '1'){ if(alc.value === 'derechos'){ alc.value = 'parcial'; setTimeout(()=>{ try{ generar(); guardarTodo(); }catch(e){} }, 0); } alc.dataset.autoCurico = ''; }
-  }
-  if(!sin && nAnt === 'curico'){
-    tarjetas.push({tipo: 'cbr', titulo: 'Conservador de Bienes Raíces de Curicó', items: [
-      val('cAlcanceTipo') === 'derechos' ? ok('Cancelación en forma <b>total respecto a derechos y parcial respecto a superficie</b>.')
-        : pend(`La pauta pide cancelar en forma total respecto a derechos y parcial respecto a superficie. <button type="button" class="btn btn-outline btn-sm" onclick="usarFormulaCurico()">Usar esa fórmula</button>`),
-      cuerpo ? ok('Cuerpo cierto del inmueble a cancelar completado.') : pend('Completa el <b>cuerpo cierto</b> del inmueble a cancelar (recuadro de abajo).')]});
-  } else if(pideCuerpo){
+  if(alc && alc.dataset.autoCurico === '1'){ if(alc.value === 'derechos') alc.value = 'parcial'; alc.dataset.autoCurico = ''; }
+  if(pideCuerpo){
     tarjetas.push({tipo: 'cbr', titulo: 'Conservador de Bienes Raíces de ' + escaparHtml(ant), items: [
-      cuerpo ? ok('Cuerpo cierto del inmueble a cancelar completado.') : pend('La pauta pide completar el <b>cuerpo cierto</b> del inmueble a cancelar (recuadro de abajo).')]});
+      ok(`Punto 3 con la forma para Conservadores que piden cuerpo cierto: «cancélense materialmente… de forma <b>${formaCC()}</b> respecto a la superficie a regularizar». Elige <b>Parcial</b> o <b>Total</b> abajo.`)]
+      .concat(cuerpo ? [ok('Se agrega también el cuerpo cierto escrito abajo.')] : [])});
   }
+  const campoForma = q('cFormaCCCampo');
+  if(campoForma){
+    campoForma.style.display = pideCuerpo ? '' : 'none';
+    campoForma.querySelectorAll('[data-forma]').forEach(b => { const on = b.dataset.forma === formaCC(); b.classList.toggle('activa', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    const nota = q('cFormaCCNota'); if(nota) nota.textContent = `Queda: «…en lo pertinente, de forma ${formaCC()} respecto a la superficie a regularizar, la de Fojas …»`;
+  }
+  const campoTipo = q('cAlcanceTipoCampo'); if(campoTipo) campoTipo.style.display = pideCuerpo ? 'none' : '';
   if(esNuevo){
     const padre = CBR_NUEVOS[nNuevo];
     tarjetas.push({tipo: 'jur', titulo: `Conservador de Bienes Raíces de ${escaparHtml(nuevo)} · Conservador nuevo`, items: [
@@ -16402,7 +16410,7 @@ function avisosInscripcionC(){
   const campoCuerpo = q('cCuerpoCiertoCampo');
   if(campoCuerpo){
     campoCuerpo.style.display = pideCuerpo || cuerpo ? '' : 'none';
-    q('cCuerpoCierto').classList.toggle('c-requerido', pideCuerpo && !cuerpo);
+    q('cCuerpoCierto').classList.remove('c-requerido');
   }
   const campoJur = q('cJurisdiccionCampo');
   if(campoJur) campoJur.style.display = esNuevo || jur || (val('cJurisdiccion') && val('cJurisdiccion') !== 'auto') ? '' : 'none';
@@ -16460,7 +16468,9 @@ function cambioJurisdiccionC(d){
   if(cSinInscripcion() || val('cJurisdiccion') === 'no') return '';
   const nuevo = cbrInscribeC();
   const anterior = cbrAnteriorC();
-  const distinto = nuevo && anterior && normTxt(nuevo) !== normTxt(anterior);
+  /* Solo para los Conservadores nuevos (San Clemente, Longaví y Maule) cuando la inscripción
+     anterior está en otro Conservador; «Sí, agregarlo» lo fuerza a mano. */
+  const distinto = nuevo && anterior && normTxt(nuevo) !== normTxt(anterior) && !!CBR_NUEVOS[normTxt(nuevo)];
   if(!distinto && val('cJurisdiccion') !== 'si') return '';
   return `Ordénese al Conservador de Bienes Raíces de ${blank(nuevo, '____________')}, dar estricto cumplimiento a los Artículos 54°, 88° y 89° del Reglamento del Registro Conservatorio de Bienes Raíces. Una vez efectuada la inscripción, se ruega oficiar al Conservador de Bienes Raíces de ${blank(distinto || val('cJurisdiccion') === 'si' ? anterior : '', '____________')}, con el objeto de que este último efectúe las cancelaciones que en derecho corresponda, debiendo enviar copia de la respectiva inscripción.`;
 }
@@ -16499,6 +16509,10 @@ function inscripcionesPropiasC(){
   cInscExtra().forEach(x => { if([x.fojas, x.num, x.anio].some(t => String(t || '').trim())) lista.push({fojas: x.fojas, vta: false, num: x.num, anio: x.anio, cbr: String(x.cbr || '').trim() || cbr1}); });
   return lista;
 }
+/* ¿La inscripción anterior está en un Conservador que pide cuerpo cierto (Curicó, Talca, San Javier)? */
+function cancelacionCuerpoCiertoC(){ return !cSinInscripcion() && CBR_CUERPO_CIERTO.includes(normTxt(cbrAnteriorC())); }
+function formaCC(){ return val('cAlcanceTipo') === 'total' ? 'total' : 'parcial'; }
+function elegirFormaCC(f){ const t = q('cAlcanceTipo'); if(t){ t.value = f === 'total' ? 'total' : 'parcial'; } generar(); try{ guardarTodo(); }catch(e){} }
 function cancelacionC(){
   const listaC = inscripcionesPropiasC();
   const propias = listaC.length > 0;
@@ -16509,8 +16523,16 @@ function cancelacionC(){
     const base = (inscripcionesDominio()[0] || {}).cbr || val('cbr');
     if(base && normTxt(base) !== normTxt(val('cCbrAnterior'))) formula = formula.split('Conservador de Bienes Raíces de ' + base).join('Conservador de Bienes Raíces de ' + val('cCbrAnterior'));
   }
-  formula = formula.replace(/(del año [^\s,]+) del Registro/g, '$1, del Registro');   // «… del año 2019, del Registro …»
   const cuerpo = String(val('cCuerpoCierto') || '').trim().replace(/[.\s]+$/, '');
+  /* Conservadores que piden cuerpo cierto (modelo Res. C 156722):
+     «…cancélense materialmente y por el sólo ministerio de la ley las inscripciones anteriores relativas al
+     mismo inmueble, en lo pertinente, de forma parcial|total respecto a la superficie a regularizar, la de Fojas …» */
+  if(cancelacionCuerpoCiertoC()){
+    const libreCC = String(val('cAlcanceCancelacion') || '').trim().replace(/[.,;\s]+$/, '');
+    const f = formula.replace(/(del año [^\s,]+), del Registro/g, '$1 del Registro') + (cuerpo ? `, en lo relativo al cuerpo cierto correspondiente a ${cuerpo}`.replace(/correspondiente a el\b/, 'correspondiente al') : '');
+    return `3.- Transcurrido el plazo de dos años, cancélense materialmente y por el sólo ministerio de la ley las inscripciones anteriores relativas al mismo inmueble, en lo pertinente, ${libreCC || 'de forma ' + formaCC() + ' respecto a la superficie a regularizar'}, ${varias ? 'las' : 'la'} de ${f}, subinscribiéndose al margen de ${varias ? 'ellas' : 'ella'} la presente Resolución e Inscripción;`;
+  }
+  formula = formula.replace(/(del año [^\s,]+) del Registro/g, '$1, del Registro');   // «… del año 2019, del Registro …»
   if(cuerpo) formula += `, en lo relativo al cuerpo cierto correspondiente a ${cuerpo}`.replace(/correspondiente a el\b/, 'correspondiente al');
   let tipo = val('cAlcanceTipo') || 'parcial';
   if(tipo === 'superficie') tipo = 'parcial';
@@ -16858,9 +16880,9 @@ function partesCPositiva(tab){
       bl('resN', `RES. EXENTA N°: E-${blank(val('resCN'))}`),
       bl('vistos-titulo', 'VISTOS:'), bl('vistos', vistoConfigurable('resolucionC', visto)),
       bl('cons-titulo', 'CONSIDERANDO:'),
-      bl('cons-1', `1.- Que, según consta del Plano N° ${planoC()}, el inmueble objeto de la petición se encuentra ubicado en el lugar ${ubicacionAdministrativa(d)}, Rol de Avalúo N° ${d.rolAvaluo}, de una superficie aproximada de ${d.superficieTexto}, cuyos deslindes son los siguientes:`));
+      bl('cons-1', `1.- Que, según consta del plano N° ${planoC()}, el inmueble objeto de la petición, se encuentra ubicado en el lugar ${ubicacionAdministrativa(d)}, Rol de Avalúo N° ${d.rolAvaluo}, de una superficie aproximada de ${d.superficieTexto}, cuyos deslindes son los siguientes:`));
     bloquesDeslindes().forEach(b=>bloques.push(bl(b.id,b.texto)));
-    bloques.push(bl('cons-2', `2.- Que, fue verificado por el Servicio y consta de los antecedentes relacionados, que ${peticionario()} ${v('ejerce','ejercen')} efectivamente por más de cinco años la posesión material sobre el mencionado inmueble, en forma exclusiva y continua, sin violencia ni clandestinidad, la que ${v('adquirió','adquirieron')} por ${blank(val('cModoAdq') || modoAdqTextoC())}.`),
+    bloques.push(bl('cons-2', `2.- Que fue verificado por el Servicio y consta de los antecedentes relacionados, que ${peticionario()} ${v('ejerce','ejercen')} efectivamente por más de cinco años la posesión material sobre el mencionado inmueble, en forma exclusiva y continua, sin violencia ni clandestinidad, la que ${v('adquirió','adquirieron')} por ${blank(val('cModoAdq') || modoAdqTextoC())}.`),
       bl('cons-3', `3.- Que, mediante declaración jurada acompañada se acredita que no existe juicio pendiente en contra ${delSolicitante()}, en el cual se discuta el dominio o posesión del mismo inmueble, iniciado con antelación a la fecha de presentación de la solicitud administrativa de regularización, tratándose de propiedad con avalúo inferior al límite fijado por la ley.`),
       bl('resuelvo-titulo', 'RESUELVO:'));
     /* «don JOSÉ …, cédula nacional de identidad N° …, chileno, casado, pensionado, domiciliado en …»
@@ -16870,12 +16892,14 @@ function partesCPositiva(tab){
     const personas = sols().map(p=> esJuridica(p)
       ? `la ${upper(blank(p.nombre))}, Rol Único Tributario N° ${blank(p.rut)}, persona jurídica de derecho ${esDerechoPublico(p) ? 'público' : 'privado'}, domiciliada en ${domicilioInscripcionC(p)}`
       : `${p.genero==='F'?'doña':'don'} ${upper(blank(p.nombre))}, cédula nacional de identidad N° ${blank(p.rut)}, ${[minus(p.nacionalidad) || blank(''), minus(p.estadoCivil) || blank(''), minus(p.profesion)].filter(Boolean).join(', ')}, ${p.genero==='F'?'domiciliada':'domiciliado'} en ${domicilioInscripcionC(p)}`).join('; ');
-    bloques.push(bl('res-1', `1.- INSCRÍBASE el inmueble individualizado precedentemente a nombre de ${personas}, en el Registro de Propiedad del Conservador de Bienes Raíces de ${d.cbr}.`),
-      bl('res-2', `2.- Inscríbase, además, en el Registro de Prohibiciones del mismo Conservador, la prohibición de gravar el inmueble durante el plazo de dos años, contado desde la fecha de inscripción del dominio. Conjuntamente con ello, inscríbase la prohibición de enajenación del inmueble durante el plazo de cinco años, contados desde la fecha de inscripción del dominio. Ambas inscripciones quedarán canceladas por el solo ministerio de la ley una vez transcurridos los plazos de dos y cinco años, respectivamente, conforme a lo dispuesto en el artículo 17 del Decreto Ley N° 2.695/79, modificado por el artículo único de la Ley N° 21.108.`),
-      bl('res-3', cSinInscripcion()
+    /* Modelo Res. C 156722: los resuelvos 1 a 4 terminan en «;» y la publicación en «.». */
+    const pc = t => String(t).replace(/[.;\s]+$/, '') + ';';
+    bloques.push(bl('res-1', `1.- INSCRÍBASE el inmueble individualizado precedentemente a nombre de ${personas}, en el Registro de Propiedad del Conservador de Bienes Raíces de ${d.cbr};`),
+      bl('res-2', `2.- Inscríbase, además, en el Registro de Prohibiciones del mismo Conservador, la prohibición de gravar el inmueble durante el plazo de dos años, contado desde la fecha de inscripción del dominio. Conjuntamente con ello, inscríbase la prohibición de enajenación del inmueble durante el plazo de cinco años, contados desde la fecha de inscripción del dominio. Ambas inscripciones quedarán canceladas por el solo ministerio de la ley una vez transcurridos los plazos de dos y cinco años, respectivamente, conforme a lo dispuesto en el artículo 17 del Decreto Ley N° 2.695/79, modificado por el artículo único de la Ley N° 21.108;`),
+      bl('res-3', pc(cSinInscripcion()
         ? `3.- Inscríbase en el Registro de Propiedad del Conservador de Bienes Raíces de ${d.cbr}, en consideración a que, de acuerdo al análisis realizado durante la tramitación del procedimiento administrativo, la propiedad carece de Inscripción Conservatoria.`
-        : cancelacionC()),
-      ...(cambioJurisdiccionC(d) ? [bl('res-4', '4.- ' + cambioJurisdiccionC(d))] : []),
+        : cancelacionC())),
+      ...(cambioJurisdiccionC(d) ? [bl('res-4', pc('4.- ' + cambioJurisdiccionC(d)))] : []),
       bl(cambioJurisdiccionC(d) ? 'res-5' : 'res-4', (cambioJurisdiccionC(d) ? '5.- ' : '4.- ') + PUBLICACION_C), bl('cierre', 'Anótese, Notifíquese y Archívese.'));
   }
   bloques.push(bl('firma', `${upper(d.seremi)}\n${de}`), bl('distribucion', `DISTRIBUCIÓN:\n${Interesados()}\nExpediente\nOf. De Partes\n${inicialesDistribucion()}`));
@@ -17100,7 +17124,7 @@ const REVISION_C = [
   {k:'tecnico',   t:'Informe técnico', s:'ubicación · superficie · rol matriz'},
   {k:'titulo',    t:'Título de la posesión'},
   {k:'inscripcion', t:'Inscripción conservatoria', s:'sin inscripción: adjuntar «Consulta de antecedentes de un bien raíz» (SII) · con inscripción: pedirla al CBR (art. 42 a) → Oficio al Conservador)'},
-  {k:'cuerpoCierto', auto:true, t:'Cancelación según el Conservador', s:'Curicó: total respecto a derechos y parcial respecto a superficie + cuerpo cierto · Talca y San Javier: cuerpo cierto'},
+  {k:'cuerpoCierto', auto:true, t:'Cancelación según el Conservador', s:'Curicó, Talca y San Javier: punto 3 «de forma parcial o total respecto a la superficie a regularizar» · San Clemente, Longaví y Maule: punto 4 de cambio de jurisdicción'},
   {k:'jurisdiccion', auto:true, t:'Cambio de jurisdicción', s:'Conservadores nuevos de Longaví, San Clemente y Maule'},
   {k:'hecha',     t:'Resolución C hecha', final:true}
 ];
@@ -17139,7 +17163,7 @@ function revcSugerencia(k){
       case 'inscripcion': return sinInscripcion() ? 'Carece de Inscripción Conservatoria' : (val('fojas') ? inscripcionFormula() : '');
       case 'prerol': return val('rolAvaluo') ? 'Rol ' + val('rolAvaluo') : '';
       case 'dom': return criterioOficioDom().texto;
-      case 'cuerpoCierto': { const a = cbrAnteriorC(); return a ? 'Inscripción anterior en ' + a + (CBR_CUERPO_CIERTO.includes(normTxt(a)) ? ' → completar cuerpo cierto' : '') : ''; }
+      case 'cuerpoCierto': { const a = cbrAnteriorC(); return a ? 'Inscripción anterior en ' + a + (CBR_CUERPO_CIERTO.includes(normTxt(a)) ? ' → punto 3 «de forma ' + formaCC() + ' respecto a la superficie a regularizar»' : '') : ''; }
       case 'jurisdiccion': return cambioJurisdiccionC({}) ? 'Se agrega el resuelvo de cambio de jurisdicción' : avisoJurisdiccionC() ? 'Revisar: Conservador nuevo' : '';
       case 'nombreInm': return val('ubicacion') || '';
     }
@@ -25810,9 +25834,9 @@ function datosResolucionB(texto, base){
     d.inscripcion = {fojas: ins[1].replace(/\.$/, '') + (ins[2] ? ' vta.' : ''), num: ins[3].replace(/\.$/, ''), anio: ins[4], cbr: (typeof CBR_MAULE !== 'undefined' && CBR_MAULE.find(c => normTxt(c) === normTxt(cbr))) || cbr,
       alcance: ins[7] ? (/total/i.test(ins[7]) ? 'total' : 'parcial') : ''};
   }
-  /* Alcance según la pauta del Conservador: en Curicó se cancela en forma total respecto a derechos y
-     parcial respecto a superficie (aunque la Res. B diga solo «Parcial»). */
-  if(d.inscripcion && normTxt(d.inscripcion.cbr) === 'curico' && d.inscripcion.alcance !== 'total'){ d.inscripcion.alcance = 'derechos'; d.inscripcion.porPauta = true; }
+  /* Curicó, Talca y San Javier: el punto 3 de C va «de forma parcial|total respecto a la superficie a
+     regularizar» (modelo Res. C 156722): se propone Parcial o Total según lo que diga la Res. B. */
+  if(d.inscripcion && CBR_CUERPO_CIERTO.includes(normTxt(d.inscripcion.cbr))){ d.inscripcion.alcance = d.inscripcion.alcance === 'total' ? 'total' : 'parcial'; d.inscripcion.formaCC = true; }
   /* Cuerpo cierto del inmueble a cancelar (pauta de Curicó, Talca y San Javier):
      «el Sitio N° 1 del lugar El Pajonal, de 292,10 m²» */
   if(d.inscripcion){
@@ -26249,12 +26273,12 @@ function filasOcrGeneralBase(d){
   if(d.sinInscripcion) f.push({k: 'sinInscripcion', t: 'Inscripción conservatoria', v: 'Sin inscripción conservatoria · primera inscripción', actual: val('cTieneInscripcion') === 'sin' ? 'sin inscripción' : ''});
   if(d.inscripcion){
     f.push({k: 'inscripcion', t: 'Inscripción anterior que se cancela (C)', v: textoInscripcionOcr(d.inscripcion), actual: [val('cFojas'), val('cNumeroInsc'), val('cAnioInsc')].some(Boolean) ? 'Fojas ' + val('cFojas') + ' · N° ' + val('cNumeroInsc') + ' · año ' + val('cAnioInsc') : ''});
-    if(d.inscripcion.alcance) f.push({k: 'alcance', t: 'Alcance de la cancelación' + (d.inscripcion.porPauta ? ' · pauta del Conservador de ' + d.inscripcion.cbr : ''), v: d.inscripcion.alcance, actual: '',
-      nota: d.inscripcion.porPauta ? 'La Res. B dice «Parcial»; la pauta de Curicó pide cancelar en forma total respecto a derechos y parcial respecto a superficie.' : ''});
+    if(d.inscripcion.alcance) f.push({k: 'alcance', t: d.inscripcion.formaCC ? 'Cancelación · Parcial o Total (Conservador de ' + d.inscripcion.cbr + ')' : 'Alcance de la cancelación', v: d.inscripcion.alcance, actual: '', cc: !!d.inscripcion.formaCC,
+      nota: d.inscripcion.formaCC ? 'Queda: «…en lo pertinente, de forma ' + d.inscripcion.alcance + ' respecto a la superficie a regularizar, la de Fojas …».' : ''});
     if(d.cuerpoCierto){
       const pide = CBR_CUERPO_CIERTO.includes(normTxt(d.inscripcion.cbr || val('cCbrAnterior') || ''));
-      f.push({k: 'cuerpoCierto', t: 'Cuerpo cierto del inmueble a cancelar' + (pide ? ' · lo pide la pauta de ' + d.inscripcion.cbr : ''), v: d.cuerpoCierto, actual: val('cCuerpoCierto'),
-        marcar: pide && !val('cCuerpoCierto'), nota: 'Queda: «…en lo relativo al cuerpo cierto correspondiente ' + (/^el\s+/i.test(d.cuerpoCierto) ? d.cuerpoCierto.replace(/^el\s+/i, 'al ') : 'a ' + d.cuerpoCierto) + '».'});
+      f.push({k: 'cuerpoCierto', t: 'Cuerpo cierto del inmueble a cancelar · opcional', v: d.cuerpoCierto, actual: val('cCuerpoCierto'),
+        marcar: false, nota: 'Si lo marcas, se agrega al final del punto 3: «…en lo relativo al cuerpo cierto correspondiente ' + (/^el\s+/i.test(d.cuerpoCierto) ? d.cuerpoCierto.replace(/^el\s+/i, 'al ') : 'a ' + d.cuerpoCierto) + '».'});
     }
   }
   if(d.rolC) f.push({k: 'rolC', t: 'Rol de avalúo para la Resolución C' + (!d.rol && d.rolMatriz ? ' (la Res. B cita el Rol Matriz)' : ''), v: d.rolC, actual: val('cRol')});
@@ -26286,6 +26310,7 @@ function mostrarResultadoOcrGeneral(d){
         : x.k === 'rechazo' ? `<select data-v="rechazo">${Object.entries(MOTIVOS_OCR_RECHAZO).map(([k, m]) => `<option value="${k}"${k === x.v ? ' selected' : ''}>${escaparHtml(m.t)}</option>`).join('')}</select><div class="hint">marca «No procede continuar» y el motivo del rechazo</div>`
         : x.k === 'tipoBien' ? `<select data-v="tipoBien"><option${x.v === 'Rural' ? ' selected' : ''}>Rural</option><option${x.v === 'Urbano' ? ' selected' : ''}>Urbano</option></select>${x.por ? `<div class="hint">según ${escaparHtml(x.por)}</div>` : ''}`
         : x.fecha ? `<input type="date" data-v="${x.k}" value="${escapeAttr(x.v)}">`
+        : x.k === 'alcance' && x.cc ? `<select data-v="alcance"><option value="parcial"${x.v === 'parcial' ? ' selected' : ''}>Parcial</option><option value="total"${x.v === 'total' ? ' selected' : ''}>Total</option></select>${x.nota ? `<div class="hint">${escaparHtml(x.nota)}</div>` : ''}`
         : x.k === 'alcance' ? `<select data-v="alcance"><option value="parcial"${x.v === 'parcial' ? ' selected' : ''}>Parcial · conforme a la cabida que se intenta regularizar</option><option value="derechos"${x.v === 'derechos' ? ' selected' : ''}>Parcial conforme a la cabida y total respecto de los derechos del solicitante</option><option value="total"${x.v === 'total' ? ' selected' : ''}>Total</option></select>${x.nota ? `<div class="hint">${escaparHtml(x.nota)}</div>` : ''}`
         : x.k === 'cuerpoCierto' ? `<input type="text" data-v="cuerpoCierto" value="${escapeAttr(x.v)}">${x.nota ? `<div class="hint">${escaparHtml(x.nota)}</div>` : ''}`
         : x.k === 'suma' ? `<select data-v="suma"><option value="si"${x.v === 'Sí' ? ' selected' : ''}>Sí</option><option value="no"${x.v === 'Sí' ? '' : ' selected'}>No (por sí)</option></select>`
@@ -26351,7 +26376,7 @@ function aplicarOcrGeneral(){
         if(m[4]){ ponerCampo('cCbrAnterior', m[4].trim()); try{ sincronizarMenusTerrenoC(); }catch(e){} }
       }
     }
-    else if(k === 'alcance'){ ponerCampo('cAlcanceTipo', v); const a = q('cAlcanceTipo'); if(a && normTxt(val('cCbrAnterior')) === 'curico') a.dataset.autoCurico = '1'; }
+    else if(k === 'alcance') ponerCampo('cAlcanceTipo', v);
     else if(k === 'cuerpoCierto') ponerCampo('cCuerpoCierto', v);
     else if(k === 'rectN') ponerCampo('cRectN', v.replace(/\D/g, ''));
     else if(k === 'rectFecha') ponerCampo('cRectFecha', v);
