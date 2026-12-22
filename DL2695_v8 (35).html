@@ -3314,7 +3314,17 @@ window.addEventListener('load', () => {
   .cp-tabla td{border-bottom:1px solid #e6e2d3;padding:5px 6px;vertical-align:top;}
   .cp-tabla td.num{font-variant-numeric:tabular-nums;white-space:nowrap;}
   .cp-reg{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap;}
-  .cp-reg.v{background:#fdecea;color:#8f2a1f;} .cp-reg.h{background:#eef1f5;color:#4b5868;}
+  .cp-reg.v{background:#fdecea;color:#8f2a1f;} .cp-reg.h{background:#eef1f5;color:#4b5868;} .cp-reg.s{background:#fdf0e1;color:#9a4f06;}
+  #cpMapa{height:440px;border-radius:10px;border:1px solid #d5dbe3;margin:0 0 6px;background:#dfe6ee;}
+  .cp-mapa-barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 8px;}
+  .cp-leyenda{font-size:12.5px;color:#334;display:flex;align-items:center;gap:6px;}
+  .cp-leyenda i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #9aa;margin-left:6px;}
+  .cp-capas{display:inline-flex;border:1px solid #cfd6e0;border-radius:8px;overflow:hidden;}
+  .cp-capas button{border:none;background:#fff;padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer;color:#334;}
+  .cp-capas button+button{border-left:1px solid #cfd6e0;} .cp-capas button.activo{background:#1f3a68;color:#fff;}
+  .cp-cerca{margin:0 0 6px;font-size:13px;padding:0;} .cp-cerca.ok{color:#1e6b3a;padding:6px 10px;background:#eaf6ee;border-radius:8px;} .cp-cerca.aviso{color:#8f2a1f;padding:6px 10px;background:#fdecea;border-radius:8px;}
+  .cp-fuente{font-size:11px;color:#6b7785;} .cp-sin{font-size:11.5px;color:#8a94a0;} .cp-ver{padding:2px 8px;font-size:12px;}
+  .cp-pop{font-size:12.5px;line-height:1.45;} .cp-coord{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:#445;}
   .cp-ovl{position:fixed;inset:0;z-index:5100;background:rgba(10,22,40,.6);display:flex;align-items:center;justify-content:center;padding:16px;}
   .cp-ovl[hidden]{display:none;}
   .cp-box{background:#fff;border-radius:12px;max-width:560px;width:100%;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.4);border-top:6px solid #b8322a;}
@@ -3337,6 +3347,14 @@ window.addEventListener('load', () => {
         <div class="field"><label for="cpComuna">Comuna</label><select id="cpComuna" data-temporal onchange="CAMP.render()"></select></div>
         <button type="button" class="btn btn-outline btn-sm" onclick="CAMP.revisarExpediente(true)">🔍 Revisar el expediente actual</button>
       </div>
+      <div class="cp-mapa-barra">
+        <span class="cp-leyenda"><i style="background:#c0392b"></i>Vigente <i style="background:#7f8c8d"></i>Histórico <i style="background:#e67e22"></i>Listado SERVIU</span>
+        <span class="cp-capas"><button type="button" data-cp-base="sat" onclick="CAMP.base('sat')">Satélite</button><button type="button" data-cp-base="calles" onclick="CAMP.base('calles')">Calles</button></span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="CAMP.inmueble()">🏠 Comparar con el inmueble del expediente</button>
+      </div>
+      <div id="cpMapa"></div>
+      <p class="cp-cerca" id="cpCercania"></p>
+      <p class="hint" style="margin:0 0 8px;font-size:11.5px">Coordenadas, hogares y fuente: listado de campamentos vigentes que atiende la Unidad de Campamentos del SERVIU Región del Maule (oficio de respuesta, 2025). Los «Campamento nuevo 2024» no traen coordenadas.</p>
       <p class="status" id="cpStatus" style="margin:0 0 6px"></p>
       <div style="overflow-x:auto"><table class="cp-tabla" id="cpTabla"></table></div>
       <p class="hint" style="margin:10px 0 0;font-size:11.5px"><b>Vigente:</b> asentamientos que siguen existiendo (con o sin intervención del Programa). <b>Histórico:</b> fueron parte del Programa y ya no existen como campamento.</p>
@@ -24492,8 +24510,38 @@ const CAMP = (()=>{
     ['H','710401','Avenida Bueras Frente a Consultorio','Talca','Empedrado'],
     ['H','710801','Santa Helena Norte','Talca','Río Claro'],
     ['H','710102','La Esperanza N° 2','Talca','Talca',['La Esperanza 2']],
-    ['H','710103','El Paso','Talca','Talca']
+    ['H','710103','El Paso','Talca','Talca'],
+    ['S','','Borde Río','Talca','Constitución']
   ].map(([registro, folio, nombre, provincia, comuna, alias, sinNombre]) => ({registro, folio, nombre, provincia, comuna, alias: alias || [], sinNombre: !!sinNombre}));
+  /* Coordenadas (WGS84), total de hogares y fuente según el listado de campamentos vigentes que atiende
+     la Unidad de Campamentos del SERVIU Región del Maule (oficio de respuesta, 2025). Clave: folio
+     (o el nombre si no tiene folio). Los «Campamento nuevo 2024» vienen sin coordenadas. */
+  const COORD = {
+    '710104': [-35.4175784, -71.672009, '12', 'Catastro 2019'],
+    '710214': [-35.4411168, -72.4565476, '62', 'Catastro 2021'],
+    '710215': [-35.3451112, -72.4208705, '26', 'Catastro 2021'],
+    '710216': [-35.3441308, -72.420576, '24', 'Catastro 2021'],
+    '710217': [-35.327641, -72.4188309, '9', 'Catastro 2021'],
+    '710221': [-35.3381176, -72.4026561, '25', 'Catastro 2021'],
+    '710223': [-35.3444734, -72.4162982, '14', 'Catastro 2021'],
+    '710224': [-35.3533394, -72.4110954, '8', 'Catastro 2021'],
+    '710227': [-35.3668111, -72.3997604, '13', 'Catastro 2021'],
+    '710228': [-35.34514, -72.4221565, '19', 'Catastro 2021'],
+    '710212': [-35.329276, -72.4226949, '4', 'Catastro 2021'],
+    '710229': [null, null, '26 aprox.', 'Campamento nuevo 2024'],
+    'Borde Río': [null, null, '12 aprox.', 'Campamento nuevo 2024'],
+    '730105': [-34.9958298, -71.2619425, '10', 'Catastro 2021'],
+    '730401': [-35.0691755, -71.2789807, '15', 'Catastro 2021'],
+    '730501': [-34.9030529, -71.2975014, '9', 'Catastro 2021'],
+    '730801': [null, null, '25 aprox.', 'Campamento nuevo 2024'],
+    '730106': [null, null, '250 aprox.', 'Campamento nuevo 2024'],
+    '740504': [null, null, '8 aprox.', 'Campamento nuevo 2024'],
+    '740503': [-36.0945772863, -71.8064402895, '9', 'Catastro 2018'],
+    '740502': [-36.0949172, -71.8068428, '21', 'Catastro 2018']
+  };
+  DATOS.forEach(d => { const c = COORD[d.folio || d.nombre]; if(c){ d.lat = c[0]; d.lon = c[1]; d.hogares = c[2]; d.fuente = c[3]; } });
+  const REG = {V: ['v', 'Vigente', '#c0392b'], H: ['h', 'Histórico', '#7f8c8d'], S: ['s', 'SERVIU 2025', '#e67e22']};
+  const reg = d => REG[d.registro] || REG.V;
 
   const norm = s => ' ' + String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
     .replace(/n[°ºo]\.?\s*/g, ' ').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
@@ -24517,7 +24565,7 @@ const CAMP = (()=>{
     if(!forzar && avisados.has(clave)) return false;
     avisados.add(clave);
     q('cpAvisoTxt').innerHTML = 'El nombre ingresado' + (campo ? ' en <b>' + esc(campo) + '</b>' : '') + ' coincide con ' + (lista.length === 1 ? 'un campamento' : lista.length + ' campamentos') + ' del Catastro del MINVU en la Región del Maule:';
-    q('cpAvisoLista').innerHTML = lista.map(d => `<li><b>${esc(d.nombre)}</b> · ${esc(d.comuna)} (prov. ${esc(d.provincia)}) · folio ${d.folio} · <span class="cp-reg ${d.registro === 'V' ? 'v' : 'h'}">${d.registro === 'V' ? 'Registro Vigente' : 'Registro Histórico'}</span></li>`).join('');
+    q('cpAvisoLista').innerHTML = lista.map(d => `<li><b>${esc(d.nombre)}</b> · ${esc(d.comuna)} (prov. ${esc(d.provincia)}) · ${d.folio ? 'folio ' + d.folio : 'sin folio'} · <span class="cp-reg ${reg(d)[0]}">${d.registro === 'S' ? 'Listado SERVIU 2025' : 'Registro ' + reg(d)[1]}</span>${d.lat != null ? ` · <a href="https://www.google.com/maps?q=${d.lat},${d.lon}" target="_blank" rel="noopener">📍 ubicación</a>` : ''}</li>`).join('');
     q('cpAviso').hidden = false;
     q('cpAviso').querySelector('button').focus();
     return true;
@@ -24558,14 +24606,108 @@ const CAMP = (()=>{
     const b = norm(val('cpBuscar')).trim(), r = val('cpRegistro'), c = val('cpComuna');
     const lista = DATOS.filter(d => (!r || d.registro === r) && (!c || d.comuna === c) &&
       (!b || norm(d.nombre + ' ' + d.alias.join(' ') + ' ' + d.folio + ' ' + d.comuna + ' ' + d.provincia).includes(' ' + b)));
-    tabla.innerHTML = '<thead><tr><th>Registro</th><th>Folio</th><th>Nombre del campamento</th><th>Provincia</th><th>Comuna</th></tr></thead><tbody>'
-      + lista.map(d => `<tr><td><span class="cp-reg ${d.registro === 'V' ? 'v' : 'h'}">${d.registro === 'V' ? 'Vigente' : 'Histórico'}</span></td><td class="num">${d.folio}</td><td>${esc(d.nombre)}</td><td>${esc(d.provincia)}</td><td>${esc(d.comuna)}</td></tr>`).join('')
+    tabla.innerHTML = '<thead><tr><th>Registro</th><th>Folio</th><th>Nombre del campamento</th><th>Provincia</th><th>Comuna</th><th>Hogares</th><th>Mapa</th></tr></thead><tbody>'
+      + lista.map(d => `<tr><td><span class="cp-reg ${reg(d)[0]}">${reg(d)[1]}</span></td><td class="num">${d.folio || '—'}</td><td>${esc(d.nombre)}${d.fuente ? `<div class="cp-fuente">${esc(d.fuente)}</div>` : ''}</td><td>${esc(d.provincia)}</td><td>${esc(d.comuna)}</td><td class="num">${esc(d.hogares || '')}</td>`
+        + `<td>${d.lat != null ? `<button type="button" class="btn btn-outline btn-sm cp-ver" onclick="CAMP.ver(${DATOS.indexOf(d)})">📍 Ver</button>` : '<span class="cp-sin">sin coordenadas</span>'}</td></tr>`).join('')
       + '</tbody>';
-    const v = DATOS.filter(d => d.registro === 'V').length, h = DATOS.length - v;
-    q('cpStatus').textContent = `Mostrando ${lista.length} de ${DATOS.length} campamentos del Maule (${v} vigentes · ${h} históricos).`;
+    const v = DATOS.filter(d => d.registro === 'V').length, h = DATOS.filter(d => d.registro === 'H').length, s = DATOS.filter(d => d.registro === 'S').length;
+    const conC = lista.filter(d => d.lat != null).length;
+    q('cpStatus').textContent = `Mostrando ${lista.length} de ${DATOS.length} campamentos del Maule (${v} vigentes · ${h} históricos${s ? ' · ' + s + ' del listado SERVIU' : ''}) · ${conC} con coordenadas en el mapa.`;
+    pintarMapa(lista);
   }
 
-  return {render, coincidencias, revisarExpediente, cerrarAviso, DATOS};
+  /* ---------- mapa de campamentos (coordenadas del listado SERVIU) ---------- */
+  let mapaC = null, capaPuntos = null, capaBase = null, capaRot = null, capaInm = null, capaLinea = null;
+  const marcadores = new Map();
+  const BASES = {
+    sat: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', 'Imágenes © Esri, Maxar, Earthstar Geographics', 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],
+    calles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', '© colaboradores de OpenStreetMap', '']
+  };
+  function base(c){
+    if(!mapaC) return;
+    [capaBase, capaRot].forEach(l => { if(l) mapaC.removeLayer(l); });
+    const b = BASES[c] || BASES.sat;
+    capaBase = L.tileLayer(b[0], {maxZoom: 20, maxNativeZoom: c === 'calles' ? 19 : 18, attribution: b[1]}).addTo(mapaC);
+    capaRot = b[2] ? L.tileLayer(b[2], {maxZoom: 20, maxNativeZoom: 18}).addTo(mapaC) : null;
+    document.querySelectorAll('#campView [data-cp-base]').forEach(x => x.classList.toggle('activo', x.dataset.cpBase === c));
+    try{ localStorage.setItem('dl2695_cp_base', c); }catch(e){}
+  }
+  function iniciarMapa(){
+    if(mapaC || typeof L === 'undefined' || !q('cpMapa') || q('campView').hidden) return;
+    mapaC = L.map('cpMapa', {maxZoom: 20}).setView([-35.5, -71.7], 8);
+    mapaC.attributionControl.setPrefix('Leaflet');
+    L.control.scale({metric: true, imperial: false}).addTo(mapaC);
+    let b0 = 'sat'; try{ b0 = localStorage.getItem('dl2695_cp_base') || 'sat'; }catch(e){}
+    base(b0);
+    capaPuntos = L.layerGroup().addTo(mapaC);
+  }
+  function popup(d){
+    const g = `https://www.google.com/maps?q=${d.lat},${d.lon}`;
+    return `<div class="cp-pop"><b>${esc(d.nombre)}</b><br>${esc(d.comuna)} · prov. ${esc(d.provincia)}<br>`
+      + `<span class="cp-reg ${reg(d)[0]}">${reg(d)[1]}</span>${d.folio ? ' · folio ' + d.folio : ''}<br>`
+      + (d.hogares ? `Hogares: ${esc(d.hogares)}<br>` : '') + (d.fuente ? `Fuente: ${esc(d.fuente)}<br>` : '')
+      + `<span class="cp-coord">${d.lat.toFixed(6)}, ${d.lon.toFixed(6)}</span><br><a href="${g}" target="_blank" rel="noopener">🌐 Abrir en Google Maps</a></div>`;
+  }
+  function pintarMapa(lista){
+    iniciarMapa();
+    if(!mapaC) return;
+    setTimeout(() => mapaC && mapaC.invalidateSize(), 50);
+    capaPuntos.clearLayers(); marcadores.clear();
+    const pts = lista.filter(d => d.lat != null);
+    pts.forEach(d => {
+      const m = L.circleMarker([d.lat, d.lon], {radius: 8, color: '#fff', weight: 2.5, fillColor: reg(d)[2], fillOpacity: .95})
+        .bindPopup(popup(d)).bindTooltip(d.nombre, {direction: 'top', offset: [0, -8]});
+      m.addTo(capaPuntos); marcadores.set(d, m);
+    });
+    const ll = pts.map(d => [d.lat, d.lon]);
+    if(ll.length) mapaC.fitBounds(L.latLngBounds(ll).pad(.15), {maxZoom: 15});
+  }
+  function ver(i){
+    const d = DATOS[i]; if(!d || d.lat == null) return;
+    iniciarMapa(); if(!mapaC) return;
+    q('cpMapa').scrollIntoView({behavior: 'smooth', block: 'center'});
+    mapaC.setView([d.lat, d.lon], 17);
+    const m = marcadores.get(d); if(m) setTimeout(() => m.openPopup(), 300);
+  }
+  /* Distancia en metros entre dos puntos (haversine). */
+  function distancia(a, b){
+    const R = 6371008.8, r = x => x * Math.PI / 180;
+    const dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]);
+    const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(h));
+  }
+  /* Inmueble del expediente: los vértices dibujados en la pestaña Mapa (cuadro de coordenadas del plano). */
+  function verticesExpediente(){
+    try{
+      const t = val('mpVertices'), h = +val('mpHuso') || 19;
+      if(!t || !t.trim() || typeof MAPA === 'undefined') return [];
+      return MAPA.leerVertices(t, h).filter(v => isFinite(v.e) && isFinite(v.n) && v.e > 100000 && v.n > 1000000)
+        .map(v => { const g = MAPA.deUtm(v.e, v.n, h, false); return [g.lat, g.lon]; });
+    }catch(e){ return []; }
+  }
+  function inmueble(){
+    iniciarMapa(); if(!mapaC) return;
+    const ll = verticesExpediente(), out = q('cpCercania');
+    [capaInm, capaLinea].forEach(l => { if(l) mapaC.removeLayer(l); }); capaInm = capaLinea = null;
+    if(!ll.length){ out.innerHTML = '⚠ Primero dibuja el inmueble en la pestaña <b>Mapa</b> (cuadro de coordenadas del plano o vértices UTM).'; out.className = 'cp-cerca aviso'; return; }
+    const c = [ll.reduce((s, p) => s + p[0], 0) / ll.length, ll.reduce((s, p) => s + p[1], 0) / ll.length];
+    capaInm = L.layerGroup([ll.length >= 3 ? L.polygon(ll, {color: '#ffd400', weight: 3, fillColor: '#ffd400', fillOpacity: .25}) : L.circleMarker(c, {radius: 9, color: '#111', weight: 2, fillColor: '#ffd400', fillOpacity: 1})])
+      .bindTooltip('Inmueble del expediente', {permanent: false}).addTo(mapaC);
+    const conC = DATOS.filter(d => d.lat != null).map(d => ({d, m: Math.min(...ll.concat([c]).map(p => distancia(p, [d.lat, d.lon])))})).sort((a, b) => a.m - b.m);
+    const n = conC[0];
+    const txt = m => m < 1000 ? Math.round(m).toLocaleString('es-CL') + ' m' : (m / 1000).toLocaleString('es-CL', {maximumFractionDigits: 1}) + ' km';
+    if(n){
+      capaLinea = L.polyline([c, [n.d.lat, n.d.lon]], {color: '#ffd400', weight: 2, dashArray: '6 6'}).addTo(mapaC);
+      const cerca = n.m <= 300;
+      out.className = 'cp-cerca ' + (cerca ? 'aviso' : 'ok');
+      out.innerHTML = (cerca ? '⚠ <b>El inmueble está a ' + txt(n.m) + ' del campamento «' + esc(n.d.nombre) + '»</b> (' + esc(n.d.comuna) + '). Verifica con SERVIU.'
+        : '✓ El campamento con coordenadas más cercano es «' + esc(n.d.nombre) + '» (' + esc(n.d.comuna) + '), a ' + txt(n.m) + '.')
+        + (conC[1] ? ' Le sigue «' + esc(conC[1].d.nombre) + '», a ' + txt(conC[1].m) + '.' : '');
+      mapaC.fitBounds(L.latLngBounds(ll.concat([[n.d.lat, n.d.lon]])).pad(.3), {maxZoom: 17});
+    }
+  }
+
+  return {render, coincidencias, revisarExpediente, cerrarAviso, ver, base, inmueble, DATOS};
 })();
 
 /* ============================================================
