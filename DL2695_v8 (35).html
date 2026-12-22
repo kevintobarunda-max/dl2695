@@ -3315,7 +3315,10 @@ window.addEventListener('load', () => {
   .cp-tabla td.num{font-variant-numeric:tabular-nums;white-space:nowrap;}
   .cp-reg{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap;}
   .cp-reg.v{background:#fdecea;color:#8f2a1f;} .cp-reg.h{background:#eef1f5;color:#4b5868;} .cp-reg.s{background:#fdf0e1;color:#9a4f06;}
-  #cpMapa{height:440px;border-radius:10px;border:1px solid #d5dbe3;margin:0 0 6px;background:#dfe6ee;}
+  .cp-mapa-fila{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;}
+  #cpPlanoSlot{flex:0 1 400px;min-width:280px;max-height:520px;overflow:auto;} #cpPlanoSlot .mp-caja{margin:0;}
+  .cp-mapa-col{flex:1 1 480px;min-width:300px;}
+  #cpMapa{height:480px;border-radius:10px;border:1px solid #d5dbe3;margin:0 0 6px;background:#dfe6ee;}
   .cp-mapa-barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 8px;}
   .cp-leyenda{font-size:12.5px;color:#334;display:flex;align-items:center;gap:6px;}
   .cp-leyenda i{display:inline-block;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #9aa;margin-left:6px;}
@@ -3350,10 +3353,12 @@ window.addEventListener('load', () => {
       <div class="cp-mapa-barra">
         <span class="cp-leyenda"><i style="background:#c0392b"></i>Vigente <i style="background:#7f8c8d"></i>Histórico <i style="background:#e67e22"></i>Listado SERVIU</span>
         <span class="cp-capas"><button type="button" data-cp-base="sat" onclick="CAMP.base('sat')">Satélite</button><button type="button" data-cp-base="calles" onclick="CAMP.base('calles')">Calles</button></span>
-        <button type="button" class="btn btn-outline btn-sm" onclick="CAMP.inmueble()">🏠 Comparar con el inmueble del expediente</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="CAMP.inmueble()">🏠 Comparar con el inmueble del plano</button>
       </div>
-      <div id="cpMapa"></div>
-      <p class="cp-cerca" id="cpCercania"></p>
+      <div class="cp-mapa-fila">
+        <div id="cpPlanoSlot"></div>
+        <div class="cp-mapa-col"><div id="cpMapa"></div><p class="cp-cerca" id="cpCercania"></p></div>
+      </div>
       <p class="hint" style="margin:0 0 8px;font-size:11.5px">Coordenadas, hogares y fuente: listado de campamentos vigentes que atiende la Unidad de Campamentos del SERVIU Región del Maule (oficio de respuesta, 2025). Los «Campamento nuevo 2024» no traen coordenadas.</p>
       <p class="status" id="cpStatus" style="margin:0 0 6px"></p>
       <div style="overflow-x:auto"><table class="cp-tabla" id="cpTabla"></table></div>
@@ -4259,14 +4264,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div class="panel-body">
       <div class="mp-wrap">
         <div class="mp-col-datos">
-          <div class="mp-caja mp-plano" id="mpPlanoZona">
+          <div id="mpPlanoCasa"><div class="mp-caja mp-plano" id="mpPlanoZona">
             <h3>📄 Leer coordenadas de un plano</h3>
             <p class="hint">Sube o arrastra el plano (PDF o foto), o <b>pega un pantallazo</b> del cuadro: el lector busca las <b>coordenadas UTM</b> (estaciones de terreno o vértices) y el <b>huso</b>, y los muestra en el mapa.</p>
             <input type="file" id="mpPlanoArchivo" data-temporal accept="application/pdf,.pdf,image/*" hidden onchange="MAPA.leerPlano(this.files[0]); this.value=''">
             <div class="mp-fila"><button type="button" class="btn btn-primary btn-sm" onclick="q('mpPlanoArchivo').click()">📂 Abrir plano</button><button type="button" class="btn btn-outline btn-sm" onclick="MAPA.pegarPantallazo()" title="Toma un pantallazo del cuadro de coordenadas (Win+Shift+S) y pégalo aquí">📋 Pegar pantallazo</button><button type="button" class="btn btn-outline btn-sm" onclick="MAPA.escribirAMano()" title="Escribe tú el Norte y el Este de cada punto">✏ Escribir a mano</button></div>
             <div class="mp-pegar" id="mpPegar" tabindex="0" title="Haz clic aquí y presiona Ctrl+V">✂ Recorta el cuadro de coordenadas con <b>Win+Shift+S</b> y presiona <b>Ctrl+V</b> · o arrastra el plano aquí</div>
             <div id="mpPlanoRes"></div>
-          </div>
+          </div></div>
           <div class="mp-caja">
             <h3>📍 Buscar una coordenada</h3>
             <p class="hint">Escribe o pega el punto como venga en el plano o el informe, o el nombre de un lugar o dirección (esto último busca en OpenStreetMap y necesita internet).</p>
@@ -14059,6 +14064,8 @@ mainTabs.forEach(btn=>{
     /* Fichas de presuntos dueños: en esta pestaña se editan aquí; en las demás vuelven al Informe 1. */
     { const w = q('presuntosWrap'), slot = q('slotPresuntosNotif'), casa = q('row-obs-notif') && q('row-obs-notif').querySelector('div[style*="flex:1"]');
       if(w && slot && casa){ (tab === 'notificacionPresunto' ? slot : casa).appendChild(w); try{ renderPresuntos(); }catch(e){} } }
+    { const z = q('mpPlanoZona'), slot = q('cpPlanoSlot'), casa = q('mpPlanoCasa');
+      if(z && slot && casa){ const dest = tab === 'campamentos' ? slot : casa; if(z.parentNode !== dest) dest.appendChild(z); try{ MAPA.prepararPlano(); }catch(e){} } }
     if(tab === 'resolucionC') setTimeout(revisionCAlEntrar, 250);
     if(tab === 'informeB' || tab === 'resolucionB') setTimeout(revisionBAlEntrar, 250);
     try{ mostrarRecordatorios(tab); }catch(e){}
@@ -14079,6 +14086,7 @@ mainTabs.forEach(btn=>{
     } else if(esCamp){
       abrirGrupoNavegacion(q('navGrupo-otros'), false);
       CAMP.render();
+      setTimeout(() => { try{ CAMP.inmueble(true); }catch(e){} }, 80);
     } else if(esLd){
       abrirGrupoNavegacion(q('navGrupo-otros'), false);
       ldAlAbrir();
@@ -14567,6 +14575,7 @@ const MAPA = (()=>{
         if(pts.length === 1) mapa.setView(b.getCenter(), 18); else mapa.fitBounds(b.pad(.8), {maxZoom: 19});
       }
     }
+    if(enCamp()) try{ CAMP.inmueble(true); }catch(e){}
   }
   /* ---------- Edición manual de la tabla de coordenadas ---------- */
   function editarEst(inp){
@@ -14636,7 +14645,7 @@ const MAPA = (()=>{
     pintarEstaciones(false);
   }
   function escribirAMano(){
-    if(!mapa) abrir();
+    if(!mapa && !enCamp()) abrir();
     if(estaciones && (estaciones.manual || estaciones.puntos.length)){ agregarEst(); return; }
     estaciones = {puntos: [{nombre: 'P.C.1', n: NaN, e: NaN, editado: true}], huso: 0, datum: '', titulo: 'Coordenadas escritas a mano', avisos: [], nombre: '', texto: '', manual: true};
     pintarEstaciones(false);
@@ -14662,7 +14671,7 @@ const MAPA = (()=>{
     caja.innerHTML = '<p class="mp-nota">👉 Presiona <b>Ctrl+V</b> ahora para pegar el pantallazo.</p>';
   }
   document.addEventListener('paste', e => {
-    const vista = q('mapaView'); if(!vista || vista.hidden) return;
+    const vista = q('mapaView'); if((!vista || vista.hidden) && !enCamp()) return;
     const enTexto = e.target && e.target.closest && e.target.closest('textarea,input,[contenteditable="true"]');
     const f = [...((e.clipboardData && e.clipboardData.items) || [])].find(it => it.kind === 'file' && /^image\//.test(it.type));
     if(!f) return;                                  // texto: se pega normal (en «Buscar», vértices…)
@@ -14742,26 +14751,11 @@ const MAPA = (()=>{
   function iniciar(){
     if(mapa) return;
     if(typeof L === 'undefined'){ q('mpMapa').innerHTML = '<p class="mp-nota">No se pudo cargar el componente del mapa.</p>'; return; }
+    prepararPlano();
     q('mapaView').addEventListener('click', e => {
       const b = e.target.closest('[data-mp-copiar]'); if(b){ copiar(b, b.dataset.mpCopiar); return; }
       const l = e.target.closest('[data-mp-lugar]'); if(l){ elegirLugar(+l.dataset.mpLugar); return; }
       const pt = e.target.closest('[data-mp-parte]'); if(pt){ copiarParte(pt); return; }
-      const ve = e.target.closest('[data-mp-est]'); if(ve){ verEstacion(+ve.dataset.mpEst); return; }
-      if(e.target.closest('[data-mp-est-todos]')){ marcadoresEst(true); return; }
-      if(e.target.closest('[data-mp-est-agregar]')){ agregarEst(); return; }
-      const qe = e.target.closest('[data-mp-est-quitar]'); if(qe){ quitarEst(+qe.dataset.mpEstQuitar); return; }
-      if(e.target.closest('[data-mp-est-vert]') && estaciones){ q('mpVertices').value = estValidos().map(p => `${p.nombre}  ${p.e.toFixed(3)}  ${p.n.toFixed(3)}`).join('\n'); dibujar(true); return; }
-      const cpE = e.target.closest('[data-mp-est-copiar]');
-      if(cpE && estaciones){ copiarTexto(estValidos().map(p => `${p.nombre}\tN ${fmt(p.n, 3)}\tE ${fmt(p.e, 3)}`).join('\n')); cpE.textContent = '✔ Copiado'; setTimeout(() => { cpE.textContent = '📋 Copiar'; }, 1400); }
-    });
-    /* edición de la tabla de coordenadas: se aplica al salir de la casilla o con Enter */
-    q('mapaView').addEventListener('change', e => { const inp = e.target.closest('[data-mp-ed]'); if(inp) editarEst(inp); });
-    q('mapaView').addEventListener('keydown', e => {
-      const inp = e.target.closest && e.target.closest('[data-mp-ed]'); if(!inp || e.key !== 'Enter') return;
-      e.preventDefault(); editarEst(inp);
-      const todos = [...q('mpPlanoRes').querySelectorAll('[data-mp-ed]')], sig = todos[todos.indexOf(inp) + 1];
-      const ult = estaciones && estaciones.puntos[estaciones.puntos.length - 1];
-      if(sig) sig.focus(); else if(ult && esN(ult.n) && esE(ult.e)) agregarEst();
     });
     siiDesdeExpediente(true);
     mapa = L.map('mpMapa', {zoomControl: true, attributionControl: true, maxZoom: 21}).setView([-35.55, -71.6], 8);
@@ -14776,14 +14770,42 @@ const MAPA = (()=>{
     mapa.on('click', e => { const h = +q('mpHuso').value || 19, u = aUtm(e.latlng.lat, e.latlng.lng, h); mostrarPunto({lat: e.latlng.lat, lon: e.latlng.lng, e: u.e, n: u.n, huso: h, origen: 'clic', aviso: ''}, false); });
     if(q('mpVertices').value.trim()) dibujar(false);
     if(estaciones) pintarEstaciones(true);
-    /* arrastrar un plano sobre el recuadro */
-    const zp = q('mpPlanoZona');
-    if(zp){
-      zp.addEventListener('dragover', e => { e.preventDefault(); zp.classList.add('sobre'); });
-      zp.addEventListener('dragleave', () => zp.classList.remove('sobre'));
-      zp.addEventListener('drop', e => { e.preventDefault(); zp.classList.remove('sobre'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(f) leerPlano(f); });
-    }
     if(q('mpBuscar').value.trim()) buscar(false);
+  }
+  /* Recuadro «Leer coordenadas de un plano»: sus botones y la tabla funcionan dentro del propio recuadro,
+     así sirve igual en la pestaña Mapa y en Campamentos Serviu (allí se traslada el mismo recuadro). */
+  let planoListo = false;
+  const enCamp = () => { const v = q('campView'); return !!(v && !v.hidden); };
+  function prepararPlano(){
+    const zp = q('mpPlanoZona'); if(planoListo || !zp) return;
+    planoListo = true;
+    zp.addEventListener('click', e => {
+      const ve = e.target.closest('[data-mp-est]');
+      if(ve){
+        if(enCamp()){ const p = estaciones && estaciones.puntos[+ve.dataset.mpEst]; if(p && esN(p.n) && esE(p.e)){ const g = deUtm(p.e, p.n, +q('mpHuso').value || 19, false); CAMP.verPunto(g.lat, g.lon, p.nombre); } }
+        else verEstacion(+ve.dataset.mpEst);
+        return;
+      }
+      if(e.target.closest('[data-mp-est-todos]')){ if(enCamp()) CAMP.inmueble(); else marcadoresEst(true); return; }
+      if(e.target.closest('[data-mp-est-agregar]')){ agregarEst(); return; }
+      const qe = e.target.closest('[data-mp-est-quitar]'); if(qe){ quitarEst(+qe.dataset.mpEstQuitar); return; }
+      if(e.target.closest('[data-mp-est-vert]') && estaciones){ q('mpVertices').value = estValidos().map(p => `${p.nombre}  ${p.e.toFixed(3)}  ${p.n.toFixed(3)}`).join('\n'); dibujar(true); return; }
+      const cpE = e.target.closest('[data-mp-est-copiar]');
+      if(cpE && estaciones){ copiarTexto(estValidos().map(p => `${p.nombre}\tN ${fmt(p.n, 3)}\tE ${fmt(p.e, 3)}`).join('\n')); cpE.textContent = '✔ Copiado'; setTimeout(() => { cpE.textContent = '📋 Copiar'; }, 1400); }
+    });
+    /* edición de la tabla de coordenadas: se aplica al salir de la casilla o con Enter */
+    zp.addEventListener('change', e => { const inp = e.target.closest('[data-mp-ed]'); if(inp) editarEst(inp); });
+    zp.addEventListener('keydown', e => {
+      const inp = e.target.closest && e.target.closest('[data-mp-ed]'); if(!inp || e.key !== 'Enter') return;
+      e.preventDefault(); editarEst(inp);
+      const todos = [...q('mpPlanoRes').querySelectorAll('[data-mp-ed]')], sig = todos[todos.indexOf(inp) + 1];
+      const ult = estaciones && estaciones.puntos[estaciones.puntos.length - 1];
+      if(sig) sig.focus(); else if(ult && esN(ult.n) && esE(ult.e)) agregarEst();
+    });
+    /* arrastrar un plano sobre el recuadro */
+    zp.addEventListener('dragover', e => { e.preventDefault(); zp.classList.add('sobre'); });
+    zp.addEventListener('dragleave', () => zp.classList.remove('sobre'));
+    zp.addEventListener('drop', e => { e.preventDefault(); zp.classList.remove('sobre'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if(f) leerPlano(f); });
   }
   function abrir(){
     iniciar();
@@ -14903,7 +14925,7 @@ const MAPA = (()=>{
     const ok = () => { btn.textContent = '✔'; setTimeout(() => { btn.textContent = '📋'; }, 1200); };
     try{ navigator.clipboard.writeText(t).then(ok, ok); }catch(e){ ok(); }
   }
-  return {get mapa(){ return mapa; }, get estaciones(){ return estaciones; }, escribirAMano, pegarPantallazo, repintarEstaciones: () => pintarEstaciones(false), leerPlano, desdeTexto, extraerCoordenadasPlano, pintarPartes, abrirSii, siiDesdeExpediente, normalizarRol, buscarLugar, abrir, buscar, buscarTexto, dibujar, delLector, limpiarTodo, copiar, agregarVertice, ponerCapa, interpretar, formatos, leerVertices, calcular, aUtm, deUtm, husoNatural, husoMejor};
+  return {get mapa(){ return mapa; }, get estaciones(){ return estaciones; }, prepararPlano, estValidos, escribirAMano, pegarPantallazo, repintarEstaciones: () => pintarEstaciones(false), leerPlano, desdeTexto, extraerCoordenadasPlano, pintarPartes, abrirSii, siiDesdeExpediente, normalizarRol, buscarLugar, abrir, buscar, buscarTexto, dibujar, delLector, limpiarTodo, copiar, agregarVertice, ponerCapa, interpretar, formatos, leerVertices, calcular, aUtm, deUtm, husoNatural, husoMejor};
 })();
 
 
@@ -24680,19 +24702,23 @@ const CAMP = (()=>{
   function verticesExpediente(){
     try{
       const t = val('mpVertices'), h = +val('mpHuso') || 19;
-      if(!t || !t.trim() || typeof MAPA === 'undefined') return [];
+      if(typeof MAPA === 'undefined') return [];
+      const leidos = MAPA.estaciones ? MAPA.estValidos() : [];
+      if(leidos.length) return leidos.map(v => { const g = MAPA.deUtm(v.e, v.n, h, false); return [g.lat, g.lon]; });
+      if(!t || !t.trim()) return [];
       return MAPA.leerVertices(t, h).filter(v => isFinite(v.e) && isFinite(v.n) && v.e > 100000 && v.n > 1000000)
         .map(v => { const g = MAPA.deUtm(v.e, v.n, h, false); return [g.lat, g.lon]; });
     }catch(e){ return []; }
   }
-  function inmueble(){
+  function inmueble(silencio){
     iniciarMapa(); if(!mapaC) return;
     const ll = verticesExpediente(), out = q('cpCercania');
     [capaInm, capaLinea].forEach(l => { if(l) mapaC.removeLayer(l); }); capaInm = capaLinea = null;
-    if(!ll.length){ out.innerHTML = '⚠ Primero dibuja el inmueble en la pestaña <b>Mapa</b> (cuadro de coordenadas del plano o vértices UTM).'; out.className = 'cp-cerca aviso'; return; }
+    if(!ll.length){ if(!silencio){ out.innerHTML = '⚠ Primero lee el plano (📂 Abrir plano o 📋 Pegar pantallazo) o escribe las coordenadas a mano en el recuadro de la izquierda.'; out.className = 'cp-cerca aviso'; } return; }
     const c = [ll.reduce((s, p) => s + p[0], 0) / ll.length, ll.reduce((s, p) => s + p[1], 0) / ll.length];
-    capaInm = L.layerGroup([ll.length >= 3 ? L.polygon(ll, {color: '#ffd400', weight: 3, fillColor: '#ffd400', fillOpacity: .25}) : L.circleMarker(c, {radius: 9, color: '#111', weight: 2, fillColor: '#ffd400', fillOpacity: 1})])
-      .bindTooltip('Inmueble del expediente', {permanent: false}).addTo(mapaC);
+    capaInm = L.layerGroup([ll.length >= 3 ? L.polygon(ll, {color: '#ffd400', weight: 3, fillColor: '#ffd400', fillOpacity: .25}) : L.circleMarker(c, {radius: 9, color: '#111', weight: 2, fillColor: '#ffd400', fillOpacity: 1})]
+      .concat(ll.map(p => L.circleMarker(p, {radius: 4, color: '#111', weight: 1, fillColor: '#ffd400', fillOpacity: 1}))))
+      .bindTooltip('Inmueble del plano', {permanent: false}).addTo(mapaC);
     const conC = DATOS.filter(d => d.lat != null).map(d => ({d, m: Math.min(...ll.concat([c]).map(p => distancia(p, [d.lat, d.lon])))})).sort((a, b) => a.m - b.m);
     const n = conC[0];
     const txt = m => m < 1000 ? Math.round(m).toLocaleString('es-CL') + ' m' : (m / 1000).toLocaleString('es-CL', {maximumFractionDigits: 1}) + ' km';
@@ -24707,7 +24733,17 @@ const CAMP = (()=>{
     }
   }
 
-  return {render, coincidencias, revisarExpediente, cerrarAviso, ver, base, inmueble, DATOS};
+  let marcaPunto = null;
+  function verPunto(lat, lon, nombre){
+    iniciarMapa(); if(!mapaC) return;
+    if(marcaPunto) mapaC.removeLayer(marcaPunto);
+    marcaPunto = L.circleMarker([lat, lon], {radius: 8, color: '#fff', weight: 3, fillColor: '#1f6fd1', fillOpacity: 1}).addTo(mapaC)
+      .bindTooltip(esc(nombre) + ' · ' + lat.toFixed(6) + ', ' + lon.toFixed(6), {permanent: true, direction: 'top', offset: [0, -9]});
+    mapaC.setView([lat, lon], 18);
+    q('cpMapa').scrollIntoView({behavior: 'smooth', block: 'center'});
+  }
+
+  return {render, coincidencias, revisarExpediente, cerrarAviso, ver, verPunto, base, inmueble, DATOS};
 })();
 
 /* ============================================================
