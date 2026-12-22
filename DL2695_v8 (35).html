@@ -16382,7 +16382,7 @@ function avisosInscripcionC(){
   if(pideCuerpo){
     tarjetas.push({tipo: 'cbr', titulo: 'Conservador de Bienes Raíces de ' + escaparHtml(ant), items: [
       ok(`Punto 3 con la forma para Conservadores que piden cuerpo cierto: «cancélense materialmente… de forma <b>${formaCC()}</b> respecto a la superficie a regularizar». Elige <b>Parcial</b> o <b>Total</b> abajo.`)]
-      .concat(cuerpo ? [ok('Se agrega también el cuerpo cierto escrito abajo.')] : [])});
+});
   }
   const campoForma = q('cFormaCCCampo');
   if(campoForma){
@@ -16409,7 +16409,7 @@ function avisosInscripcionC(){
   /* Recuadros que sólo aparecen cuando corresponden. */
   const campoCuerpo = q('cCuerpoCiertoCampo');
   if(campoCuerpo){
-    campoCuerpo.style.display = pideCuerpo || cuerpo ? '' : 'none';
+    campoCuerpo.style.display = 'none';   // la Res. C ya no cita el cuerpo cierto
     q('cCuerpoCierto').classList.remove('c-requerido');
   }
   const campoJur = q('cJurisdiccionCampo');
@@ -16529,11 +16529,11 @@ function cancelacionC(){
      mismo inmueble, en lo pertinente, de forma parcial|total respecto a la superficie a regularizar, la de Fojas …» */
   if(cancelacionCuerpoCiertoC()){
     const libreCC = String(val('cAlcanceCancelacion') || '').trim().replace(/[.,;\s]+$/, '');
-    const f = formula.replace(/(del año [^\s,]+), del Registro/g, '$1 del Registro') + (cuerpo ? `, en lo relativo al cuerpo cierto correspondiente a ${cuerpo}`.replace(/correspondiente a el\b/, 'correspondiente al') : '');
+    /* sin «en lo relativo al cuerpo cierto…»: termina en el Conservador y «subinscribiéndose…» */
+    const f = formula.replace(/(del año [^\s,]+), del Registro/g, '$1 del Registro');
     return `3.- Transcurrido el plazo de dos años, cancélense materialmente y por el sólo ministerio de la ley las inscripciones anteriores relativas al mismo inmueble, en lo pertinente, ${libreCC || 'de forma ' + formaCC() + ' respecto a la superficie a regularizar'}, ${varias ? 'las' : 'la'} de ${f}, subinscribiéndose al margen de ${varias ? 'ellas' : 'ella'} la presente Resolución e Inscripción;`;
   }
   formula = formula.replace(/(del año [^\s,]+) del Registro/g, '$1, del Registro');   // «… del año 2019, del Registro …»
-  if(cuerpo) formula += `, en lo relativo al cuerpo cierto correspondiente a ${cuerpo}`.replace(/correspondiente a el\b/, 'correspondiente al');
   let tipo = val('cAlcanceTipo') || 'parcial';
   if(tipo === 'superficie') tipo = 'parcial';
   /* Cláusula tipo «TOTAL Y PARCIAL DERECHOS»: una inscripción se cancela totalmente
@@ -26275,7 +26275,7 @@ function filasOcrGeneralBase(d){
     f.push({k: 'inscripcion', t: 'Inscripción anterior que se cancela (C)', v: textoInscripcionOcr(d.inscripcion), actual: [val('cFojas'), val('cNumeroInsc'), val('cAnioInsc')].some(Boolean) ? 'Fojas ' + val('cFojas') + ' · N° ' + val('cNumeroInsc') + ' · año ' + val('cAnioInsc') : ''});
     if(d.inscripcion.alcance) f.push({k: 'alcance', t: d.inscripcion.formaCC ? 'Cancelación · Parcial o Total (Conservador de ' + d.inscripcion.cbr + ')' : 'Alcance de la cancelación', v: d.inscripcion.alcance, actual: '', cc: !!d.inscripcion.formaCC,
       nota: d.inscripcion.formaCC ? 'Queda: «…en lo pertinente, de forma ' + d.inscripcion.alcance + ' respecto a la superficie a regularizar, la de Fojas …».' : ''});
-    if(d.cuerpoCierto){
+    if(false && d.cuerpoCierto){   // la Res. C ya no cita el cuerpo cierto
       const pide = CBR_CUERPO_CIERTO.includes(normTxt(d.inscripcion.cbr || val('cCbrAnterior') || ''));
       f.push({k: 'cuerpoCierto', t: 'Cuerpo cierto del inmueble a cancelar · opcional', v: d.cuerpoCierto, actual: val('cCuerpoCierto'),
         marcar: false, nota: 'Si lo marcas, se agrega al final del punto 3: «…en lo relativo al cuerpo cierto correspondiente ' + (/^el\s+/i.test(d.cuerpoCierto) ? d.cuerpoCierto.replace(/^el\s+/i, 'al ') : 'a ' + d.cuerpoCierto) + '».'});
