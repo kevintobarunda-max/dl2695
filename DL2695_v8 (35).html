@@ -696,6 +696,7 @@
     #chkmImpresion .ck-breve .ck-resp{font-size:8.5pt;margin:0 0 1pt;}
     #chkmImpresion .ck-res-negativa{color:#8f1f2a;}
     #chkmImpresion .ck-res-nopuede{color:#4a2163;}
+    #chkmImpresion .ck-intro{font-size:8.5pt;font-weight:600;margin:0 0 3pt;color:#2c3e50;}
     #chkmImpresion .ck-falta{font-size:8pt;color:#a15c00;font-style:italic;margin:0 0 4pt;}
     #chkmImpresion .ck-exp{break-inside:avoid;page-break-inside:avoid;margin-top:8pt;}
     #chkmImpresion .ck-exp h3{font-size:10pt;margin:0 0 3pt;color:#2c3e50;border-left:4px solid #2c3e50;padding-left:5pt;}
@@ -17449,7 +17450,7 @@ const PREGUNTAS_REV = {
   C: {
     vivo:      ['¿La parte solicitante se encuentra con vida?', 'Sí, la parte solicitante se encuentra con vida.', 'No, la parte solicitante falleció: corresponde término anticipado por fallecimiento.'],
     prerol:    ['¿El expediente cuenta con Pre Rol del SII?', 'Sí, el expediente cuenta con Pre Rol del SII.', 'No, el expediente no cuenta con Pre Rol: se debe pedir al SII.'],
-    form7:     ['¿El Formulario N° 7 se incorporó dentro de plazo?', 'Sí, el Formulario N° 7 se incorporó dentro de plazo.', 'No, el Formulario N° 7 no se incorporó dentro de plazo.'],
+    form7:     ['¿El Formulario N° 7 se incorporó dentro de plazo?', 'Sí, el Formulario N° 7 se incorporó dentro de plazo.', 'No, el Formulario N° 7 no consta o no se incorporó dentro de plazo.'],
     archivado: ['¿El expediente está vigente (no archivado)?', 'Sí, el expediente no está archivado.', 'No, el expediente está archivado: se debe desarchivar mediante resolución de desarchivo.'],
     rolMatriz: ['¿El Pre Rol se otorgó con el rol correcto?', 'Sí, el Pre Rol coincide con el rol que ampara la propiedad y con el indicado en la Resolución B.', 'No, el Pre Rol no coincide con el rol que ampara la propiedad o con el de la Resolución B: pedir su rectificación al SII.'],
     dom:       ['¿Se ofició a la DOM y consta su respuesta (cuando corresponde)?', 'Sí, se ofició a la DOM y consta su respuesta, o no corresponde oficiar.', 'No, falta oficiar a la DOM o su respuesta: si reitera sin respuesta, se resuelve con los antecedentes del expediente.'],
@@ -17478,8 +17479,21 @@ const PREGUNTAS_REV = {
 };
 function revPregunta(modo, x){ const p = (PREGUNTAS_REV[modo] || {})[x.k]; return p ? p[0] : x.t; }
 /* Respuesta escrita según la marca: ✓ → afirmativa, ✗ → negativa; vacío si no está contestada. */
-function revRespuesta(modo, k, e, resultado){
+/* Motivos (preguntas con ✗) en forma breve: «la parte solicitante falleció», «el expediente está archivado»… */
+function revMotivos(modo, items){
+  return revLista(modo).filter(x => !x.final && ((items || {})[x.k] || {}).e === 'falla').map(x => {
+    const p = (PREGUNTAS_REV[modo] || {})[x.k];
+    return p ? p[2].replace(/^No,\s*/, '').replace(/:.*$/, '').replace(/\.$/, '') : x.t;
+  });
+}
+const listaMotivos = m => m.length <= 1 ? (m[0] || '') : m.slice(0, -1).join('; ') + ', y ' + m[m.length - 1];
+function revRespuesta(modo, k, e, resultado, items){
   const p = (PREGUNTAS_REV[modo] || {})[k]; if(!p || !e) return '';
+  if(e === 'falla' && k === 'hecha' && resultado === 'nopuede'){
+    const m = revMotivos(modo, items);
+    const base = p[2].replace(/aún no está finalizada\.$/, 'no se puede realizar');
+    return m.length ? base + (m.length === 1 ? ' porque ' : ' por los siguientes motivos: ') + listaMotivos(m) + '.' : base + '.';
+  }
   if(e === 'hecho') return k === 'hecha' && ['positiva', 'negativa'].includes(resultado) ? p[1].replace(/\.$/, ', en sentido ' + (resultado === 'negativa' ? 'negativo' : 'positivo') + '.') : p[1];
   if(e === 'falla' && k === 'hecha' && resultado === 'nopuede') return p[2].replace(/aún no está finalizada\.$/, 'no se puede realizar.');
   return e === 'falla' ? p[2] : '';
@@ -17691,7 +17705,7 @@ function chkmDatos(ent){
     if(x.sec) sec = x.sec;
     const it = r.items[x.k] || {};
     const est = positiva || it.e === 'hecho' ? 'hecho' : it.e === 'falla' ? 'falla' : '';
-    return {k: x.k, sec, nuevaSec: !!x.sec, t: x.t, q: revPregunta(ent.modo, x), resp: revRespuesta(ent.modo, x.k, est, r.resultado), s: x.s || '', e: est, n: it.n || '', sug: (ent.sug || {})[x.k] || '', final: !!x.final};
+    return {k: x.k, sec, nuevaSec: !!x.sec, t: x.t, q: revPregunta(ent.modo, x), resp: revRespuesta(ent.modo, x.k, est, r.resultado, r.items), s: x.s || '', e: est, n: it.n || '', sug: (ent.sug || {})[x.k] || '', final: !!x.final};
   });
   const hechos = puntos.filter(p => p.e === 'hecho').length, fallas = puntos.filter(p => p.e === 'falla').length;
   const terminada = (puntos.find(p => p.final) || {}).e === 'hecho';
@@ -17803,9 +17817,10 @@ function chkmPdf(sel){
      (✗) y lo que se anotó; sin repetir las demás preguntas. */
   const bloqueBreve = (x, d, n) => {
     const filas = d.puntos.filter(p => !p.final && (p.e === 'falla' || (!p.e && p.n)));
+    const intro = d.resultado === 'nopuede' ? `No se puede realizar la ${x.modo === 'B' ? 'Resolución B' : 'Resolución C'} por ${filas.length === 1 ? 'el siguiente motivo' : 'los siguientes motivos'}:` : `Resolución negativa por ${filas.length === 1 ? 'el siguiente punto' : 'los siguientes puntos'}:`;
     return `<div class="ck-exp ck-breve${n === 0 ? ' ck-salto' : ''}"><h3>Exp. N° ${e(x.exp)} · ${chkmEtapa(x.modo)} · <b class="ck-res-${d.resultado}">${e(revcResTxt(d.resultado).toUpperCase())}</b> <span>— ${datosCab(x, d).replace(/ · $/, '')}</span></h3>`
-      + (filas.length ? `<table><thead><tr><th style="width:18pt">✗</th><th>Punto que no corresponde</th><th style="width:34%">Notas</th></tr></thead><tbody>`
-        + filas.map(p => `<tr class="falla"><td class="c">✗</td><td><b class="ck-resp falla">${e(p.resp || p.q)}</b><small>${e(p.sec.replace(/^[IVX]+\.\s*/, ''))} · ${e(p.q)}</small></td><td>${e(p.n)}</td></tr>`).join('')
+      + (filas.length ? `<p class="ck-intro">${intro}</p><table><thead><tr><th style="width:18pt">N°</th><th>${d.resultado === 'nopuede' ? 'Motivo' : 'Punto que no corresponde'}</th><th style="width:34%">Notas</th></tr></thead><tbody>`
+        + filas.map((p, i) => `<tr class="falla"><td class="c">${i + 1}</td><td><b class="ck-resp falla">${e(p.resp || p.q)}</b><small>${e(p.sec.replace(/^[IVX]+\.\s*/, ''))} · ${e(p.q)}</small></td><td>${e(p.n)}</td></tr>`).join('')
         + `</tbody></table>` : '<p class="ck-falta">Falta marcar con ✗ el punto que no corresponde.</p>')
       + obsHtml(d) + '</div>';
   };
@@ -17944,7 +17959,7 @@ function renderRevisionC(forzar){
         return (x.sec ? `<tr class="revc-sec"><td colspan="4">${esc(x.sec)}</td></tr>` : '') + `<tr class="${it.e || ''}${x.final ? ' final' : ''}">
           <td class="c"><input type="checkbox" ${it.e === 'hecho' ? 'checked' : ''} onchange="revcMarcar('${x.k}', this.checked)" aria-label="${esc(x.t)}: sí" title="Sí"></td>
           <td class="f"><button type="button" class="revc-falla ${it.e === 'falla' ? 'on' : ''}" onclick="revcFalla('${x.k}')" title="No" aria-label="${esc(x.t)}: no">✗</button></td>
-          <td><span class="revc-pto">${esc(revPregunta(_revModo, x))}${x.s ? '<small>' + esc(x.s) + '</small>' : ''}${it.e ? '<small class="revc-resp ' + it.e + '">' + (it.e === 'hecho' ? '✓ ' : '✗ ') + esc(revRespuesta(_revModo, x.k, it.e, r.resultado)) + '</small>' : ''}${x.auto && sug ? '<small class="revc-auto">→ ' + esc(sug) + '</small>' : ''}</span>${x.final ? `<span class="revc-res" role="group" aria-label="Resultado">`
+          <td><span class="revc-pto">${esc(revPregunta(_revModo, x))}${x.s ? '<small>' + esc(x.s) + '</small>' : ''}${it.e ? '<small class="revc-resp ' + it.e + '">' + (it.e === 'hecho' ? '✓ ' : '✗ ') + esc(revRespuesta(_revModo, x.k, it.e, r.resultado, r.items)) + '</small>' : ''}${x.auto && sug ? '<small class="revc-auto">→ ' + esc(sug) + '</small>' : ''}</span>${x.final ? `<span class="revc-res" role="group" aria-label="Resultado">`
             + `<button type="button" class="pos ${r.resultado === 'positiva' ? 'on' : ''}" onclick="revcResultado('positiva')">✓ Positiva</button>`
             + `<button type="button" class="neg ${r.resultado === 'negativa' ? 'on' : ''}" onclick="revcResultado('negativa')">✕ Negativa</button>`
             + `<button type="button" class="nop ${r.resultado === 'nopuede' ? 'on' : ''}" onclick="revcResultado('nopuede')" title="La resolución no se puede realizar">⛔ No se puede realizar</button></span>`
