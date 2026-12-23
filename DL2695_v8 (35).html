@@ -182,13 +182,15 @@
   }
   nav.tabs .tab-sep{width:1px;align-self:stretch;background:rgba(255,255,255,.18);margin:0 5px;}
 
+  /* Los cortes por ancho (< 1180 px) están multiplicados por 0,7: con la ventana angosta (pantalla dividida)
+     todo se achica solo (zoom automático), así que el diseño se reacomoda según el ancho que de verdad ocupa. */
   /* ---------- Layout ---------- */
   .layout{
     max-width:1400px;margin:0 auto;padding:22px;
     display:grid;grid-template-columns:360px 1fr;gap:20px;
     align-items:start;
   }
-  @media (max-width:980px){
+  @media (max-width:686px){
     .layout{grid-template-columns:1fr;}
   }
   /* Divisor arrastrable entre los datos y la vista previa */
@@ -218,7 +220,7 @@
   :root{--alto-header:63px;}
   #layoutMain > #sidePanel{position:sticky;top:calc(var(--alto-header) + 10px);align-self:start;
     max-height:calc(100vh - var(--alto-header) - 20px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;}
-  @media (max-width:980px){ #layoutMain > #sidePanel{position:static;max-height:none;overflow:visible;} }
+  @media (max-width:686px){ #layoutMain > #sidePanel{position:static;max-height:none;overflow:visible;} }
   /* En la Verificación solo se elige el origen; los detalles quedan en el Informe Jurídico 1 */
   #fsOrigenPosesion .h-ver{display:none;}
   #fsOrigenPosesion.solo-origen .h-inf{display:none;}
@@ -262,7 +264,7 @@
   .vs-tabla th{background:#e8edf6;font-size:11.5px;} .vs-tabla tr.sub th{background:#f1f4fa;font-weight:600;}
   .vs-tabla td.ok{background:#eaf6ee;} .vs-tabla td.dif{background:#fdecea;} .vs-tabla td.ap{background:#fff6e0;}
   .vs-vacio{color:#667;padding:20px;text-align:center;}
-  @media (max-width:900px){.visor-main{grid-template-columns:1fr;}}
+  @media (max-width:630px){.visor-main{grid-template-columns:1fr;}}
   .img-thumbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
   .img-th{position:relative;width:72px;height:72px;border:1px solid #cfd6e4;border-radius:6px;overflow:hidden;background:#f3f5f9;cursor:zoom-in;}
   .img-th img{width:100%;height:100%;object-fit:cover;display:block;}
@@ -276,7 +278,7 @@
   .splitter{cursor:col-resize;align-self:stretch;position:relative;touch-action:none;user-select:none;min-height:200px;}
   .splitter::after{content:"";position:absolute;left:4px;top:0;bottom:0;width:4px;border-radius:4px;background:rgba(255,255,255,.22);transition:background .15s;}
   .splitter:hover::after,.splitter.arrastrando::after{background:var(--rojo);}
-  @media (max-width:980px){ #layoutMain{grid-template-columns:1fr;} .splitter{display:none;} }
+  @media (max-width:686px){ #layoutMain{grid-template-columns:1fr;} .splitter{display:none;} }
   .paper{max-width:none !important;}
   .copiar-partes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 20px;background:#f6f4ec;border-top:1px solid #e6e2d3;}
   .copiar-partes:empty{display:none;}
@@ -317,7 +319,7 @@
   .vp-fila > .copiar-partes .btn{border:none;background:transparent;color:#3d4a5c;font-weight:500;font-size:14px;padding:5px 7px !important;border-radius:5px;box-shadow:none;min-height:0;}
   .vp-fila > .copiar-partes .btn:hover{background:rgba(26,51,90,.07);color:var(--azul-900);}
   .vp-fila > .copiar-partes .btn.activo{background:rgba(255,226,122,.55);color:var(--azul-900);font-weight:600;}
-  @media (max-width:1100px){
+  @media (max-width:770px){
     .vp-fila{flex-direction:column;align-items:stretch;}
     .vp-fila > .copiar-partes{order:-1;flex:none;width:auto;flex-direction:row;flex-wrap:wrap;position:static;max-height:none;border-left:none;border-bottom:1px solid #e6e2d3;}
     .vp-fila > .copiar-partes .cp-grupo{flex-direction:row;flex-wrap:wrap;align-items:center;}
@@ -383,7 +385,7 @@
   .bit-card .panel-head h2{display:flex;align-items:center;gap:8px;}
   .bit-num{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--azul-900);color:#fff;font-size:11.5px;letter-spacing:0;}
   .bit-form{display:grid;grid-template-columns:1fr 1fr 2fr 1fr;gap:10px;}
-  @media (max-width:900px){ .bit-form{grid-template-columns:1fr 1fr;} }
+  @media (max-width:630px){ .bit-form{grid-template-columns:1fr 1fr;} }
   .bit-ayuda{font-weight:400;font-size:11.5px;color:var(--tinta-suave);line-height:1.45;}
   .bit-aviso{font-size:12px;color:var(--tinta-suave);margin:-2px 0 8px;}
   .bit-acciones{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
@@ -507,7 +509,7 @@
   .c-fila3{grid-template-columns:1.3fr 1fr 1fr;}
   .c-fila4{grid-template-columns:1fr 1fr 1fr 1.6fr;}
   .c-insc-tit{font-weight:700;font-size:12.5px;margin:10px 0 4px;color:var(--azul,#1f3a5f);display:flex;justify-content:space-between;align-items:center;}
-  @media (max-width:900px){ .c-fila,.c-fila3,.c-fila4{grid-template-columns:1fr 1fr;} }
+  @media (max-width:630px){ .c-fila,.c-fila3,.c-fila4{grid-template-columns:1fr 1fr;} }
   .c-pre{display:flex;align-items:stretch;}
   .c-pre span{display:flex;align-items:center;padding:0 9px;border:1px solid #d7dbe2;border-right:none;border-radius:8px 0 0 8px;background:#f1f3f7;font-size:13px;color:var(--tinta-suave);font-weight:600;}
   .c-pre input{border-radius:0 8px 8px 0 !important;}
@@ -542,11 +544,14 @@
   .revc-tabla td.c{width:28px;text-align:center;}
   .revc-tabla td.c input{width:17px;height:17px;cursor:pointer;margin:0;}
   .revc-tabla td.f{width:34px;text-align:center;}
-  .revc-falla{border:1px solid #d9cf9e;background:#fff;border-radius:6px;cursor:pointer;font-size:12px;padding:1px 5px;opacity:.45;}
-  .revc-falla.on{background:#fff4cf;border-color:#c8a21b;opacity:1;}
+  .revc-falla{border:1.5px solid #d7b9bd;background:#fff;color:#b02a37;border-radius:5px;cursor:pointer;font-size:13px;font-weight:800;line-height:1;width:20px;height:20px;padding:0;opacity:.5;}
+  .revc-falla:hover{opacity:1;}
+  .revc-falla.on{background:#b02a37;border-color:#b02a37;color:#fff;opacity:1;}
+  .revc-tabla th.c,.revc-tabla th.f{text-align:center;padding:5px 2px;}
   .revc-tabla tr.hecho td{background:#f4eefb;}
   .revc-tabla tr.hecho .revc-pto{color:#5e3a86;}
-  .revc-tabla tr.falla td{background:#fffaea;}
+  .revc-tabla tr.falla td{background:#fdecee;}
+  .revc-tabla tr.falla .revc-pto{color:#8f1f2a;}
   .revc-pto{font-weight:600;color:var(--tinta);}
   .revc-pto small{display:block;font-weight:400;font-size:10.5px;color:var(--tinta-suave);}
   .revc-tabla tr.final .revc-pto{font-weight:800;text-transform:uppercase;}
@@ -610,7 +615,7 @@
   .bit-checklist .bit-grupo{grid-column:1/-1;font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--rojo-dark);
     margin:6px 0 1px;padding-top:5px;border-top:1px solid var(--gris-200);}
   .bit-checklist .bit-grupo:first-child{margin-top:0;padding-top:0;border-top:none;}
-  @media (max-width:520px){.bit-checklist{grid-template-columns:1fr;}}
+  @media (max-width:364px){.bit-checklist{grid-template-columns:1fr;}}
   .bit-tbl{border-collapse:collapse;width:100%;font-size:12px;}
   .bit-tbl th,.bit-tbl td{border:1px solid var(--gris-200);padding:4px 6px;text-align:left;vertical-align:top;}
   .bit-tbl th{background:var(--gris-100);font-weight:600;position:sticky;top:0;}
@@ -789,7 +794,7 @@
   .paper-wrap{padding:20px;background:#e9e7df;}
   /* ---- vista previa tipo documento ---- */
   .rep-formas{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
-  @media (max-width:900px){ .rep-formas{grid-template-columns:1fr;} }
+  @media (max-width:630px){ .rep-formas{grid-template-columns:1fr;} }
   .rep-forma{display:flex;gap:8px;align-items:flex-start;border:1px solid #ddd6c4;border-radius:8px;padding:7px 9px;background:#fff;cursor:pointer;font-size:12.5px;line-height:1.35;}
   .rep-forma input{width:auto;margin-top:2px;}
   .rep-forma small{color:var(--tinta-suave);font-size:11.5px;}
@@ -1140,12 +1145,12 @@ body[data-documento="resolucionRep"][data-rep-fundamentos-auto="no"] #sidePanel 
   body:is([data-documento="resolucionFallecimiento"],[data-documento="notificacionFallecimiento"]) .marca-fallecimiento { display:block; box-sizing:border-box; height:166.85pt; padding:70.85pt 0 0 85.05pt; }
   .marca-fallecimiento img { display:block; width:105.65pt; height:96pt; }
   body:is([data-documento="resolucionFallecimiento"],[data-documento="notificacionFallecimiento"]) #previewMirror { top:calc(166.85pt + 8px); }
-  @media (max-width: 800px) {
+  @media (max-width: 560px) {
     body:is([data-documento="resolucionFallecimiento"],[data-documento="notificacionFallecimiento"]) #previewMirror { top:calc(166.85pt + 5px) !important; }
   }
   body[data-documento="resolucionFallecimiento"] .marca-fallecimiento { height:117.2pt; padding:21.2pt 0 0 34.05pt; }
   body[data-documento="resolucionFallecimiento"] #previewMirror { top:calc(117.2pt + 8px) !important; }
-  @media (max-width:800px) {
+  @media (max-width:560px) {
     body[data-documento="resolucionFallecimiento"] #previewMirror { top:calc(117.2pt + 5px) !important; }
   }
 
@@ -1156,7 +1161,7 @@ body[data-documento="resolucionRep"][data-rep-fundamentos-auto="no"] #sidePanel 
   .reloj-mini{order:2;margin-left:auto;display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end;font-size:11px;font-variant-numeric:tabular-nums}
   .reloj-mini button{background:#fff;color:#14345a;border:0;border-radius:5px;padding:3px 8px;font-weight:650;cursor:pointer}.reloj-mini button:disabled{opacity:.5;cursor:default}
   .header-inner .save-bar{flex-wrap:wrap;margin-left:0;max-width:100%}
-  @media(max-width:850px){.reloj-mini{flex:1 1 100%}}
+  @media(max-width:595px){.reloj-mini{flex:1 1 100%}}
   .header-inner .reloj-mini{display:grid;gap:4px;justify-content:end}
   .reloj-acciones{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
   .reloj-display{justify-self:end;display:flex;flex-wrap:wrap;gap:2px 10px;max-width:100%;background:#101c2b;border:1px solid #4b6478;border-radius:6px;padding:2px 6px}
@@ -1257,7 +1262,7 @@ body[data-documento="resolucionRep"][data-rep-fundamentos-auto="no"] #sidePanel 
 .ai-vacio{margin:0;padding:18px;text-align:center;color:#778;border:1px dashed #ccd5e0;border-radius:8px;font-size:13px}
 .ai-pie{align-items:center}.ai-pie #aiResumen{margin-right:auto;font-size:13px;color:#345}.ai-mal{color:#b3261e;font-weight:700}.ai-sinp{color:#9a6400}
 .ai-link{border:0;background:none;color:#1f4e8c;cursor:pointer;font-size:12px;text-decoration:underline;padding:0}
-@media (max-width:860px){.ai-pasos{grid-template-columns:1fr}}
+@media (max-width:602px){.ai-pasos{grid-template-columns:1fr}}
 </style>
 <style>
 #sidePanel[data-campos]:not([data-campos~="ampara"]) [data-lateral="ampara"],
@@ -1325,7 +1330,7 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
   #btnNuevoExp{padding:3px 10px !important}
   #avisoGuardado{max-width:150px;overflow:hidden;text-overflow:ellipsis}
 }
-@media(max-width:1100px){.header-inner .reloj-mini{flex-wrap:wrap !important;justify-content:flex-end}}
+@media(max-width:770px){.header-inner .reloj-mini{flex-wrap:wrap !important;justify-content:flex-end}}
 </style>
 <style>
   /* ===== Zoom general y vista para notebook (pantalla horizontal) ===== */
@@ -1345,6 +1350,7 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
   .zoom-global button{border:0;background:none;color:#fff;font-weight:800;cursor:pointer;height:100%;padding:0 10px;font-size:15px;line-height:1;}
   .zoom-global button:hover{background:rgba(255,255,255,.2);}
   .zoom-global button:disabled{opacity:.35;cursor:default;background:none;}
+  .zoom-global .zg-valor.zg-auto::after{content:"auto";display:block;font-size:7.5px;font-weight:700;letter-spacing:.06em;opacity:.75;line-height:1;margin-top:-1px;}
   .zoom-global .zg-valor{font-size:11.5px;font-weight:700;min-width:44px;padding:0 4px;border-left:1px solid rgba(255,255,255,.3);
     border-right:1px solid rgba(255,255,255,.3);font-variant-numeric:tabular-nums;}
   /* Mejor uso del espacio: márgenes más finos en notebook */
@@ -1365,8 +1371,12 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
     display:flex;align-items:center;justify-content:center;}
   .lado-riel .lr-txt{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;}
   .lado-riel:hover .lr-flecha{background:#e3eaf5;}
-  @media (max-width:980px){ body.lado-oculto #layoutMain{grid-template-columns:1fr;} body.lado-oculto .lado-riel{flex-direction:row;justify-content:center;} body.lado-oculto .lado-riel .lr-txt{writing-mode:horizontal-tb;transform:none;} }
+  @media (max-width:686px){ body.lado-oculto #layoutMain{grid-template-columns:1fr;} body.lado-oculto .lado-riel{flex-direction:row;justify-content:center;} body.lado-oculto .lado-riel .lr-txt{writing-mode:horizontal-tb;transform:none;} }
   @media print{ .zoom-global{display:none !important;} }
+  /* Los mapas (Leaflet y 3D) quedan en su propia capa: sus botones y teselas ya no se montan sobre la barra
+     superior, los menús desplegables ni las ventanas al desplazar la página. */
+  .leaflet-container,.maplibregl-map{isolation:isolate;z-index:0;}
+  .leaflet-container{position:relative;}
 </style>
 </head>
 <body>
@@ -1891,7 +1901,7 @@ window.addEventListener('load', () => {
   .perfil-ultimo{margin:0 0 12px;}
   .perfil-chip{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;border-radius:999px;padding:2px 10px;font-size:11px;cursor:pointer;white-space:nowrap;}
   body:not([data-perfil="abogado"]) [data-solo-abogado]{display:none !important;}
-  @media (max-width:520px){ .perfil-roles,.perfil-nombres{grid-template-columns:1fr;} }
+  @media (max-width:364px){ .perfil-roles,.perfil-nombres{grid-template-columns:1fr;} }
 </style>
 <div class="perfil-ovl" id="perfilOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="perfilTitulo">
   <div class="perfil-box">
@@ -4343,7 +4353,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .mp-lugares button:hover{background:#eaf1fb;border-color:#9fb3cf;}
   .leaflet-tooltip.mp-etq{background:rgba(17,24,39,.82);color:#fff;border:0;box-shadow:none;font-weight:700;font-size:11px;padding:1px 5px;}
   .leaflet-tooltip.mp-etq:before{display:none;}
-  @media (max-width: 980px){ .mp-wrap{grid-template-columns:1fr;} .mp-col-mapa{position:static;} }
+  @media (max-width: 686px){ .mp-wrap{grid-template-columns:1fr;} .mp-col-mapa{position:static;} }
 </style>
 <section id="mapaView" hidden>
   <section class="panel">
@@ -4505,7 +4515,7 @@ return maplibregl$1;
 <style>
   #cuotaView{padding:14px 16px;}
   .ch-wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start;}
-  @media (max-width:1000px){ .ch-wrap{grid-template-columns:1fr;} }
+  @media (max-width:700px){ .ch-wrap{grid-template-columns:1fr;} }
   .ch-nodo{border:1px solid #e3ddcc;border-radius:8px;padding:8px;margin:0 0 8px;background:#fff;}
   .ch-fila{display:grid;grid-template-columns:minmax(120px,1.6fr) minmax(110px,1fr) minmax(130px,1.2fr) auto;gap:6px;align-items:center;}
   .ch-fila input,.ch-fila select{width:100%;min-width:0;font-size:12.5px;padding:5px 6px;}
@@ -17453,7 +17463,7 @@ function revcSugerencia(k){
   }catch(e){}
   return '';
 }
-/* Casilla marcada = hecho; ⚠ = algo le falla (se excluyen entre sí). */
+/* Cada punto se responde con ✓ (hecho) o ✗ (no se puede hacer); se excluyen entre sí. */
 function revcMarcar(k, hecho){
   const r = revisionCDe(val('expN')), it = r.items[k] || (r.items[k] = {e: '', n: ''});
   it.e = hecho ? 'hecho' : '';
@@ -17514,7 +17524,7 @@ function actualizarProgresoRevision(){
     const el = q(id); if(!el) return;
     const lista = revLista(modo), r = revisionCDe(val('expN'), modo);
     const h = lista.filter(x => (r.items[x.k] || {}).e === 'hecho').length, f = lista.filter(x => (r.items[x.k] || {}).e === 'falla').length;
-    el.textContent = '· ' + h + '/' + lista.length + ' hechos' + (f ? ' · ' + f + ' con falla' : '') + (r.resultado && (r.items.hecha || {}).e === 'hecho' ? ' · ' + revcResTxt(r.resultado) : '');
+    el.textContent = '· ' + h + '/' + lista.length + ' hechos' + (f ? ' · ' + f + ' no se ' + (f === 1 ? 'puede' : 'pueden') : '') + (r.resultado && (r.items.hecha || {}).e === 'hecho' ? ' · ' + revcResTxt(r.resultado) : '');
   });
 }
 /* ---------- Checklist masivo ----------
@@ -17611,7 +17621,7 @@ function chkmDatos(ent){
   return {puntos, hechos, fallas, pend: puntos.length - hechos - fallas, total: puntos.length, obs: r.obs || '', terminada, resultado: terminada ? (r.resultado || '') : ''};
 }
 const chkmEtapa = m => m === 'B' ? 'Etapa B' : 'Resolución C';
-const chkmEstado = e => e === 'hecho' ? 'Hecho' : e === 'falla' ? 'Con falla' : 'Pendiente';
+const chkmEstado = e => e === 'hecho' ? '✓ Hecho' : e === 'falla' ? '✗ No se puede' : 'Pendiente';
 function chkmSeleccion(){
   const f = q('chkmEtapa') ? q('chkmEtapa').value : '';
   return chkmLista().map((x, i) => Object.assign({i}, x)).filter(x => !f || x.modo === f)
@@ -17624,7 +17634,7 @@ function renderChkMasivo(){
   const tot = chkmLista().length;
   q('chkmProg').textContent = tot ? (sel.length === tot ? tot : sel.length + ' de ' + tot) + ' checklist' + (tot === 1 ? '' : 's') : '';
   if(!sel.length){ cont.innerHTML = `<div class="chkm-vacio">${tot ? 'Ningún checklist de esa etapa.' : 'La lista está vacía. Abre el checklist de un expediente y pulsa «➕ Agregar al checklist masivo», o usa «Agregar todos los que tienen checklist».'}</div>`; return; }
-  cont.innerHTML = `<table class="revc-tabla chkm-tabla"><thead><tr><th>Exp. N°</th><th>Etapa</th><th>Solicitante</th><th>Comuna</th><th>Avance</th><th>Finalizada</th><th>Con falla</th><th></th></tr></thead><tbody>`
+  cont.innerHTML = `<table class="revc-tabla chkm-tabla"><thead><tr><th>Exp. N°</th><th>Etapa</th><th>Solicitante</th><th>Comuna</th><th>Avance</th><th>Finalizada</th><th>✗ No se puede</th><th></th></tr></thead><tbody>`
     + sel.map(x => {
       const d = chkmDatos(x), pct = Math.round(d.hechos / d.total * 100);
       const fallas = d.puntos.filter(p => p.e === 'falla').map(p => p.t);
@@ -17632,7 +17642,7 @@ function renderChkMasivo(){
         + `<td>${esc(x.nombre || '—')}${x.rut ? '<br><small>RUT ' + esc(x.rut) + '</small>' : ''}</td><td>${esc(x.comuna || '—')}</td>`
         + `<td class="c"><span class="chkm-bar"><i style="width:${pct}%"></i></span>${d.hechos}/${d.total}</td>`
         + `<td class="c">${d.resultado ? `<span class="chkm-res ${d.resultado}">${d.resultado === 'positiva' ? '✓' : '✕'} ${revcResTxt(d.resultado)}</span>` : d.terminada ? 'Sí' : '—'}</td>`
-        + `<td>${fallas.length ? '<span class="chkm-falla">⚠ ' + fallas.map(esc).join(' · ') + '</span>' : '—'}</td>`
+        + `<td>${fallas.length ? '<span class="chkm-falla">✗ ' + fallas.map(esc).join(' · ') + '</span>' : '—'}</td>`
         + `<td class="c"><button type="button" class="revc-x" title="Quitar del masivo" aria-label="Quitar" onclick="chkmQuitar(${x.i})">✕</button></td></tr>`;
     }).join('') + '</tbody></table>';
 }
@@ -17656,17 +17666,17 @@ function chkmPdf(sel){
   const abogado = (perfilActual() || {}).nombre || '';
   const filtro = q('chkmEtapa') ? q('chkmEtapa').value : '';
   const datos = sel.map(x => ({x, d: chkmDatos(x)}));
-  const marca = p => p.e === 'hecho' ? '✓' : p.e === 'falla' ? '⚠' : '☐';
+  const marca = p => p.e === 'hecho' ? '✓' : p.e === 'falla' ? '✗' : '☐';
   cont.innerHTML = `<div class="ck-cab"><div><h1>CHECKLIST MASIVO${filtro ? ' · ' + e(chkmEtapa(filtro).toUpperCase()) : ''}</h1><h2>D.L. N° 2.695 · ${datos.length} checklist${datos.length === 1 ? '' : 's'}</h2></div>`
     + `<div class="ck-meta">Unidad de Regularización · SEREMI de Bienes Nacionales, Región del Maule<br>${abogado ? 'Abogado/a: ' + e(abogado) + ' · ' : ''}Exportado el ${e(fecha)}</div></div>`
-    + `<table><thead><tr><th>Exp. N°</th><th>Etapa</th><th>Solicitante</th><th>Comuna</th><th>Avance</th><th>Finalizada</th><th>Puntos con falla</th><th>Pendientes</th></tr></thead><tbody>`
+    + `<table><thead><tr><th>Exp. N°</th><th>Etapa</th><th>Solicitante</th><th>Comuna</th><th>Avance</th><th>Finalizada</th><th>✗ No se pueden</th><th>Pendientes</th></tr></thead><tbody>`
     + datos.map(({x, d}) => `<tr class="${d.terminada ? 'hecho' : d.fallas ? 'falla' : ''}"><td><b>${e(x.exp)}</b></td><td class="c">${chkmEtapa(x.modo)}</td><td>${e(x.nombre || '—')}</td><td>${e(x.comuna || '—')}</td>`
       + `<td class="c"><span class="bar"><i style="width:${Math.round(d.hechos / d.total * 100)}%"></i></span>${d.hechos}/${d.total}</td>`
       + `<td class="c"><b style="color:${d.resultado === 'negativa' ? '#8f1f2a' : '#1e5e22'}">${d.resultado ? revcResTxt(d.resultado) : d.terminada ? 'Sí' : '—'}</b></td>`
       + `<td>${d.puntos.filter(p => p.e === 'falla').map(p => e(p.t)).join('<br>') || '—'}</td><td class="c">${d.pend}</td></tr>`).join('')
     + `</tbody></table>`
-    + datos.map(({x, d}, n) => `<div class="ck-exp${n === 0 ? ' ck-salto' : ''}"><h3>Exp. N° ${e(x.exp)} · ${chkmEtapa(x.modo)} <span>— ${e(x.nombre || '—')}${x.rut ? ' · RUT ' + e(x.rut) : ''}${x.comuna ? ' · ' + e(x.comuna) : ''} · ${d.hechos}/${d.total} hechos${d.fallas ? ' · ' + d.fallas + ' con falla' : ''}</span></h3>`
-      + `<table><thead><tr><th style="width:18pt">✓</th><th>Punto</th><th style="width:52pt">Estado</th><th style="width:38%">Notas</th></tr></thead><tbody>`
+    + datos.map(({x, d}, n) => `<div class="ck-exp${n === 0 ? ' ck-salto' : ''}"><h3>Exp. N° ${e(x.exp)} · ${chkmEtapa(x.modo)} <span>— ${e(x.nombre || '—')}${x.rut ? ' · RUT ' + e(x.rut) : ''}${x.comuna ? ' · ' + e(x.comuna) : ''} · ${d.hechos}/${d.total} hechos${d.fallas ? ' · ' + d.fallas + ' no se ' + (d.fallas === 1 ? 'puede' : 'pueden') : ''}</span></h3>`
+      + `<table><thead><tr><th style="width:28pt;white-space:nowrap">✓ / ✗</th><th>Punto</th><th style="width:62pt">Estado</th><th style="width:38%">Notas</th></tr></thead><tbody>`
       + d.puntos.map(p => (p.nuevaSec ? `<tr class="sec"><td colspan="4">${e(p.sec)}</td></tr>` : '')
         + `<tr class="${p.e}"><td class="c">${marca(p)}</td><td>${e(p.t)}${p.sug ? '<small>→ ' + e(p.sug) + '</small>' : ''}</td><td class="c">${chkmEstado(p.e)}${p.final && d.resultado ? '<br><b>' + revcResTxt(d.resultado) + '</b>' : ''}</td><td>${e(p.n)}</td></tr>`).join('')
       + `</tbody></table>${d.obs ? '<div class="ck-obs"><b>Observaciones:</b> ' + e(d.obs) + '</div>' : ''}</div>`).join('');
@@ -17697,8 +17707,8 @@ async function chkmExcel(sel){
   const datos = sel.map(e => ({e, d: chkmDatos(e)}));
   const resumen = hoja([
     {t: 'N° Expediente', w: 14}, {t: 'Etapa', w: 13}, {t: 'Solicitante', w: 34}, {t: 'RUT', w: 13}, {t: 'Comuna', w: 14},
-    {t: 'Hechos', w: 9}, {t: 'Con falla', w: 9}, {t: 'Pendientes', w: 10}, {t: 'Avance %', w: 10}, {t: 'Finalizada', w: 11}, {t: 'Resultado', w: 11},
-    {t: 'Puntos con falla', w: 40}, {t: 'Puntos pendientes', w: 50}, {t: 'Observaciones', w: 40}
+    {t: 'Hechos (✓)', w: 10}, {t: 'No se pueden (✗)', w: 11}, {t: 'Pendientes', w: 10}, {t: 'Avance %', w: 10}, {t: 'Finalizada', w: 11}, {t: 'Resultado', w: 11},
+    {t: 'Puntos que no se pueden (✗)', w: 40}, {t: 'Puntos pendientes', w: 50}, {t: 'Observaciones', w: 40}
   ], datos.map(({e, d}) => ({s: d.terminada ? 3 : d.fallas ? 4 : 2, v: [
     /^\d+$/.test(e.exp) ? +e.exp : e.exp, chkmEtapa(e.modo), e.nombre || '', e.rut || '', e.comuna || '',
     d.hechos, d.fallas, d.pend, Math.round(d.hechos / d.total * 100), d.terminada ? 'Sí' : 'No', revcResTxt(d.resultado),
@@ -17711,7 +17721,7 @@ async function chkmExcel(sel){
   ]})));
   const detalle = hoja([
     {t: 'N° Expediente', w: 14}, {t: 'Etapa', w: 13}, {t: 'Solicitante', w: 30}, {t: 'Sección', w: 18}, {t: 'Punto', w: 46},
-    {t: 'Estado', w: 11}, {t: 'Nota', w: 40}, {t: 'Dato del generador', w: 50}
+    {t: 'Estado', w: 14}, {t: 'Nota', w: 40}, {t: 'Dato del generador', w: 50}
   ], det);
   const borde = '<border><left style="thin"><color rgb="FFB7BDC6"/></left><right style="thin"><color rgb="FFB7BDC6"/></right><top style="thin"><color rgb="FFB7BDC6"/></top><bottom style="thin"><color rgb="FFB7BDC6"/></bottom><diagonal/></border>';
   const cuerpoXf = f => `<xf numFmtId="0" fontId="0" fillId="${f}" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>`;
@@ -17756,7 +17766,7 @@ function renderRevisionC(forzar){
   const LISTA = revLista();
   const hechos = LISTA.filter(x => (r.items[x.k] || {}).e === 'hecho').length;
   const fallas = LISTA.filter(x => (r.items[x.k] || {}).e === 'falla').length;
-  const prog = `${hechos}/${LISTA.length} hechos${fallas ? ' · ' + fallas + ' con falla' : ''}`;
+  const prog = `${hechos}/${LISTA.length} hechos${fallas ? ' · ' + fallas + ' no se ' + (fallas === 1 ? 'puede' : 'pueden') : ''}`;
   actualizarProgresoRevision();
   try{ chkmCuenta(); if(forzar){ chkmRenovar(); chkmBotonModal(); const mm = q('revcMasMsg'); if(mm) mm.textContent = ''; } }catch(e){}
   if(q('revcProgModal')) q('revcProgModal').textContent = prog;
@@ -17773,19 +17783,19 @@ function renderRevisionC(forzar){
   const esc = t => String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
   const p = sols()[0] || {};
   cont.innerHTML = `<div class="revc-cab"><b>Exp. N° ${esc(val('expN') || '—')}</b> · ${esc(upper(p.nombre || '—'))} · RUT ${esc(p.rut || '—')} · ${esc(val('comuna') || '—')} · ${_revModo === 'B' ? 'Etapa B' : 'Resolución Tipo C'}</div>
-    <table class="revc-tabla"><thead><tr><th>✓</th><th>Punto</th><th title="Algo le falla">⚠</th><th>Notas</th></tr></thead><tbody>`
+    <table class="revc-tabla"><thead><tr><th class="c" title="Hecho">✓</th><th class="f" title="No se puede hacer">✗</th><th>Punto</th><th>Notas</th></tr></thead><tbody>`
     + LISTA.map(x => {
         const it = r.items[x.k] || {e: '', n: ''};
         const sug = revcSugerencia(x.k);
         return (x.sec ? `<tr class="revc-sec"><td colspan="4">${esc(x.sec)}</td></tr>` : '') + `<tr class="${it.e || ''}${x.final ? ' final' : ''}">
           <td class="c"><input type="checkbox" ${it.e === 'hecho' ? 'checked' : ''} onchange="revcMarcar('${x.k}', this.checked)" aria-label="${esc(x.t)} hecho"></td>
+          <td class="f"><button type="button" class="revc-falla ${it.e === 'falla' ? 'on' : ''}" onclick="revcFalla('${x.k}')" title="No se puede hacer" aria-label="${esc(x.t)}: no se puede hacer">✗</button></td>
           <td><span class="revc-pto">${esc(x.t)}${x.s ? '<small>' + esc(x.s) + '</small>' : ''}${x.auto && sug ? '<small class="revc-auto">→ ' + esc(sug) + '</small>' : ''}</span>${x.final ? `<span class="revc-res" role="group" aria-label="Resultado">`
             + `<button type="button" class="pos ${r.resultado === 'positiva' ? 'on' : ''}" onclick="revcResultado('positiva')">✓ Positiva</button>`
             + `<button type="button" class="neg ${r.resultado === 'negativa' ? 'on' : ''}" onclick="revcResultado('negativa')">✕ Negativa</button></span>`
             + (_revModo === 'C' && ['positiva', 'negativa'].includes(val('cSentido')) && !r.resultado ? `<small class="revc-auto">→ la Resolución C del generador está ${val('cSentido')}</small>` : '')
             + (it.e === 'hecho' && !r.resultado ? '<small class="revc-res-falta">Falta indicar si quedó positiva o negativa</small>' : '') : ''}</td>
-          <td class="f"><button type="button" class="revc-falla ${it.e === 'falla' ? 'on' : ''}" onclick="revcFalla('${x.k}')" title="Marcar que algo le falla">⚠</button></td>
-          <td class="n"><input type="text" data-temporal value="${esc(it.n)}" placeholder="${esc(sug || 'Notas')}" oninput="revcNota('${x.k}', this.value)"></td>
+          <td class="n"><input type="text" data-temporal value="${esc(it.n)}" placeholder="${esc(it.e === 'falla' ? 'Indica por qué no se puede' : (sug || 'Notas'))}" oninput="revcNota('${x.k}', this.value)"></td>
         </tr>`;
       }).join('')
     + `</tbody></table><div class="revc-obs"><label>Observaciones</label><textarea data-temporal rows="2" oninput="revcObs(this.value)">${esc(r.obs)}</textarea></div>`;
@@ -35915,23 +35925,33 @@ window.Regularito = {decidir, buscarFuentes, abrir, cerrar, intencion, GLOSARIO,
   const NIVELES=[0.7,0.75,0.8,0.85,0.9,0.95,1,1.05,1.1,1.15,1.2,1.3];
   const leer=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}};
   const guardar=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
-  let z=parseFloat(leer('dl2695_zoom','1')); if(!(z>=0.7&&z<=1.3)) z=1;
+  let manual=parseFloat(leer('dl2695_zoom','1')); if(!(manual>=0.7&&manual<=1.3)) manual=1;
+  let z=1;
+  /* Pantalla dividida / ventana angosta: todo se achica en proporción para que se vea como en la pantalla
+     completa (datos y documento lado a lado) en vez de amontonarse. − / + siguen ajustando sobre eso. */
+  const ANCHO_DISENO=1180, AJUSTE_MIN=0.7;
+  const ajusteVentana=()=>{ const w=window.innerWidth||ANCHO_DISENO; return w>=ANCHO_DISENO ? 1 : Math.max(AJUSTE_MIN, Math.floor(w/ANCHO_DISENO*100)/100); };
   function aplicarZoom(){
+    const aj=ajusteVentana();
+    z=Math.min(1.3, Math.max(0.6, Math.round(manual*aj*100)/100));
     const r=document.documentElement;
     r.style.zoom = z===1 ? '' : String(z);
     r.style.setProperty('--zg', String(z));
     window.ZOOM_GENERAL=z;
     { const h=document.querySelector('header.app'); if(h) r.style.setProperty('--alto-header', Math.round(h.getBoundingClientRect().height / z)+'px'); }
-    const v=document.getElementById('zgValor'); if(v) v.textContent=Math.round(z*100)+'%';
+    const v=document.getElementById('zgValor');
+    if(v){ v.textContent=Math.round(z*100)+'%';
+      v.title = aj<1 ? 'Ajustado al ancho de la ventana (pantalla dividida)' + (manual!==1 ? ' · clic: volver al ajuste automático' : '') : 'Volver al 100 %';
+      v.classList.toggle('zg-auto', aj<1); }
     const m=document.getElementById('zgMenos'), M=document.getElementById('zgMas');
-    if(m) m.disabled = z<=NIVELES[0]; if(M) M.disabled = z>=NIVELES[NIVELES.length-1];
+    if(m) m.disabled = manual<=NIVELES[0]; if(M) M.disabled = manual>=NIVELES[NIVELES.length-1];
     try{ programarVistaDocumento(true); }catch(e){}
   }
   window.zoomGeneral=function(paso){
-    if(paso===0) z=1;
-    else{ let i=NIVELES.findIndex(n=>Math.abs(n-z)<0.001); if(i<0) i=NIVELES.indexOf(1);
-      i=Math.max(0,Math.min(NIVELES.length-1,i+paso)); z=NIVELES[i]; }
-    guardar('dl2695_zoom',String(z)); aplicarZoom();
+    if(paso===0) manual=1;
+    else{ let i=NIVELES.findIndex(n=>Math.abs(n-manual)<0.001); if(i<0) i=NIVELES.indexOf(1);
+      i=Math.max(0,Math.min(NIVELES.length-1,i+paso)); manual=NIVELES[i]; }
+    guardar('dl2695_zoom',String(manual)); aplicarZoom();
   };
   window.alternarBarraLateral=function(){
     const oc=!document.body.classList.contains('lado-oculto');
@@ -35946,6 +35966,8 @@ window.Regularito = {decidir, buscarFuentes, abrir, cerrar, intencion, GLOSARIO,
     else if(e.key==='0'){e.preventDefault();zoomGeneral(0);}
   });
   const iniciar=()=>{ if(leer('dl2695_lado_oculto','0')==='1') document.body.classList.add('lado-oculto'); aplicarZoom(); };
+  let tRes=null, ultAj=null;
+  window.addEventListener('resize',()=>{ clearTimeout(tRes); tRes=setTimeout(()=>{ const aj=ajusteVentana(); if(aj!==ultAj){ ultAj=aj; aplicarZoom(); } },120); });
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',iniciar); else iniciar();
 })();
 </script>
