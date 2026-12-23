@@ -590,6 +590,7 @@
   .chkm-tabla .chkm-bar i{display:block;height:100%;background:#2e7d32;}
   .chkm-tabla .chkm-falla{color:#b02a37;font-weight:600;}
   .chkm-tabla .chkm-ok{color:#1e6b2b;font-weight:700;}
+  .chkm-tabla .chkm-aviso{color:#a15c00;font-weight:600;font-style:italic;}
   .chkm-etapa{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:700;background:#e7f1ff;color:#1c4f8c;}
   .chkm-etapa.C{background:#f1e8fb;color:#5e3a86;}
   .chkm-th{white-space:nowrap;}
@@ -17689,12 +17690,19 @@ function chkmDatos(ent){
   });
   const hechos = puntos.filter(p => p.e === 'hecho').length, fallas = puntos.filter(p => p.e === 'falla').length;
   const terminada = (puntos.find(p => p.final) || {}).e === 'hecho';
-  return {puntos, hechos, fallas, pend: puntos.length - hechos - fallas, total: puntos.length, obs: r.obs || '', terminada, resultado: terminada ? (r.resultado || '') : (r.resultado === 'nopuede' && (r.items.hecha || {}).e === 'falla' ? 'nopuede' : '')};
+  const resultado = terminada ? (r.resultado || '') : (r.resultado === 'nopuede' && (r.items.hecha || {}).e === 'falla' ? 'nopuede' : '');
+  /* Negativa o «no se puede realizar»: sólo se indica el punto que no corresponde (los marcados con ✗);
+     las preguntas sin marcar no se señalan. */
+  const soloX = ['negativa', 'nopuede'].includes(resultado);
+  if(soloX) puntos.forEach(p => { if(!p.e) p.neutro = true; });
+  return {puntos, hechos, fallas, pend: puntos.length - hechos - fallas, total: puntos.length, obs: r.obs || '', terminada, resultado, soloX};
 }
 const chkmEtapa = m => m === 'B' ? 'Etapa B' : 'Resolución C';
 const chkmEstado = e => e === 'hecho' ? '✓ Sí' : e === 'falla' ? '✗ No' : 'No demostrado';
 /* Lo que no está demostrado: respuestas con ✗ y preguntas sin ✓. */
-const chkmNoDem = d => d.puntos.filter(p => p.e !== 'hecho');
+const chkmNoDem = d => d.soloX ? d.puntos.filter(p => p.e === 'falla' && !p.final) : d.puntos.filter(p => p.e !== 'hecho');
+/* Texto cuando no hay nada que señalar. */
+const chkmSinNoDem = d => d.soloX ? 'Falta marcar con ✗ el punto que no corresponde' : '✓ Todo demostrado';
 function chkmSeleccion(){
   const f = q('chkmEtapa') ? q('chkmEtapa').value : '';
   return chkmLista().map((x, i) => Object.assign({i}, x)).filter(x => !f || x.modo === f)
@@ -17741,7 +17749,7 @@ function renderChkMasivo(){
       case 'comuna': return `<td>${esc(x.comuna || '—')}</td>`;
       case 'avance': return `<td class="c"><span class="chkm-bar"><i style="width:${pct}%"></i></span>${d.hechos}/${d.total}</td>`;
       case 'finalizada': return `<td class="c">${d.resultado ? `<span class="chkm-res ${d.resultado}">${d.resultado === 'positiva' ? '✓' : d.resultado === 'nopuede' ? '⛔' : '✕'} ${revcResTxt(d.resultado)}</span>` : d.terminada ? 'Sí' : '—'}</td>`;
-      case 'fallas': { const f = chkmNoDem(d); return `<td>${f.length ? '<span class="chkm-falla">✗ ' + f.map(p => esc(p.t)).join(' · ') + '</span>' : '<span class="chkm-ok">✓ Todo demostrado</span>'}</td>`; }
+      case 'fallas': { const f = chkmNoDem(d); return `<td>${f.length ? '<span class="chkm-falla">✗ ' + f.map(p => esc(p.t)).join(' · ') + '</span>' : `<span class="${d.soloX ? 'chkm-aviso' : 'chkm-ok'}">${chkmSinNoDem(d)}</span>`}</td>`; }
       case 'obs': return `<td class="chkm-obs"><textarea data-temporal rows="2" placeholder="Escribe una observación…" aria-label="Observaciones del expediente ${esc(x.exp)}" oninput="chkmObs(${x.i}, this.value)">${esc(d.obs)}</textarea></td>`;
     }
     return '<td></td>';
@@ -17781,7 +17789,7 @@ function chkmPdf(sel){
     {k: 'comuna', t: 'Comuna', v: x => `<td>${e(x.comuna || '—')}</td>`},
     {k: 'avance', t: 'Avance', v: (x, d) => `<td class="c"><span class="bar"><i style="width:${Math.round(d.hechos / d.total * 100)}%"></i></span>${d.hechos}/${d.total}</td>`},
     {k: 'finalizada', t: 'Finalizada', v: (x, d) => `<td class="c"><b style="color:${d.resultado === 'negativa' ? '#8f1f2a' : d.resultado === 'nopuede' ? '#4a2163' : '#1e5e22'}">${d.resultado ? revcResTxt(d.resultado) : d.terminada ? 'Sí' : '—'}</b></td>`},
-    {k: 'fallas', t: 'No demostrado', v: (x, d) => { const f = chkmNoDem(d); return `<td>${f.length ? f.map(p => '<span style="color:#a3202d">✗ ' + e(p.resp || p.t) + '</span>').join('<br>') : '<b style="color:#1e6b2b">✓ Todo demostrado</b>'}</td>`; }},
+    {k: 'fallas', t: 'No demostrado / no corresponde', v: (x, d) => { const f = chkmNoDem(d); return `<td>${f.length ? f.map(p => '<span style="color:#a3202d">✗ ' + e(p.resp || p.t) + '</span>').join('<br>') : `<b style="color:${d.soloX ? '#a15c00' : '#1e6b2b'}">${chkmSinNoDem(d)}</b>`}</td>`; }},
     {k: 'obs', t: 'Observaciones', v: (x, d) => `<td>${e(d.obs) || '—'}</td>`}
   ].filter(c => chkmVe(c.k));
   cont.innerHTML = `<div class="ck-cab"><div><h1>CHECKLIST MASIVO${filtro ? ' · ' + e(chkmEtapa(filtro).toUpperCase()) : ''}</h1><h2>D.L. N° 2.695 · ${datos.length} checklist${datos.length === 1 ? '' : 's'}</h2></div>`
@@ -17792,7 +17800,7 @@ function chkmPdf(sel){
     + datos.map(({x, d}, n) => `<div class="ck-exp${n === 0 ? ' ck-salto' : ''}"><h3>Exp. N° ${e(x.exp)} · ${chkmEtapa(x.modo)} <span>— ${chkmVe('solicitante') ? e(x.nombre || '—') + (x.rut ? ' · RUT ' + e(x.rut) : '') + ' · ' : ''}${chkmVe('comuna') && x.comuna ? e(x.comuna) + ' · ' : ''}${d.hechos} ✓ de ${d.total}${d.fallas ? ' · ' + d.fallas + ' con ✗' : ''}</span></h3>`
       + `<table><thead><tr><th style="width:28pt;white-space:nowrap">✓ / ✗</th><th>Pregunta y respuesta</th><th style="width:50pt">Respuesta</th><th style="width:30%">Notas</th></tr></thead><tbody>`
       + d.puntos.map(p => (p.nuevaSec ? `<tr class="sec"><td colspan="4">${e(p.sec)}</td></tr>` : '')
-        + `<tr class="${p.e || 'nodem'}"><td class="c">${marca(p)}</td><td>${e(p.q)}${p.resp ? '<b class="ck-resp ' + p.e + '">' + e(p.resp) + '</b>' : ''}${p.sug ? '<small>→ ' + e(p.sug) + '</small>' : ''}</td><td class="c">${chkmEstado(p.e)}${p.final && d.resultado ? '<br><b>' + revcResTxt(d.resultado) + '</b>' : ''}</td><td>${e(p.n)}</td></tr>`).join('')
+        + `<tr class="${p.e || (p.neutro ? '' : 'nodem')}"><td class="c">${p.neutro ? '—' : marca(p)}</td><td>${e(p.q)}${p.resp ? '<b class="ck-resp ' + p.e + '">' + e(p.resp) + '</b>' : ''}${p.sug ? '<small>→ ' + e(p.sug) + '</small>' : ''}</td><td class="c">${p.neutro ? '—' : chkmEstado(p.e)}${p.final && d.resultado ? '<br><b>' + revcResTxt(d.resultado) + '</b>' : ''}</td><td>${e(p.n)}</td></tr>`).join('')
       + `</tbody></table>${d.obs && chkmVe('obs') ? '<div class="ck-obs"><b>Observaciones:</b> ' + e(d.obs) + '</div>' : ''}</div>`).join('');
   const t = document.title;
   document.title = chkmNombreArchivo('pdf').replace(/\.pdf$/, '');
@@ -17828,12 +17836,12 @@ async function chkmExcel(sel){
     {k: 'comuna', t: 'Comuna', w: 14, v: e => e.comuna || ''},
     {k: 'avance', t: 'Sí (✓)', w: 9, v: (e, d) => d.hechos},
     {k: 'avance', t: 'No (✗)', w: 9, v: (e, d) => d.fallas},
-    {k: 'avance', t: 'No demostrado (sin marcar)', w: 12, v: (e, d) => d.pend},
+    {k: 'avance', t: 'No demostrado (sin marcar)', w: 12, v: (e, d) => d.soloX ? '' : d.pend},
     {k: 'avance', t: 'Avance %', w: 10, v: (e, d) => Math.round(d.hechos / d.total * 100)},
     {k: 'finalizada', t: 'Finalizada', w: 11, v: (e, d) => d.terminada ? 'Sí' : d.resultado === 'nopuede' ? 'No se puede realizar' : 'No'},
     {k: 'finalizada', t: 'Resultado', w: 11, v: (e, d) => revcResTxt(d.resultado)},
-    {k: 'fallas', t: 'Respuestas con ✗ (No)', w: 50, v: (e, d) => d.puntos.filter(p => p.e === 'falla').map(p => p.resp + (p.n ? ' (' + p.n + ')' : '')).join(' · ')},
-    {k: 'fallas', t: 'No demostrado (sin marcar)', w: 50, v: (e, d) => d.puntos.filter(p => !p.e).map(p => p.t).join(' · ')},
+    {k: 'fallas', t: 'Respuestas con ✗ (No)', w: 50, v: (e, d) => (d.soloX ? chkmNoDem(d) : d.puntos.filter(p => p.e === 'falla')).map(p => p.resp + (p.n ? ' (' + p.n + ')' : '')).join(' · ')},
+    {k: 'fallas', t: 'No demostrado (sin marcar)', w: 50, v: (e, d) => d.soloX ? '' : d.puntos.filter(p => !p.e).map(p => p.t).join(' · ')},
     {k: 'obs', t: 'Observaciones', w: 40, v: (e, d) => d.obs}
   ].filter(c => !c.k || chkmVe(c.k));
   const resumen = hoja(colsRes, datos.map(({e, d}) => ({s: d.terminada ? 3 : d.fallas ? 4 : 2, v: colsRes.map(c => c.v(e, d))})));
@@ -17844,7 +17852,7 @@ async function chkmExcel(sel){
     {k: 'solicitante', t: 'Solicitante', w: 30, v: e => e.nombre || ''},
     {k: '', t: 'Sección', w: 18, v: (e, d, p) => p.sec.replace(/^[IVX]+\.\s*/, '')},
     {k: '', t: 'Pregunta', w: 46, v: (e, d, p) => p.q},
-    {k: '', t: 'Respuesta', w: 11, v: (e, d, p) => chkmEstado(p.e) + (p.final && d.resultado ? ' · ' + revcResTxt(d.resultado) : '')},
+    {k: '', t: 'Respuesta', w: 11, v: (e, d, p) => (p.neutro ? '' : chkmEstado(p.e)) + (p.final && d.resultado ? ' · ' + revcResTxt(d.resultado) : '')},
     {k: '', t: 'Respuesta escrita', w: 55, v: (e, d, p) => p.resp},
     {k: '', t: 'Nota', w: 36, v: (e, d, p) => p.n},
     {k: '', t: 'Dato del generador', w: 45, v: (e, d, p) => p.sug}
