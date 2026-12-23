@@ -525,6 +525,9 @@
   .c-panel #cTieneInscripcion{margin-bottom:2px;}
   .c-panel #slotMinutaC .hint{font-size:11.5px;color:var(--tinta-suave);margin:4px 0 8px;}
   .revc-abrir .revc-prog{font-weight:400;opacity:.9;color:#dfe6f3 !important;}
+  .revc-abrir.btn-outline .revc-prog{color:var(--azul-900) !important;font-weight:600;}
+  .c-panel .c-top .revc-abrir.btn-outline{margin-left:6px;}
+  .revc-abrir.btn-outline{margin-left:6px;}
   .revc-box{max-width:720px;padding:16px 18px;}
   .revc-top{display:flex;align-items:center;gap:10px;margin:0 0 4px;}
   .revc-top h3{margin:0;flex:1;font-size:16px;color:var(--azul-900);}
@@ -552,6 +555,20 @@
   .revc-obs{margin-top:8px;}
   .revc-obs textarea{width:100%;box-sizing:border-box;font-size:12px;}
   .revc-pie{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;}
+  .chkm-acc{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+  .chkm-msg{font-size:12px;color:#2e7d32;font-weight:600;}
+  .chkm-box{max-width:900px;}
+  .chkm-barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px;}
+  .chkm-filtro{margin-left:auto;font-size:12.5px;display:flex;align-items:center;gap:6px;}
+  .chkm-filtro select{padding:3px 6px;font-size:12.5px;}
+  #chkmCuerpo{max-height:55vh;overflow:auto;}
+  .chkm-tabla td.c{text-align:center;white-space:nowrap;}
+  .chkm-tabla .chkm-bar{display:inline-block;width:60px;height:7px;border-radius:4px;background:#e3e6ea;vertical-align:middle;margin-right:5px;overflow:hidden;}
+  .chkm-tabla .chkm-bar i{display:block;height:100%;background:#2e7d32;}
+  .chkm-tabla .chkm-falla{color:#b02a37;font-weight:600;}
+  .chkm-etapa{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;font-weight:700;background:#e7f1ff;color:#1c4f8c;}
+  .chkm-etapa.C{background:#f1e8fb;color:#5e3a86;}
+  .chkm-vacio{padding:18px;text-align:center;color:var(--tinta-suave);border:1px dashed #d6d1bd;border-radius:8px;}
   .bit-vista{display:flex;gap:4px;margin:10px 0 0;}
   .bit-vista-btn{border:1px solid #c9c2ae;background:#f6f4ee;color:var(--tinta);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;cursor:pointer;}
   .bit-vista-btn.activo{background:var(--azul-800);border-color:var(--azul-800);color:#fff;}
@@ -617,8 +634,32 @@
   .bit-tbl-ancha td:nth-child(6){min-width:300px;}
 
   /* ---- Impresión: sólo sale la bitácora o el oficio, según cuál se pidió ---- */
-  #bitacoraImpresion, #oficioImpresion, #asigImpresion{display:none;}
+  #bitacoraImpresion, #oficioImpresion, #asigImpresion, #chkmImpresion{display:none;}
   @media print{
+    body > #chkmImpresion{display:block !important;}
+    html.imprimiendo-chkm, html.imprimiendo-chkm body{background:#fff !important;zoom:1 !important;}
+    html.imprimiendo-chkm body > :not(#chkmImpresion){display:none !important;}
+    #chkmImpresion{page:chkmhoja;font-family:'Segoe UI',Arial,sans-serif;color:#212529;font-size:9pt;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    @page chkmhoja{size:A4 portrait;margin:10mm;}
+    #chkmImpresion .ck-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:10pt;border-bottom:2px solid #2c3e50;padding-bottom:4pt;margin-bottom:6pt;}
+    #chkmImpresion h1{font-size:13pt;margin:0;color:#2c3e50;letter-spacing:.5pt;}
+    #chkmImpresion h2{font-size:10pt;margin:2pt 0 0;color:#2c3e50;font-weight:600;}
+    #chkmImpresion .ck-meta{font-size:8pt;color:#555;text-align:right;}
+    #chkmImpresion table{width:100%;border-collapse:collapse;margin:0 0 6pt;}
+    #chkmImpresion th{background:#2c3e50;color:#fff;font-size:7.5pt;text-transform:uppercase;letter-spacing:.3pt;padding:3pt 4pt;border:1px solid #2c3e50;text-align:left;}
+    #chkmImpresion td{border:1px solid #c9ced6;padding:2.5pt 4pt;vertical-align:top;font-size:8pt;}
+    #chkmImpresion td.c{text-align:center;white-space:nowrap;}
+    #chkmImpresion tr.hecho td{background:#e6f4ea;}
+    #chkmImpresion tr.falla td{background:#fbe3e5;}
+    #chkmImpresion tr.sec td{background:#eef2f8;font-weight:700;color:#2c3e50;font-size:7.5pt;text-transform:uppercase;}
+    #chkmImpresion td small{display:block;color:#666;font-size:7pt;}
+    #chkmImpresion .ck-exp{break-inside:avoid;page-break-inside:avoid;margin-top:8pt;}
+    #chkmImpresion .ck-exp h3{font-size:10pt;margin:0 0 3pt;color:#2c3e50;border-left:4px solid #2c3e50;padding-left:5pt;}
+    #chkmImpresion .ck-exp h3 span{font-weight:400;color:#555;font-size:8.5pt;}
+    #chkmImpresion .ck-obs{font-size:8pt;margin:-3pt 0 4pt;padding:3pt 5pt;background:#fff8e1;border:1px solid #f0d98a;}
+    #chkmImpresion .ck-salto{break-before:page;page-break-before:always;}
+    #chkmImpresion .bar{display:inline-block;width:40pt;height:5pt;background:#e3e6ea;vertical-align:middle;margin-right:3pt;}
+    #chkmImpresion .bar i{display:block;height:100%;background:#2e7d32;}
     body > *{display:none !important;}
     body > #bitacoraImpresion{display:block !important;}
     body > #oficioImpresion{display:block !important;}
@@ -1868,7 +1909,28 @@ window.addEventListener('load', () => {
       <button type="button" class="revc-x" onclick="cerrarRevisionC()" title="Cerrar (Esc)" aria-label="Cerrar">✕</button></div>
     <div id="revcCuerpo"></div>
     <div class="revc-pie"><span class="revc-prog" id="revcProgModal"></span>
-      <button type="button" class="btn btn-primary btn-sm" onclick="cerrarRevisionC()">Listo</button></div>
+      <span class="chkm-acc"><span id="revcMasMsg" class="chkm-msg"></span>
+      <button type="button" class="btn btn-outline btn-sm" id="revcMasBtn" onclick="chkmAgregar()">➕ Agregar al checklist masivo</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="cerrarRevisionC(); abrirChkMasivo()">📋 Checklist masivo <span class="chkm-cuenta"></span></button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="cerrarRevisionC()">Listo</button></span></div>
+  </div>
+</div>
+<div id="modalChkMasivo" class="modal-ovl" style="display:none" onclick="if(event.target===this) cerrarChkMasivo()">
+  <div class="modal-box revc-box chkm-box" role="dialog" aria-modal="true" aria-labelledby="chkmTitulo">
+    <div class="revc-top"><h3 id="chkmTitulo">📋 Checklist masivo</h3>
+      <button type="button" class="revc-x" onclick="cerrarChkMasivo()" title="Cerrar (Esc)" aria-label="Cerrar">✕</button></div>
+    <p class="revc-cab">Junta los checklists de varios expedientes y expórtalos de una vez en <b>PDF</b> o <b>Excel</b>. Agrega cada expediente desde su checklist («➕ Agregar al checklist masivo») o trae todos los que ya tienen algo marcado.</p>
+    <div class="chkm-barra">
+      <button type="button" class="btn btn-outline btn-sm" onclick="chkmAgregarActual()">➕ Agregar el expediente actual</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="chkmAgregarTodos()">⇊ Agregar todos los que tienen checklist</button>
+      <label class="chkm-filtro">Etapa <select id="chkmEtapa" data-temporal onchange="renderChkMasivo()"><option value="">Todas</option><option value="B">Etapa B</option><option value="C">Resolución C</option></select></label>
+    </div>
+    <div id="chkmCuerpo"></div>
+    <div class="revc-pie"><span class="revc-prog" id="chkmProg"></span>
+      <span class="chkm-acc"><span id="chkmMsg" class="chkm-msg"></span>
+      <button type="button" class="btn btn-outline btn-sm" onclick="chkmVaciar()">🗑 Vaciar</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="chkmExportar('pdf')">⬇ PDF</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="chkmExportar('xlsx')">⬇ Excel</button></span></div>
   </div>
 </div>
 <div id="modalAsigAdd" class="modal-ovl" style="display:none" onclick="if(event.target===this) cerrarAgregarAsignaciones()">
@@ -2652,7 +2714,7 @@ window.addEventListener('load', () => {
     <button type="button" data-c="negativa" onclick="elegirSentidoC('negativa')">✕ Negativa <small>deniega la solicitud</small></button>
   </div>
   <select id="cSentido" onchange="generar()" hidden><option value="positiva">Positiva</option><option value="negativa">Negativa</option></select>
-  <button type="button" class="btn btn-primary btn-sm revc-abrir" onclick="abrirRevisionC('C')">✅ Checklist <span class="revc-prog" id="revcProg"></span></button>
+  <button type="button" class="btn btn-primary btn-sm revc-abrir" onclick="abrirRevisionC('C')">✅ Checklist <span class="revc-prog" id="revcProg"></span></button> <button type="button" class="btn btn-outline btn-sm revc-abrir" onclick="abrirChkMasivo()">📋 Checklist masivo <span class="revc-prog chkm-cuenta"></span></button>
 </div>
 <p class="c-nota">La resolución y su notificación comparten este resultado. Solicitantes, dirección y comuna se toman del panel izquierdo.</p>
 <input type="hidden" id="vCgrN" value="36"><input type="hidden" id="vCgrAnio" value="2024"><input type="hidden" id="vDelegacion" value="1917, 107 y 108"><input type="hidden" id="vDelegacionAnio" value="1996"><input type="hidden" id="vNomN" value="30"><input type="hidden" id="vNomFecha" value="2026-03-26"><input type="hidden" id="vSubrogancia" value="Decreto Exento RA N° 324/88/2024 de fecha 14 de marzo de 2024 de la Subsecretaría de Bienes Nacionales, que establece orden de subrogancia para el cargo Seremi Maule.">
@@ -2900,7 +2962,7 @@ window.addEventListener('load', () => {
 
     <!-- ---- INFORME JURÍDICO B (segundo informe) ---- -->
     <div class="panel-body" id="tab-informeB" style="display:none">
-      <button type="button" class="btn btn-primary btn-sm revc-abrir" onclick="abrirRevisionB()">✅ Checklist etapa B <span class="revc-prog" id="revbProg"></span></button>
+      <button type="button" class="btn btn-primary btn-sm revc-abrir" onclick="abrirRevisionB()">✅ Checklist etapa B <span class="revc-prog" id="revbProg"></span></button> <button type="button" class="btn btn-outline btn-sm revc-abrir" onclick="abrirChkMasivo()">📋 Checklist masivo <span class="revc-prog chkm-cuenta"></span></button>
       <div class="oficiar-box" data-oficiar></div>
       <fieldset>
         <legend>Resultado de la etapa técnica</legend>
@@ -2968,7 +3030,7 @@ window.addEventListener('load', () => {
 
     <!-- ---- RESOLUCIÓN B ---- -->
     <div class="panel-body" id="tab-resolucionB" style="display:none">
-      <button type="button" class="btn btn-primary btn-sm revc-abrir" onclick="abrirRevisionB()">✅ Checklist etapa B <span class="revc-prog" id="revbProg2"></span></button>
+      <button type="button" class="btn btn-primary btn-sm revc-abrir" onclick="abrirRevisionB()">✅ Checklist etapa B <span class="revc-prog" id="revbProg2"></span></button> <button type="button" class="btn btn-outline btn-sm revc-abrir" onclick="abrirChkMasivo()">📋 Checklist masivo <span class="revc-prog chkm-cuenta"></span></button>
       <div class="oficiar-box" data-oficiar></div>
 
       <fieldset>
@@ -12031,6 +12093,7 @@ function prepararImportacion(tabla){
 
 <!-- Exportación a PDF de Asignaciones (Tramitación B / Reposiciones), con el aspecto de la vista. -->
 <div id="asigImpresion"></div>
+<div id="chkmImpresion"></div>
 
 <div class="layout" id="oficiosView" style="display:none">
   <aside class="panel">
@@ -17431,6 +17494,235 @@ function actualizarProgresoRevision(){
     el.textContent = '· ' + h + '/' + lista.length + ' hechos' + (f ? ' · ' + f + ' con falla' : '');
   });
 }
+/* ---------- Checklist masivo ----------
+   Lista de expedientes (con su etapa) cuyos checklists se exportan juntos a PDF o Excel.
+   El estado de cada punto se lee siempre de la revisión guardada del expediente; de la
+   ficha se guarda una foto (solicitante, RUT, comuna y lo que el generador sabía de cada
+   punto) al agregarlo, y se renueva cada vez que se abre su checklist. */
+function chkmLista(){ if(!Array.isArray(state.chkMasivo)) state.chkMasivo = []; return state.chkMasivo; }
+function chkmFoto(modo){
+  const exp = String(val('expN') || '').trim(), p = sols()[0] || {};
+  const prev = _revModo; _revModo = modo;
+  const sug = {}; try{ revLista(modo).forEach(x => { const t = revcSugerencia(x.k); if(t) sug[x.k] = t; }); }finally{ _revModo = prev; }
+  return {exp, modo, nombre: sols().map(x => x.nombre).filter(Boolean).join(' · ') || p.nombre || '', rut: p.rut || '', comuna: val('comuna') || '', sug, fecha: new Date().toISOString().slice(0, 10)};
+}
+function chkmCuenta(){ const n = chkmLista().length; document.querySelectorAll('.chkm-cuenta').forEach(el => el.textContent = n ? '· ' + n : ''); }
+window.addEventListener('load', () => setTimeout(() => { try{ chkmCuenta(); }catch(e){} }, 300));
+function chkmPoner(foto){
+  const L = chkmLista(), i = L.findIndex(x => x.exp === foto.exp && x.modo === foto.modo);
+  if(i >= 0) L[i] = Object.assign({}, L[i], foto); else L.push(foto);
+  return i < 0;
+}
+function chkmAgregar(){
+  const exp = String(val('expN') || '').trim(), msg = q('revcMasMsg');
+  if(!exp){ if(msg){ msg.style.color = '#b02a37'; msg.textContent = 'Falta el N° de expediente'; } return; }
+  const nuevo = chkmPoner(chkmFoto(_revModo));
+  guardarTodo(); chkmCuenta();
+  if(msg){ msg.style.color = ''; msg.textContent = (nuevo ? '✓ Agregado' : '✓ Actualizado') + ' · ' + chkmLista().length + ' en el masivo'; }
+  chkmBotonModal();
+}
+function chkmBotonModal(){
+  const b = q('revcMasBtn'); if(!b) return;
+  const exp = String(val('expN') || '').trim();
+  b.textContent = chkmLista().some(x => x.exp === exp && x.modo === _revModo) ? '↻ Actualizar en el checklist masivo' : '➕ Agregar al checklist masivo';
+}
+/* si el expediente abierto ya está en el masivo, su foto se mantiene al día */
+function chkmRenovar(){
+  const exp = String(val('expN') || '').trim(); if(!exp) return;
+  if(chkmLista().some(x => x.exp === exp && x.modo === _revModo)) chkmPoner(chkmFoto(_revModo));
+}
+function chkmAgregarActual(){
+  const exp = String(val('expN') || '').trim();
+  if(!exp){ chkmAviso('El expediente abierto no tiene N°.', true); return; }
+  const modos = [];
+  ['B', 'C'].forEach(m => { const r = (state[m === 'B' ? 'revisionB' : 'revisionC'] || {})[exp]; if(r && (Object.values(r.items || {}).some(it => it && (it.e || it.n)) || r.obs)) modos.push(m); });
+  if(!modos.length) modos.push(['informeB', 'resolucionB'].includes(activeMainTab()) ? 'B' : 'C');
+  modos.forEach(m => chkmPoner(chkmFoto(m)));
+  guardarTodo(); chkmCuenta(); renderChkMasivo();
+  chkmAviso('✓ Exp. ' + exp + ' agregado (' + modos.map(m => m === 'B' ? 'etapa B' : 'Resolución C').join(' y ') + ')');
+}
+function chkmAgregarTodos(){
+  const actual = String(val('expN') || '').trim();
+  let n = 0;
+  ['B', 'C'].forEach(m => {
+    const tabla = state[m === 'B' ? 'revisionB' : 'revisionC'] || {};
+    Object.entries(tabla).forEach(([exp, r]) => {
+      if(!exp || exp === '(sin expediente)' || !r) return;
+      if(!(Object.values(r.items || {}).some(it => it && (it.e || it.n)) || r.obs)) return;
+      if(chkmLista().some(x => x.exp === exp && x.modo === m)) return;
+      if(exp === actual){ chkmPoner(chkmFoto(m)); n++; return; }
+      const pd = (state.padron || []).find(x => x.exp === exp) || {};
+      chkmPoner({exp, modo: m, nombre: pd.solicitante || '', rut: pd.rut || '', comuna: pd.comuna || '', sug: {}, fecha: new Date().toISOString().slice(0, 10)});
+      n++;
+    });
+  });
+  guardarTodo(); chkmCuenta(); renderChkMasivo();
+  chkmAviso(n ? '✓ ' + n + ' checklist' + (n === 1 ? '' : 's') + ' agregado' + (n === 1 ? '' : 's') : 'No hay más expedientes con checklist marcado.', !n);
+}
+function chkmAviso(t, malo){ const m = q('chkmMsg'); if(!m) return; m.style.color = malo ? '#b02a37' : ''; m.textContent = t; clearTimeout(chkmAviso._t); chkmAviso._t = setTimeout(() => { m.textContent = ''; }, 5000); }
+function chkmQuitar(i){ chkmLista().splice(i, 1); guardarTodo(); chkmCuenta(); renderChkMasivo(); }
+async function chkmVaciar(){
+  const L = chkmLista(); if(!L.length) return;
+  if(!(await rgConfirmar('Los checklists de cada expediente no se borran: sólo se vacía esta lista.', {titulo: '¿Quitar los ' + L.length + ' checklists del masivo?', si: 'Vaciar lista'}))) return;
+  L.length = 0; guardarTodo(); chkmCuenta(); renderChkMasivo();
+}
+function abrirChkMasivo(){
+  const m = q('modalChkMasivo'); if(!m) return;
+  chkmRenovar();
+  m.style.display = 'flex'; renderChkMasivo();
+}
+function cerrarChkMasivo(){ const m = q('modalChkMasivo'); if(m) m.style.display = 'none'; }
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && q('modalChkMasivo') && q('modalChkMasivo').style.display === 'flex') cerrarChkMasivo(); });
+/* Resumen de un checklist: estado de cada punto, avance y observaciones. */
+function chkmDatos(ent){
+  const lista = revLista(ent.modo);
+  const r = (state[ent.modo === 'B' ? 'revisionB' : 'revisionC'] || {})[ent.exp] || {items: {}, obs: ''};
+  let sec = '';
+  const puntos = lista.map(x => {
+    if(x.sec) sec = x.sec;
+    const it = r.items[x.k] || {};
+    return {k: x.k, sec, nuevaSec: !!x.sec, t: x.t, s: x.s || '', e: it.e === 'hecho' ? 'hecho' : it.e === 'falla' ? 'falla' : '', n: it.n || '', sug: (ent.sug || {})[x.k] || '', final: !!x.final};
+  });
+  const hechos = puntos.filter(p => p.e === 'hecho').length, fallas = puntos.filter(p => p.e === 'falla').length;
+  return {puntos, hechos, fallas, pend: puntos.length - hechos - fallas, total: puntos.length, obs: r.obs || '', terminada: (puntos.find(p => p.final) || {}).e === 'hecho'};
+}
+const chkmEtapa = m => m === 'B' ? 'Etapa B' : 'Resolución C';
+const chkmEstado = e => e === 'hecho' ? 'Hecho' : e === 'falla' ? 'Con falla' : 'Pendiente';
+function chkmSeleccion(){
+  const f = q('chkmEtapa') ? q('chkmEtapa').value : '';
+  return chkmLista().map((x, i) => Object.assign({i}, x)).filter(x => !f || x.modo === f)
+    .sort((a, b) => a.exp.localeCompare(b.exp, 'es', {numeric: true}) || a.modo.localeCompare(b.modo));
+}
+function renderChkMasivo(){
+  const cont = q('chkmCuerpo'); if(!cont) return;
+  const esc = escaparHtml, sel = chkmSeleccion();
+  chkmCuenta();
+  const tot = chkmLista().length;
+  q('chkmProg').textContent = tot ? (sel.length === tot ? tot : sel.length + ' de ' + tot) + ' checklist' + (tot === 1 ? '' : 's') : '';
+  if(!sel.length){ cont.innerHTML = `<div class="chkm-vacio">${tot ? 'Ningún checklist de esa etapa.' : 'La lista está vacía. Abre el checklist de un expediente y pulsa «➕ Agregar al checklist masivo», o usa «Agregar todos los que tienen checklist».'}</div>`; return; }
+  cont.innerHTML = `<table class="revc-tabla chkm-tabla"><thead><tr><th>Exp. N°</th><th>Etapa</th><th>Solicitante</th><th>Comuna</th><th>Avance</th><th>Con falla</th><th></th></tr></thead><tbody>`
+    + sel.map(x => {
+      const d = chkmDatos(x), pct = Math.round(d.hechos / d.total * 100);
+      const fallas = d.puntos.filter(p => p.e === 'falla').map(p => p.t);
+      return `<tr class="${d.terminada ? 'hecho' : ''}"><td><b>${esc(x.exp)}</b></td><td class="c"><span class="chkm-etapa ${x.modo}">${chkmEtapa(x.modo)}</span></td>`
+        + `<td>${esc(x.nombre || '—')}${x.rut ? '<br><small>RUT ' + esc(x.rut) + '</small>' : ''}</td><td>${esc(x.comuna || '—')}</td>`
+        + `<td class="c"><span class="chkm-bar"><i style="width:${pct}%"></i></span>${d.hechos}/${d.total}</td>`
+        + `<td>${fallas.length ? '<span class="chkm-falla">⚠ ' + fallas.map(esc).join(' · ') + '</span>' : '—'}</td>`
+        + `<td class="c"><button type="button" class="revc-x" title="Quitar del masivo" aria-label="Quitar" onclick="chkmQuitar(${x.i})">✕</button></td></tr>`;
+    }).join('') + '</tbody></table>';
+}
+function chkmExportar(tipo){
+  const sel = chkmSeleccion();
+  if(!sel.length){ chkmAviso('No hay checklists que exportar.', true); return; }
+  if(tipo === 'pdf') return chkmPdf(sel);
+  if(!soportaZip()){ chkmAviso('Este navegador no puede crear el Excel.', true); return; }
+  chkmExcel(sel).then(() => chkmAviso('✓ Excel con ' + sel.length + ' checklist' + (sel.length === 1 ? '' : 's'))).catch(err => { console.error(err); chkmAviso('No se pudo exportar: ' + err.message, true); });
+}
+function chkmNombreArchivo(ext){
+  const f = q('chkmEtapa') ? q('chkmEtapa').value : '';
+  return 'Checklist_masivo' + (f ? '_' + (f === 'B' ? 'etapa_B' : 'Resolucion_C') : '') + '_' + new Date().toISOString().slice(0, 10) + '.' + ext;
+}
+/* PDF: se imprime una hoja con el resumen y, a continuación, el checklist de cada expediente;
+   el usuario elige «Guardar como PDF». */
+function chkmPdf(sel){
+  const cont = q('chkmImpresion'); if(!cont) return;
+  const e = escaparHtml, hoy = new Date();
+  const fecha = hoy.toLocaleDateString('es-CL', {day: '2-digit', month: '2-digit', year: 'numeric'});
+  const abogado = (perfilActual() || {}).nombre || '';
+  const filtro = q('chkmEtapa') ? q('chkmEtapa').value : '';
+  const datos = sel.map(x => ({x, d: chkmDatos(x)}));
+  const marca = p => p.e === 'hecho' ? '✓' : p.e === 'falla' ? '⚠' : '☐';
+  cont.innerHTML = `<div class="ck-cab"><div><h1>CHECKLIST MASIVO${filtro ? ' · ' + e(chkmEtapa(filtro).toUpperCase()) : ''}</h1><h2>D.L. N° 2.695 · ${datos.length} checklist${datos.length === 1 ? '' : 's'}</h2></div>`
+    + `<div class="ck-meta">Unidad de Regularización · SEREMI de Bienes Nacionales, Región del Maule<br>${abogado ? 'Abogado/a: ' + e(abogado) + ' · ' : ''}Exportado el ${e(fecha)}</div></div>`
+    + `<table><thead><tr><th>Exp. N°</th><th>Etapa</th><th>Solicitante</th><th>Comuna</th><th>Avance</th><th>Puntos con falla</th><th>Pendientes</th></tr></thead><tbody>`
+    + datos.map(({x, d}) => `<tr class="${d.terminada ? 'hecho' : d.fallas ? 'falla' : ''}"><td><b>${e(x.exp)}</b></td><td class="c">${chkmEtapa(x.modo)}</td><td>${e(x.nombre || '—')}</td><td>${e(x.comuna || '—')}</td>`
+      + `<td class="c"><span class="bar"><i style="width:${Math.round(d.hechos / d.total * 100)}%"></i></span>${d.hechos}/${d.total}</td>`
+      + `<td>${d.puntos.filter(p => p.e === 'falla').map(p => e(p.t)).join('<br>') || '—'}</td><td class="c">${d.pend}</td></tr>`).join('')
+    + `</tbody></table>`
+    + datos.map(({x, d}, n) => `<div class="ck-exp${n === 0 ? ' ck-salto' : ''}"><h3>Exp. N° ${e(x.exp)} · ${chkmEtapa(x.modo)} <span>— ${e(x.nombre || '—')}${x.rut ? ' · RUT ' + e(x.rut) : ''}${x.comuna ? ' · ' + e(x.comuna) : ''} · ${d.hechos}/${d.total} hechos${d.fallas ? ' · ' + d.fallas + ' con falla' : ''}</span></h3>`
+      + `<table><thead><tr><th style="width:18pt">✓</th><th>Punto</th><th style="width:52pt">Estado</th><th style="width:38%">Notas</th></tr></thead><tbody>`
+      + d.puntos.map(p => (p.nuevaSec ? `<tr class="sec"><td colspan="4">${e(p.sec)}</td></tr>` : '')
+        + `<tr class="${p.e}"><td class="c">${marca(p)}</td><td>${e(p.t)}${p.sug ? '<small>→ ' + e(p.sug) + '</small>' : ''}</td><td class="c">${chkmEstado(p.e)}</td><td>${e(p.n)}</td></tr>`).join('')
+      + `</tbody></table>${d.obs ? '<div class="ck-obs"><b>Observaciones:</b> ' + e(d.obs) + '</div>' : ''}</div>`).join('');
+  const t = document.title;
+  document.title = chkmNombreArchivo('pdf').replace(/\.pdf$/, '');
+  document.documentElement.classList.add('imprimiendo-chkm');
+  const fin = () => { document.documentElement.classList.remove('imprimiendo-chkm'); document.title = t; window.removeEventListener('afterprint', fin); };
+  window.addEventListener('afterprint', fin);
+  window.print();
+  setTimeout(() => { if(!window.matchMedia('print').matches) fin(); }, 1500);
+}
+/* Excel: hoja «Resumen» (un expediente por fila) y hoja «Detalle» (un punto por fila, con filtros). */
+async function chkmExcel(sel){
+  const col = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26);
+  const x = v => xmlEscape(String(v == null ? '' : v));
+  const hoja = (cols, filas) => {
+    const cab = '<row r="1">' + cols.map((c, i) => `<c r="${col(i)}1" t="inlineStr" s="1"><is><t xml:space="preserve">${x(c.t)}</t></is></c>`).join('') + '</row>';
+    const cuerpo = filas.map((f, n) => `<row r="${n + 2}">` + f.v.map((v, i) => {
+      const ref = col(i) + (n + 2), st = f.s || 2;
+      return typeof v === 'number' ? `<c r="${ref}" s="${st}"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr" s="${st}"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+    }).join('') + '</row>').join('');
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+      + '<cols>' + cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.w}" customWidth="1"/>`).join('') + '</cols>'
+      + '<sheetData>' + cab + cuerpo + '</sheetData>'
+      + `<autoFilter ref="A1:${col(cols.length - 1)}${filas.length + 1}"/></worksheet>`;
+  };
+  const datos = sel.map(e => ({e, d: chkmDatos(e)}));
+  const resumen = hoja([
+    {t: 'N° Expediente', w: 14}, {t: 'Etapa', w: 13}, {t: 'Solicitante', w: 34}, {t: 'RUT', w: 13}, {t: 'Comuna', w: 14},
+    {t: 'Hechos', w: 9}, {t: 'Con falla', w: 9}, {t: 'Pendientes', w: 10}, {t: 'Avance %', w: 10}, {t: 'Resolución hecha', w: 11},
+    {t: 'Puntos con falla', w: 40}, {t: 'Puntos pendientes', w: 50}, {t: 'Observaciones', w: 40}
+  ], datos.map(({e, d}) => ({s: d.terminada ? 3 : d.fallas ? 4 : 2, v: [
+    /^\d+$/.test(e.exp) ? +e.exp : e.exp, chkmEtapa(e.modo), e.nombre || '', e.rut || '', e.comuna || '',
+    d.hechos, d.fallas, d.pend, Math.round(d.hechos / d.total * 100), d.terminada ? 'Sí' : 'No',
+    d.puntos.filter(p => p.e === 'falla').map(p => p.t + (p.n ? ' (' + p.n + ')' : '')).join(' · '),
+    d.puntos.filter(p => !p.e).map(p => p.t).join(' · '), d.obs
+  ]})));
+  const det = [];
+  datos.forEach(({e, d}) => d.puntos.forEach(p => det.push({s: p.e === 'hecho' ? 3 : p.e === 'falla' ? 4 : 2, v: [
+    /^\d+$/.test(e.exp) ? +e.exp : e.exp, chkmEtapa(e.modo), e.nombre || '', p.sec.replace(/^[IVX]+\.\s*/, ''), p.t, chkmEstado(p.e), p.n, p.sug
+  ]})));
+  const detalle = hoja([
+    {t: 'N° Expediente', w: 14}, {t: 'Etapa', w: 13}, {t: 'Solicitante', w: 30}, {t: 'Sección', w: 18}, {t: 'Punto', w: 46},
+    {t: 'Estado', w: 11}, {t: 'Nota', w: 40}, {t: 'Dato del generador', w: 50}
+  ], det);
+  const borde = '<border><left style="thin"><color rgb="FFB7BDC6"/></left><right style="thin"><color rgb="FFB7BDC6"/></right><top style="thin"><color rgb="FFB7BDC6"/></top><bottom style="thin"><color rgb="FFB7BDC6"/></bottom><diagonal/></border>';
+  const cuerpoXf = f => `<xf numFmtId="0" fontId="0" fillId="${f}" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>`;
+  const estilos = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<fonts count="2"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'
+    + '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+    + '<fill><patternFill patternType="solid"><fgColor rgb="FF2C3E50"/><bgColor indexed="64"/></patternFill></fill>'
+    + '<fill><patternFill patternType="solid"><fgColor rgb="FFD4EDDA"/><bgColor indexed="64"/></patternFill></fill>'
+    + '<fill><patternFill patternType="solid"><fgColor rgb="FFF8D7DA"/><bgColor indexed="64"/></patternFill></fill></fills>'
+    + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>' + borde + '</borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+    + '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+    + cuerpoXf(0) + cuerpoXf(3) + cuerpoXf(4)
+    + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const NS_R = 'http://schemas.openxmlformats.org/package/2006/relationships', NS_OD = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const partes = [
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+      + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+      + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+      + '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+      + '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+      + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS_R}"><Relationship Id="rId1" Type="${NS_OD}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${NS_OD}"><sheets><sheet name="Resumen" sheetId="1" r:id="rId1"/><sheet name="Detalle" sheetId="2" r:id="rId2"/></sheets>`
+      + `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Resumen!$A$1:$M$${datos.length + 1}</definedName><definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">Detalle!$A$1:$H$${det.length + 1}</definedName></definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS_R}"><Relationship Id="rId1" Type="${NS_OD}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${NS_OD}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${NS_OD}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', estilos],
+    ['xl/worksheets/sheet1.xml', resumen],
+    ['xl/worksheets/sheet2.xml', detalle]
+  ];
+  const entradas = [];
+  for(const [n, c] of partes) entradas.push(await zipEntradaTexto(n, c));
+  const blob = await zipEscribir(entradas, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = chkmNombreArchivo('xlsx');
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
 function revcNota(k, v){ const r = revisionCDe(val('expN')); (r.items[k] || (r.items[k] = {e: '', n: ''})).n = v; guardarTodo(); }
 function revcObs(v){ revisionCDe(val('expN')).obs = v; guardarTodo(); }
 function renderRevisionC(forzar){
@@ -17440,6 +17732,7 @@ function renderRevisionC(forzar){
   const fallas = LISTA.filter(x => (r.items[x.k] || {}).e === 'falla').length;
   const prog = `${hechos}/${LISTA.length} hechos${fallas ? ' · ' + fallas + ' con falla' : ''}`;
   actualizarProgresoRevision();
+  try{ chkmCuenta(); if(forzar){ chkmRenovar(); chkmBotonModal(); const mm = q('revcMasMsg'); if(mm) mm.textContent = ''; } }catch(e){}
   if(q('revcProgModal')) q('revcProgModal').textContent = prog;
   const cont = q('revcCuerpo'); if(!cont) return;
   const m = q('modalRevisionC');
@@ -31168,6 +31461,7 @@ function datosActuales(){
         rolesExtra: state.rolesExtra || [],
         revisionC: state.revisionC || {},
         revisionB: state.revisionB || {},
+        chkMasivo: state.chkMasivo || [],
         propManual: state.propManual,
         supUnidadAnterior: state.supUnidadAnterior,
         presuntos: state.presuntos,
@@ -31682,6 +31976,7 @@ function restaurarTodo(){
     state.rolesExtra = Array.isArray(est.rolesExtra) ? est.rolesExtra : [];
     if(est.revisionC && typeof est.revisionC === 'object') state.revisionC = est.revisionC;
     if(est.revisionB && typeof est.revisionB === 'object') state.revisionB = est.revisionB;
+    if(Array.isArray(est.chkMasivo)) state.chkMasivo = est.chkMasivo;
     state.propManual = (typeof est.propManual === 'boolean') ? est.propManual : undefined;
     if(est.supUnidadAnterior) state.supUnidadAnterior = est.supUnidadAnterior;
     if(Array.isArray(est.presuntos)) state.presuntos = est.presuntos;
