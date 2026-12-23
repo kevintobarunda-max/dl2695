@@ -552,6 +552,9 @@
   .revc-tabla tr.hecho .revc-pto{color:#5e3a86;}
   .revc-tabla tr.falla td{background:#fdecee;}
   .revc-tabla tr.falla .revc-pto{color:#8f1f2a;}
+  .revc-pto small.revc-resp{font-size:12px;font-weight:700;margin-top:3px;text-transform:none;}
+  .revc-pto small.revc-resp.hecho{color:#1e6b2b;}
+  .revc-pto small.revc-resp.falla{color:#a3202d;}
   .revc-pto{font-weight:600;color:var(--tinta);}
   .revc-pto small{display:block;font-weight:400;font-size:10.5px;color:var(--tinta-suave);}
   .revc-tabla tr.final .revc-pto{font-weight:800;text-transform:uppercase;}
@@ -669,6 +672,9 @@
     #chkmImpresion tr.falla td{background:#fbe3e5;}
     #chkmImpresion tr.sec td{background:#eef2f8;font-weight:700;color:#2c3e50;font-size:7.5pt;text-transform:uppercase;}
     #chkmImpresion td small{display:block;color:#666;font-size:7pt;}
+    #chkmImpresion .ck-resp{display:block;font-size:7.5pt;margin-top:1pt;}
+    #chkmImpresion .ck-resp.hecho{color:#1e6b2b;}
+    #chkmImpresion .ck-resp.falla{color:#a3202d;}
     #chkmImpresion .ck-exp{break-inside:avoid;page-break-inside:avoid;margin-top:8pt;}
     #chkmImpresion .ck-exp h3{font-size:10pt;margin:0 0 3pt;color:#2c3e50;border-left:4px solid #2c3e50;padding-left:5pt;}
     #chkmImpresion .ck-exp h3 span{font-weight:400;color:#555;font-size:8.5pt;}
@@ -17384,7 +17390,7 @@ function inscripcionRolada(d){
    claves anteriores para no perder lo ya marcado en cada expediente. */
 const REVISION_C = [
   {k:'vivo',      sec:'I. Revisar', t:'Solicitante(s) vivo(s)'},
-  {k:'prerol',    t:'Pre Rol SII', s:'el expediente cuenta con Pre Rol'},
+  {k:'prerol',    t:'Pre Rol SII'},
   {k:'form7',     t:'Formulario N° 7 incorporado en plazo'},
   {k:'archivado', t:'Expediente no archivado', s:'si está archivado, desarchivar mediante resolución de desarchivo (Otros → Desarchivo)'},
   {k:'rolMatriz', t:'Pre Rol otorgado con el rol correcto', s:'debe coincidir con el que ampara la propiedad y con el indicado en la Resolución B'},
@@ -17414,6 +17420,47 @@ const REVISION_B = [
   {k:'vivo', auto:true, sec:'III. Solicitante', t:'Solicitante(s) vivo(s)', s:'si falleció: término anticipado por fallecimiento (Otros → Término por fallecimiento)'},
   {k:'hecha', t:'Resolución B finalizada', s:'indica si quedó positiva o negativa', final:true}
 ];
+/* Cada punto es una pregunta que se contesta con ✓ (sí) o ✗ (no); al marcar se escribe la respuesta
+   en el sentido que corresponde. Redacción neutra («la parte solicitante») porque la misma respuesta
+   se exporta en el checklist masivo, sin depender del expediente abierto. */
+const PREGUNTAS_REV = {
+  C: {
+    vivo:      ['¿La parte solicitante se encuentra con vida?', 'Sí, la parte solicitante se encuentra con vida.', 'No, la parte solicitante falleció: corresponde término anticipado por fallecimiento.'],
+    prerol:    ['¿El expediente cuenta con Pre Rol del SII?', 'Sí, el expediente cuenta con Pre Rol del SII.', 'No, el expediente no cuenta con Pre Rol: se debe pedir al SII.'],
+    form7:     ['¿El Formulario N° 7 se incorporó dentro de plazo?', 'Sí, el Formulario N° 7 se incorporó dentro de plazo.', 'No, el Formulario N° 7 no se incorporó dentro de plazo.'],
+    archivado: ['¿El expediente está vigente (no archivado)?', 'Sí, el expediente no está archivado.', 'No, el expediente está archivado: se debe desarchivar mediante resolución de desarchivo.'],
+    rolMatriz: ['¿El Pre Rol se otorgó con el rol correcto?', 'Sí, el Pre Rol coincide con el rol que ampara la propiedad y con el indicado en la Resolución B.', 'No, el Pre Rol no coincide con el rol que ampara la propiedad o con el de la Resolución B: pedir su rectificación al SII.'],
+    dom:       ['¿Se ofició a la DOM y consta su respuesta (cuando corresponde)?', 'Sí, se ofició a la DOM y consta su respuesta, o no corresponde oficiar.', 'No, falta oficiar a la DOM o su respuesta: si reitera sin respuesta, se resuelve con los antecedentes del expediente.'],
+    loteo:     ['¿El inmueble está fuera de un loteo irregular?', 'Sí, el inmueble no forma parte de un loteo irregular.', 'No, el inmueble forma parte de un loteo irregular.'],
+    nombreInm: ['¿El nombre del inmueble es correcto?', 'Sí, el nombre del inmueble es correcto.', 'No, el nombre del inmueble no es correcto y debe corregirse.'],
+    form1:     ['¿El Formulario N° 1 está completo (nombre, C.I., ocupación y estado civil)?', 'Sí, el Formulario N° 1 está completo.', 'No, al Formulario N° 1 le faltan datos (nombre, C.I., ocupación o estado civil).'],
+    resB:      ['¿Los Vistos citan la Resolución B y sus rectificatorias con N° y fecha?', 'Sí, los Vistos citan la Resolución B y sus rectificatorias con N° y fecha.', 'No, falta citar en los Vistos la Resolución B o sus rectificatorias con N° y fecha.'],
+    plano:     ['¿El plano está aprobado?', 'Sí, el plano está aprobado.', 'No, el plano no está aprobado.'],
+    minuta:    ['¿Consta la minuta de deslindes?', 'Sí, consta la minuta de deslindes.', 'No, no consta la minuta de deslindes.'],
+    tecnico:   ['¿Consta el informe técnico (ubicación, superficie y rol matriz)?', 'Sí, consta el informe técnico con ubicación, superficie y rol matriz.', 'No, falta el informe técnico o le faltan datos (ubicación, superficie o rol matriz).'],
+    titulo:    ['¿Está acreditado el título de la posesión?', 'Sí, el título de la posesión está acreditado.', 'No, el título de la posesión no está acreditado.'],
+    inscripcion: ['¿Consta la inscripción conservatoria (o la consulta de antecedentes del SII si no tiene)?', 'Sí, consta la inscripción conservatoria o, si no tiene, la consulta de antecedentes del SII.', 'No, falta la inscripción conservatoria: pedirla al Conservador (art. 42 a) o adjuntar la consulta de antecedentes del SII.'],
+    cuerpoCierto: ['¿La cancelación está redactada según el Conservador que corresponde?', 'Sí, la cancelación está redactada según el Conservador que corresponde.', 'No, la cancelación no está redactada según el Conservador que corresponde.'],
+    jurisdiccion: ['¿Está resuelto el cambio de jurisdicción (cuando corresponde)?', 'Sí, el cambio de jurisdicción está incluido, o no corresponde.', 'No, falta incluir el resuelvo de cambio de jurisdicción.'],
+    hecha:     ['¿La Resolución C está finalizada?', 'Sí, la Resolución C está finalizada.', 'No, la Resolución C aún no está finalizada.']
+  },
+  B: {
+    coordinacion: ['¿Se realizaron los oficios de coordinación?', 'Sí, los oficios de coordinación están despachados y con respuesta o plazo vencido.', 'No, faltan oficios de coordinación o sus respuestas.'],
+    loteoDom:  ['¿El loteo es regular según la respuesta de la DOM?', 'Sí, según la DOM el inmueble no forma parte de un loteo irregular.', 'No, según la DOM el inmueble forma parte de un loteo irregular.'],
+    rolAvaluo: ['¿El rol de avalúo es correcto y ampara el inmueble?', 'Sí, el rol de avalúo es correcto y ampara el inmueble, con avalúo total y proporcional.', 'No, el rol de avalúo no es correcto o no ampara el inmueble.'],
+    denominacion: ['¿La denominación del inmueble en el plano calza con la inscripción conservatoria?', 'Sí, la denominación del inmueble en el plano calza con la inscripción conservatoria.', 'No, la denominación del inmueble en el plano no calza con la inscripción conservatoria.'],
+    deslindes: ['¿Los deslindes coinciden en la minuta y en el plano?', 'Sí, los deslindes coinciden en la minuta y en el plano.', 'No, los deslindes no coinciden en la minuta y en el plano.'],
+    vivo:      ['¿La parte solicitante se encuentra con vida?', 'Sí, la parte solicitante se encuentra con vida.', 'No, la parte solicitante falleció: corresponde término anticipado por fallecimiento.'],
+    hecha:     ['¿La Resolución B está finalizada?', 'Sí, la Resolución B está finalizada.', 'No, la Resolución B aún no está finalizada.']
+  }
+};
+function revPregunta(modo, x){ const p = (PREGUNTAS_REV[modo] || {})[x.k]; return p ? p[0] : x.t; }
+/* Respuesta escrita según la marca: ✓ → afirmativa, ✗ → negativa; vacío si no está contestada. */
+function revRespuesta(modo, k, e, resultado){
+  const p = (PREGUNTAS_REV[modo] || {})[k]; if(!p || !e) return '';
+  if(e === 'hecho') return k === 'hecha' && resultado ? p[1].replace(/\.$/, ', en sentido ' + (resultado === 'negativa' ? 'negativo' : 'positivo') + '.') : p[1];
+  return e === 'falla' ? p[2] : '';
+}
 let _revModo = 'C';
 function revLista(modo){ return (modo || _revModo) === 'B' ? REVISION_B : REVISION_C; }
 function revisionCDe(exp, modo){
@@ -17463,7 +17510,7 @@ function revcSugerencia(k){
   }catch(e){}
   return '';
 }
-/* Cada punto se responde con ✓ (hecho) o ✗ (no se puede hacer); se excluyen entre sí. */
+/* Cada pregunta se responde con ✓ (sí) o ✗ (no); se excluyen entre sí. */
 function revcMarcar(k, hecho){
   const r = revisionCDe(val('expN')), it = r.items[k] || (r.items[k] = {e: '', n: ''});
   it.e = hecho ? 'hecho' : '';
@@ -17524,7 +17571,7 @@ function actualizarProgresoRevision(){
     const el = q(id); if(!el) return;
     const lista = revLista(modo), r = revisionCDe(val('expN'), modo);
     const h = lista.filter(x => (r.items[x.k] || {}).e === 'hecho').length, f = lista.filter(x => (r.items[x.k] || {}).e === 'falla').length;
-    el.textContent = '· ' + h + '/' + lista.length + ' hechos' + (f ? ' · ' + f + ' no se ' + (f === 1 ? 'puede' : 'pueden') : '') + (r.resultado && (r.items.hecha || {}).e === 'hecho' ? ' · ' + revcResTxt(r.resultado) : '');
+    el.textContent = '· ' + h + ' ✓' + (f ? ' · ' + f + ' ✗' : '') + ' de ' + lista.length + (r.resultado && (r.items.hecha || {}).e === 'hecho' ? ' · ' + revcResTxt(r.resultado) : '');
   });
 }
 /* ---------- Checklist masivo ----------
@@ -17614,14 +17661,15 @@ function chkmDatos(ent){
   const puntos = lista.map(x => {
     if(x.sec) sec = x.sec;
     const it = r.items[x.k] || {};
-    return {k: x.k, sec, nuevaSec: !!x.sec, t: x.t, s: x.s || '', e: it.e === 'hecho' ? 'hecho' : it.e === 'falla' ? 'falla' : '', n: it.n || '', sug: (ent.sug || {})[x.k] || '', final: !!x.final};
+    const est = it.e === 'hecho' ? 'hecho' : it.e === 'falla' ? 'falla' : '';
+    return {k: x.k, sec, nuevaSec: !!x.sec, t: x.t, q: revPregunta(ent.modo, x), resp: revRespuesta(ent.modo, x.k, est, r.resultado), s: x.s || '', e: est, n: it.n || '', sug: (ent.sug || {})[x.k] || '', final: !!x.final};
   });
   const hechos = puntos.filter(p => p.e === 'hecho').length, fallas = puntos.filter(p => p.e === 'falla').length;
   const terminada = (puntos.find(p => p.final) || {}).e === 'hecho';
   return {puntos, hechos, fallas, pend: puntos.length - hechos - fallas, total: puntos.length, obs: r.obs || '', terminada, resultado: terminada ? (r.resultado || '') : ''};
 }
 const chkmEtapa = m => m === 'B' ? 'Etapa B' : 'Resolución C';
-const chkmEstado = e => e === 'hecho' ? '✓ Hecho' : e === 'falla' ? '✗ No se puede' : 'Pendiente';
+const chkmEstado = e => e === 'hecho' ? '✓ Sí' : e === 'falla' ? '✗ No' : 'Pendiente';
 function chkmSeleccion(){
   const f = q('chkmEtapa') ? q('chkmEtapa').value : '';
   return chkmLista().map((x, i) => Object.assign({i}, x)).filter(x => !f || x.modo === f)
@@ -17634,7 +17682,7 @@ function renderChkMasivo(){
   const tot = chkmLista().length;
   q('chkmProg').textContent = tot ? (sel.length === tot ? tot : sel.length + ' de ' + tot) + ' checklist' + (tot === 1 ? '' : 's') : '';
   if(!sel.length){ cont.innerHTML = `<div class="chkm-vacio">${tot ? 'Ningún checklist de esa etapa.' : 'La lista está vacía. Abre el checklist de un expediente y pulsa «➕ Agregar al checklist masivo», o usa «Agregar todos los que tienen checklist».'}</div>`; return; }
-  cont.innerHTML = `<table class="revc-tabla chkm-tabla"><thead><tr><th>Exp. N°</th><th>Etapa</th><th>Solicitante</th><th>Comuna</th><th>Avance</th><th>Finalizada</th><th>✗ No se puede</th><th></th></tr></thead><tbody>`
+  cont.innerHTML = `<table class="revc-tabla chkm-tabla"><thead><tr><th>Exp. N°</th><th>Etapa</th><th>Solicitante</th><th>Comuna</th><th>Avance</th><th>Finalizada</th><th>Con ✗ (No)</th><th></th></tr></thead><tbody>`
     + sel.map(x => {
       const d = chkmDatos(x), pct = Math.round(d.hechos / d.total * 100);
       const fallas = d.puntos.filter(p => p.e === 'falla').map(p => p.t);
@@ -17669,16 +17717,16 @@ function chkmPdf(sel){
   const marca = p => p.e === 'hecho' ? '✓' : p.e === 'falla' ? '✗' : '☐';
   cont.innerHTML = `<div class="ck-cab"><div><h1>CHECKLIST MASIVO${filtro ? ' · ' + e(chkmEtapa(filtro).toUpperCase()) : ''}</h1><h2>D.L. N° 2.695 · ${datos.length} checklist${datos.length === 1 ? '' : 's'}</h2></div>`
     + `<div class="ck-meta">Unidad de Regularización · SEREMI de Bienes Nacionales, Región del Maule<br>${abogado ? 'Abogado/a: ' + e(abogado) + ' · ' : ''}Exportado el ${e(fecha)}</div></div>`
-    + `<table><thead><tr><th>Exp. N°</th><th>Etapa</th><th>Solicitante</th><th>Comuna</th><th>Avance</th><th>Finalizada</th><th>✗ No se pueden</th><th>Pendientes</th></tr></thead><tbody>`
+    + `<table><thead><tr><th>Exp. N°</th><th>Etapa</th><th>Solicitante</th><th>Comuna</th><th>Avance</th><th>Finalizada</th><th>Respuestas con ✗ (No)</th><th>Pendientes</th></tr></thead><tbody>`
     + datos.map(({x, d}) => `<tr class="${d.terminada ? 'hecho' : d.fallas ? 'falla' : ''}"><td><b>${e(x.exp)}</b></td><td class="c">${chkmEtapa(x.modo)}</td><td>${e(x.nombre || '—')}</td><td>${e(x.comuna || '—')}</td>`
       + `<td class="c"><span class="bar"><i style="width:${Math.round(d.hechos / d.total * 100)}%"></i></span>${d.hechos}/${d.total}</td>`
       + `<td class="c"><b style="color:${d.resultado === 'negativa' ? '#8f1f2a' : '#1e5e22'}">${d.resultado ? revcResTxt(d.resultado) : d.terminada ? 'Sí' : '—'}</b></td>`
-      + `<td>${d.puntos.filter(p => p.e === 'falla').map(p => e(p.t)).join('<br>') || '—'}</td><td class="c">${d.pend}</td></tr>`).join('')
+      + `<td>${d.puntos.filter(p => p.e === 'falla').map(p => e(p.resp)).join('<br>') || '—'}</td><td class="c">${d.pend}</td></tr>`).join('')
     + `</tbody></table>`
-    + datos.map(({x, d}, n) => `<div class="ck-exp${n === 0 ? ' ck-salto' : ''}"><h3>Exp. N° ${e(x.exp)} · ${chkmEtapa(x.modo)} <span>— ${e(x.nombre || '—')}${x.rut ? ' · RUT ' + e(x.rut) : ''}${x.comuna ? ' · ' + e(x.comuna) : ''} · ${d.hechos}/${d.total} hechos${d.fallas ? ' · ' + d.fallas + ' no se ' + (d.fallas === 1 ? 'puede' : 'pueden') : ''}</span></h3>`
-      + `<table><thead><tr><th style="width:28pt;white-space:nowrap">✓ / ✗</th><th>Punto</th><th style="width:62pt">Estado</th><th style="width:38%">Notas</th></tr></thead><tbody>`
+    + datos.map(({x, d}, n) => `<div class="ck-exp${n === 0 ? ' ck-salto' : ''}"><h3>Exp. N° ${e(x.exp)} · ${chkmEtapa(x.modo)} <span>— ${e(x.nombre || '—')}${x.rut ? ' · RUT ' + e(x.rut) : ''}${x.comuna ? ' · ' + e(x.comuna) : ''} · ${d.hechos} ✓ de ${d.total}${d.fallas ? ' · ' + d.fallas + ' con ✗' : ''}</span></h3>`
+      + `<table><thead><tr><th style="width:28pt;white-space:nowrap">✓ / ✗</th><th>Pregunta y respuesta</th><th style="width:50pt">Respuesta</th><th style="width:30%">Notas</th></tr></thead><tbody>`
       + d.puntos.map(p => (p.nuevaSec ? `<tr class="sec"><td colspan="4">${e(p.sec)}</td></tr>` : '')
-        + `<tr class="${p.e}"><td class="c">${marca(p)}</td><td>${e(p.t)}${p.sug ? '<small>→ ' + e(p.sug) + '</small>' : ''}</td><td class="c">${chkmEstado(p.e)}${p.final && d.resultado ? '<br><b>' + revcResTxt(d.resultado) + '</b>' : ''}</td><td>${e(p.n)}</td></tr>`).join('')
+        + `<tr class="${p.e}"><td class="c">${marca(p)}</td><td>${e(p.q)}${p.resp ? '<b class="ck-resp ' + p.e + '">' + e(p.resp) + '</b>' : ''}${p.sug ? '<small>→ ' + e(p.sug) + '</small>' : ''}</td><td class="c">${chkmEstado(p.e)}${p.final && d.resultado ? '<br><b>' + revcResTxt(d.resultado) + '</b>' : ''}</td><td>${e(p.n)}</td></tr>`).join('')
       + `</tbody></table>${d.obs ? '<div class="ck-obs"><b>Observaciones:</b> ' + e(d.obs) + '</div>' : ''}</div>`).join('');
   const t = document.title;
   document.title = chkmNombreArchivo('pdf').replace(/\.pdf$/, '');
@@ -17707,21 +17755,21 @@ async function chkmExcel(sel){
   const datos = sel.map(e => ({e, d: chkmDatos(e)}));
   const resumen = hoja([
     {t: 'N° Expediente', w: 14}, {t: 'Etapa', w: 13}, {t: 'Solicitante', w: 34}, {t: 'RUT', w: 13}, {t: 'Comuna', w: 14},
-    {t: 'Hechos (✓)', w: 10}, {t: 'No se pueden (✗)', w: 11}, {t: 'Pendientes', w: 10}, {t: 'Avance %', w: 10}, {t: 'Finalizada', w: 11}, {t: 'Resultado', w: 11},
-    {t: 'Puntos que no se pueden (✗)', w: 40}, {t: 'Puntos pendientes', w: 50}, {t: 'Observaciones', w: 40}
+    {t: 'Sí (✓)', w: 9}, {t: 'No (✗)', w: 9}, {t: 'Pendientes', w: 10}, {t: 'Avance %', w: 10}, {t: 'Finalizada', w: 11}, {t: 'Resultado', w: 11},
+    {t: 'Respuestas con ✗ (No)', w: 50}, {t: 'Puntos pendientes', w: 50}, {t: 'Observaciones', w: 40}
   ], datos.map(({e, d}) => ({s: d.terminada ? 3 : d.fallas ? 4 : 2, v: [
     /^\d+$/.test(e.exp) ? +e.exp : e.exp, chkmEtapa(e.modo), e.nombre || '', e.rut || '', e.comuna || '',
     d.hechos, d.fallas, d.pend, Math.round(d.hechos / d.total * 100), d.terminada ? 'Sí' : 'No', revcResTxt(d.resultado),
-    d.puntos.filter(p => p.e === 'falla').map(p => p.t + (p.n ? ' (' + p.n + ')' : '')).join(' · '),
+    d.puntos.filter(p => p.e === 'falla').map(p => p.resp + (p.n ? ' (' + p.n + ')' : '')).join(' · '),
     d.puntos.filter(p => !p.e).map(p => p.t).join(' · '), d.obs
   ]})));
   const det = [];
   datos.forEach(({e, d}) => d.puntos.forEach(p => det.push({s: p.e === 'hecho' ? 3 : p.e === 'falla' ? 4 : 2, v: [
-    /^\d+$/.test(e.exp) ? +e.exp : e.exp, chkmEtapa(e.modo), e.nombre || '', p.sec.replace(/^[IVX]+\.\s*/, ''), p.t, chkmEstado(p.e) + (p.final && d.resultado ? ' · ' + revcResTxt(d.resultado) : ''), p.n, p.sug
+    /^\d+$/.test(e.exp) ? +e.exp : e.exp, chkmEtapa(e.modo), e.nombre || '', p.sec.replace(/^[IVX]+\.\s*/, ''), p.q, chkmEstado(p.e) + (p.final && d.resultado ? ' · ' + revcResTxt(d.resultado) : ''), p.resp, p.n, p.sug
   ]})));
   const detalle = hoja([
-    {t: 'N° Expediente', w: 14}, {t: 'Etapa', w: 13}, {t: 'Solicitante', w: 30}, {t: 'Sección', w: 18}, {t: 'Punto', w: 46},
-    {t: 'Estado', w: 14}, {t: 'Nota', w: 40}, {t: 'Dato del generador', w: 50}
+    {t: 'N° Expediente', w: 14}, {t: 'Etapa', w: 13}, {t: 'Solicitante', w: 30}, {t: 'Sección', w: 18}, {t: 'Pregunta', w: 46},
+    {t: 'Respuesta', w: 11}, {t: 'Respuesta escrita', w: 55}, {t: 'Nota', w: 36}, {t: 'Dato del generador', w: 45}
   ], det);
   const borde = '<border><left style="thin"><color rgb="FFB7BDC6"/></left><right style="thin"><color rgb="FFB7BDC6"/></right><top style="thin"><color rgb="FFB7BDC6"/></top><bottom style="thin"><color rgb="FFB7BDC6"/></bottom><diagonal/></border>';
   const cuerpoXf = f => `<xf numFmtId="0" fontId="0" fillId="${f}" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>`;
@@ -17747,7 +17795,7 @@ async function chkmExcel(sel){
       + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
     ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS_R}"><Relationship Id="rId1" Type="${NS_OD}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
     ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${NS_OD}"><sheets><sheet name="Resumen" sheetId="1" r:id="rId1"/><sheet name="Detalle" sheetId="2" r:id="rId2"/></sheets>`
-      + `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Resumen!$A$1:$N$${datos.length + 1}</definedName><definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">Detalle!$A$1:$H$${det.length + 1}</definedName></definedNames></workbook>`],
+      + `<definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Resumen!$A$1:$N$${datos.length + 1}</definedName><definedName name="_xlnm._FilterDatabase" localSheetId="1" hidden="1">Detalle!$A$1:$I$${det.length + 1}</definedName></definedNames></workbook>`],
     ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="${NS_R}"><Relationship Id="rId1" Type="${NS_OD}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${NS_OD}/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="${NS_OD}/styles" Target="styles.xml"/></Relationships>`],
     ['xl/styles.xml', estilos],
     ['xl/worksheets/sheet1.xml', resumen],
@@ -17766,7 +17814,7 @@ function renderRevisionC(forzar){
   const LISTA = revLista();
   const hechos = LISTA.filter(x => (r.items[x.k] || {}).e === 'hecho').length;
   const fallas = LISTA.filter(x => (r.items[x.k] || {}).e === 'falla').length;
-  const prog = `${hechos}/${LISTA.length} hechos${fallas ? ' · ' + fallas + ' no se ' + (fallas === 1 ? 'puede' : 'pueden') : ''}`;
+  const prog = `${hechos} ✓${fallas ? ' · ' + fallas + ' ✗' : ''} de ${LISTA.length} preguntas`;
   actualizarProgresoRevision();
   try{ chkmCuenta(); if(forzar){ chkmRenovar(); chkmBotonModal(); const mm = q('revcMasMsg'); if(mm) mm.textContent = ''; } }catch(e){}
   if(q('revcProgModal')) q('revcProgModal').textContent = prog;
@@ -17783,19 +17831,19 @@ function renderRevisionC(forzar){
   const esc = t => String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
   const p = sols()[0] || {};
   cont.innerHTML = `<div class="revc-cab"><b>Exp. N° ${esc(val('expN') || '—')}</b> · ${esc(upper(p.nombre || '—'))} · RUT ${esc(p.rut || '—')} · ${esc(val('comuna') || '—')} · ${_revModo === 'B' ? 'Etapa B' : 'Resolución Tipo C'}</div>
-    <table class="revc-tabla"><thead><tr><th class="c" title="Hecho">✓</th><th class="f" title="No se puede hacer">✗</th><th>Punto</th><th>Notas</th></tr></thead><tbody>`
+    <table class="revc-tabla"><thead><tr><th class="c" title="Sí">✓</th><th class="f" title="No">✗</th><th>Pregunta</th><th>Notas</th></tr></thead><tbody>`
     + LISTA.map(x => {
         const it = r.items[x.k] || {e: '', n: ''};
         const sug = revcSugerencia(x.k);
         return (x.sec ? `<tr class="revc-sec"><td colspan="4">${esc(x.sec)}</td></tr>` : '') + `<tr class="${it.e || ''}${x.final ? ' final' : ''}">
-          <td class="c"><input type="checkbox" ${it.e === 'hecho' ? 'checked' : ''} onchange="revcMarcar('${x.k}', this.checked)" aria-label="${esc(x.t)} hecho"></td>
-          <td class="f"><button type="button" class="revc-falla ${it.e === 'falla' ? 'on' : ''}" onclick="revcFalla('${x.k}')" title="No se puede hacer" aria-label="${esc(x.t)}: no se puede hacer">✗</button></td>
-          <td><span class="revc-pto">${esc(x.t)}${x.s ? '<small>' + esc(x.s) + '</small>' : ''}${x.auto && sug ? '<small class="revc-auto">→ ' + esc(sug) + '</small>' : ''}</span>${x.final ? `<span class="revc-res" role="group" aria-label="Resultado">`
+          <td class="c"><input type="checkbox" ${it.e === 'hecho' ? 'checked' : ''} onchange="revcMarcar('${x.k}', this.checked)" aria-label="${esc(x.t)}: sí" title="Sí"></td>
+          <td class="f"><button type="button" class="revc-falla ${it.e === 'falla' ? 'on' : ''}" onclick="revcFalla('${x.k}')" title="No" aria-label="${esc(x.t)}: no">✗</button></td>
+          <td><span class="revc-pto">${esc(revPregunta(_revModo, x))}${x.s ? '<small>' + esc(x.s) + '</small>' : ''}${it.e ? '<small class="revc-resp ' + it.e + '">' + (it.e === 'hecho' ? '✓ ' : '✗ ') + esc(revRespuesta(_revModo, x.k, it.e, r.resultado)) + '</small>' : ''}${x.auto && sug ? '<small class="revc-auto">→ ' + esc(sug) + '</small>' : ''}</span>${x.final ? `<span class="revc-res" role="group" aria-label="Resultado">`
             + `<button type="button" class="pos ${r.resultado === 'positiva' ? 'on' : ''}" onclick="revcResultado('positiva')">✓ Positiva</button>`
             + `<button type="button" class="neg ${r.resultado === 'negativa' ? 'on' : ''}" onclick="revcResultado('negativa')">✕ Negativa</button></span>`
             + (_revModo === 'C' && ['positiva', 'negativa'].includes(val('cSentido')) && !r.resultado ? `<small class="revc-auto">→ la Resolución C del generador está ${val('cSentido')}</small>` : '')
             + (it.e === 'hecho' && !r.resultado ? '<small class="revc-res-falta">Falta indicar si quedó positiva o negativa</small>' : '') : ''}</td>
-          <td class="n"><input type="text" data-temporal value="${esc(it.n)}" placeholder="${esc(it.e === 'falla' ? 'Indica por qué no se puede' : (sug || 'Notas'))}" oninput="revcNota('${x.k}', this.value)"></td>
+          <td class="n"><input type="text" data-temporal value="${esc(it.n)}" placeholder="${esc(it.e === 'falla' ? 'Detalle (opcional)' : (sug || 'Notas'))}" oninput="revcNota('${x.k}', this.value)"></td>
         </tr>`;
       }).join('')
     + `</tbody></table><div class="revc-obs"><label>Observaciones</label><textarea data-temporal rows="2" oninput="revcObs(this.value)">${esc(r.obs)}</textarea></div>`;
