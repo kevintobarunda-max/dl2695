@@ -565,6 +565,10 @@
   .revc-res button.neg:hover, .revc-res button.neg.on{border-color:#b02a37;color:#8f1f2a;}
   .revc-res button.pos.on{background:#d4edda;}
   .revc-res button.neg.on{background:#f8d7da;}
+  .revc-res button.nop:hover, .revc-res button.nop.on{border-color:#6c3483;color:#4a2163;}
+  .revc-res button.nop.on{background:#ece1f3;}
+  .revc-res{flex-wrap:wrap;}
+  .chkm-res.nopuede{background:#ece1f3;color:#4a2163;}
   .revc-res-falta{display:block;color:#b02a37;font-size:11.5px;font-weight:600;}
   .chkm-res{display:inline-block;padding:1px 8px;border-radius:9px;font-size:11.5px;font-weight:700;}
   .chkm-res.positiva{background:#d4edda;color:#1e5e22;}
@@ -17406,7 +17410,7 @@ const REVISION_C = [
   {k:'inscripcion', t:'Inscripción conservatoria', s:'sin inscripción: adjuntar «Consulta de antecedentes de un bien raíz» (SII) · con inscripción: pedirla al CBR (art. 42 a) → Oficio al Conservador)'},
   {k:'cuerpoCierto', auto:true, t:'Cancelación según el Conservador', s:'Curicó, Talca y San Javier: punto 3 «de forma parcial o total respecto a la superficie a regularizar» · San Clemente, Longaví y Maule: punto 4 de cambio de jurisdicción'},
   {k:'jurisdiccion', auto:true, t:'Cambio de jurisdicción', s:'Conservadores nuevos de Longaví, San Clemente y Maule'},
-  {k:'hecha',     t:'Resolución C finalizada', s:'indica si quedó positiva o negativa', final:true}
+  {k:'hecha',     t:'Resolución C finalizada', s:'positiva, negativa o no se puede realizar', final:true}
 ];
 /* Checklist de la etapa B (Informe Jurídico B y Resolución B): lo que se revisa
    antes de aceptar la solicitud y ordenar las publicaciones. Misma ventana y mismo
@@ -17418,7 +17422,7 @@ const REVISION_B = [
   {k:'denominacion', auto:true, t:'Denominación del inmueble en el plano calza con la inscripción conservatoria', s:'mismo nombre del predio / lugar en el plano y en la inscripción (fojas, N°, año y Conservador)'},
   {k:'deslindes', auto:true, t:'Deslindes coinciden en la minuta y en el plano', s:'rumbos, colindantes y medidas iguales en la minuta de deslindes y en el plano'},
   {k:'vivo', auto:true, sec:'III. Solicitante', t:'Solicitante(s) vivo(s)', s:'si falleció: término anticipado por fallecimiento (Otros → Término por fallecimiento)'},
-  {k:'hecha', t:'Resolución B finalizada', s:'indica si quedó positiva o negativa', final:true}
+  {k:'hecha', t:'Resolución B finalizada', s:'positiva, negativa o no se puede realizar', final:true}
 ];
 /* Cada punto es una pregunta que se contesta con ✓ (sí) o ✗ (no); al marcar se escribe la respuesta
    en el sentido que corresponde. Redacción neutra («la parte solicitante») porque la misma respuesta
@@ -17458,7 +17462,8 @@ function revPregunta(modo, x){ const p = (PREGUNTAS_REV[modo] || {})[x.k]; retur
 /* Respuesta escrita según la marca: ✓ → afirmativa, ✗ → negativa; vacío si no está contestada. */
 function revRespuesta(modo, k, e, resultado){
   const p = (PREGUNTAS_REV[modo] || {})[k]; if(!p || !e) return '';
-  if(e === 'hecho') return k === 'hecha' && resultado ? p[1].replace(/\.$/, ', en sentido ' + (resultado === 'negativa' ? 'negativo' : 'positivo') + '.') : p[1];
+  if(e === 'hecho') return k === 'hecha' && ['positiva', 'negativa'].includes(resultado) ? p[1].replace(/\.$/, ', en sentido ' + (resultado === 'negativa' ? 'negativo' : 'positivo') + '.') : p[1];
+  if(e === 'falla' && k === 'hecha' && resultado === 'nopuede') return p[2].replace(/aún no está finalizada\.$/, 'no se puede realizar.');
   return e === 'falla' ? p[2] : '';
 }
 let _revModo = 'C';
@@ -17515,21 +17520,22 @@ function revcMarcar(k, hecho){
   const r = revisionCDe(val('expN')), it = r.items[k] || (r.items[k] = {e: '', n: ''});
   it.e = hecho ? 'hecho' : '';
   if(k === 'hecha'){
-    if(!hecho) r.resultado = '';
-    else if(!r.resultado && _revModo === 'C' && ['positiva', 'negativa'].includes(val('cSentido'))) r.resultado = val('cSentido');
+    if(!hecho || r.resultado === 'nopuede') r.resultado = '';
+    if(hecho && !r.resultado && _revModo === 'C' && ['positiva', 'negativa'].includes(val('cSentido'))) r.resultado = val('cSentido');
   }
   renderRevisionC(true); guardarTodo();
 }
-/* Resultado con que quedó finalizada la resolución: positiva o negativa (marca también «finalizada»). */
+/* Respuesta a «¿Está finalizada?»: positiva o negativa (✓, finalizada) o «No se puede realizar» (✗). */
 function revcResultado(v){
   const r = revisionCDe(val('expN')), it = r.items.hecha || (r.items.hecha = {e: '', n: ''});
   r.resultado = r.resultado === v ? '' : v;
-  it.e = r.resultado ? 'hecho' : '';
+  it.e = !r.resultado ? '' : r.resultado === 'nopuede' ? 'falla' : 'hecho';
   renderRevisionC(true); guardarTodo();
 }
-const revcResTxt = v => v === 'positiva' ? 'Positiva' : v === 'negativa' ? 'Negativa' : '';
+const revcResTxt = v => v === 'positiva' ? 'Positiva' : v === 'negativa' ? 'Negativa' : v === 'nopuede' ? 'No se puede realizar' : '';
 function revcFalla(k){
   const r = revisionCDe(val('expN')), it = r.items[k] || (r.items[k] = {e: '', n: ''});
+  if(k === 'hecha') r.resultado = '';
   it.e = it.e === 'falla' ? '' : 'falla';
   renderRevisionC(true); guardarTodo();
 }
@@ -17571,7 +17577,7 @@ function actualizarProgresoRevision(){
     const el = q(id); if(!el) return;
     const lista = revLista(modo), r = revisionCDe(val('expN'), modo);
     const h = lista.filter(x => (r.items[x.k] || {}).e === 'hecho').length, f = lista.filter(x => (r.items[x.k] || {}).e === 'falla').length;
-    el.textContent = '· ' + h + ' ✓' + (f ? ' · ' + f + ' ✗' : '') + ' de ' + lista.length + (r.resultado && (r.items.hecha || {}).e === 'hecho' ? ' · ' + revcResTxt(r.resultado) : '');
+    el.textContent = '· ' + h + ' ✓' + (f ? ' · ' + f + ' ✗' : '') + ' de ' + lista.length + (r.resultado && (r.items.hecha || {}).e ? ' · ' + revcResTxt(r.resultado) : '');
   });
 }
 /* ---------- Checklist masivo ----------
@@ -17666,7 +17672,7 @@ function chkmDatos(ent){
   });
   const hechos = puntos.filter(p => p.e === 'hecho').length, fallas = puntos.filter(p => p.e === 'falla').length;
   const terminada = (puntos.find(p => p.final) || {}).e === 'hecho';
-  return {puntos, hechos, fallas, pend: puntos.length - hechos - fallas, total: puntos.length, obs: r.obs || '', terminada, resultado: terminada ? (r.resultado || '') : ''};
+  return {puntos, hechos, fallas, pend: puntos.length - hechos - fallas, total: puntos.length, obs: r.obs || '', terminada, resultado: terminada ? (r.resultado || '') : (r.resultado === 'nopuede' && (r.items.hecha || {}).e === 'falla' ? 'nopuede' : '')};
 }
 const chkmEtapa = m => m === 'B' ? 'Etapa B' : 'Resolución C';
 const chkmEstado = e => e === 'hecho' ? '✓ Sí' : e === 'falla' ? '✗ No' : 'Pendiente';
@@ -17689,7 +17695,7 @@ function renderChkMasivo(){
       return `<tr class="${d.terminada ? 'hecho' : ''}"><td><b>${esc(x.exp)}</b></td><td class="c"><span class="chkm-etapa ${x.modo}">${chkmEtapa(x.modo)}</span></td>`
         + `<td>${esc(x.nombre || '—')}${x.rut ? '<br><small>RUT ' + esc(x.rut) + '</small>' : ''}</td><td>${esc(x.comuna || '—')}</td>`
         + `<td class="c"><span class="chkm-bar"><i style="width:${pct}%"></i></span>${d.hechos}/${d.total}</td>`
-        + `<td class="c">${d.resultado ? `<span class="chkm-res ${d.resultado}">${d.resultado === 'positiva' ? '✓' : '✕'} ${revcResTxt(d.resultado)}</span>` : d.terminada ? 'Sí' : '—'}</td>`
+        + `<td class="c">${d.resultado ? `<span class="chkm-res ${d.resultado}">${d.resultado === 'positiva' ? '✓' : d.resultado === 'nopuede' ? '⛔' : '✕'} ${revcResTxt(d.resultado)}</span>` : d.terminada ? 'Sí' : '—'}</td>`
         + `<td>${fallas.length ? '<span class="chkm-falla">✗ ' + fallas.map(esc).join(' · ') + '</span>' : '—'}</td>`
         + `<td class="c"><button type="button" class="revc-x" title="Quitar del masivo" aria-label="Quitar" onclick="chkmQuitar(${x.i})">✕</button></td></tr>`;
     }).join('') + '</tbody></table>';
@@ -17720,7 +17726,7 @@ function chkmPdf(sel){
     + `<table><thead><tr><th>Exp. N°</th><th>Etapa</th><th>Solicitante</th><th>Comuna</th><th>Avance</th><th>Finalizada</th><th>Respuestas con ✗ (No)</th><th>Pendientes</th></tr></thead><tbody>`
     + datos.map(({x, d}) => `<tr class="${d.terminada ? 'hecho' : d.fallas ? 'falla' : ''}"><td><b>${e(x.exp)}</b></td><td class="c">${chkmEtapa(x.modo)}</td><td>${e(x.nombre || '—')}</td><td>${e(x.comuna || '—')}</td>`
       + `<td class="c"><span class="bar"><i style="width:${Math.round(d.hechos / d.total * 100)}%"></i></span>${d.hechos}/${d.total}</td>`
-      + `<td class="c"><b style="color:${d.resultado === 'negativa' ? '#8f1f2a' : '#1e5e22'}">${d.resultado ? revcResTxt(d.resultado) : d.terminada ? 'Sí' : '—'}</b></td>`
+      + `<td class="c"><b style="color:${d.resultado === 'negativa' ? '#8f1f2a' : d.resultado === 'nopuede' ? '#4a2163' : '#1e5e22'}">${d.resultado ? revcResTxt(d.resultado) : d.terminada ? 'Sí' : '—'}</b></td>`
       + `<td>${d.puntos.filter(p => p.e === 'falla').map(p => e(p.resp)).join('<br>') || '—'}</td><td class="c">${d.pend}</td></tr>`).join('')
     + `</tbody></table>`
     + datos.map(({x, d}, n) => `<div class="ck-exp${n === 0 ? ' ck-salto' : ''}"><h3>Exp. N° ${e(x.exp)} · ${chkmEtapa(x.modo)} <span>— ${e(x.nombre || '—')}${x.rut ? ' · RUT ' + e(x.rut) : ''}${x.comuna ? ' · ' + e(x.comuna) : ''} · ${d.hechos} ✓ de ${d.total}${d.fallas ? ' · ' + d.fallas + ' con ✗' : ''}</span></h3>`
@@ -17759,7 +17765,7 @@ async function chkmExcel(sel){
     {t: 'Respuestas con ✗ (No)', w: 50}, {t: 'Puntos pendientes', w: 50}, {t: 'Observaciones', w: 40}
   ], datos.map(({e, d}) => ({s: d.terminada ? 3 : d.fallas ? 4 : 2, v: [
     /^\d+$/.test(e.exp) ? +e.exp : e.exp, chkmEtapa(e.modo), e.nombre || '', e.rut || '', e.comuna || '',
-    d.hechos, d.fallas, d.pend, Math.round(d.hechos / d.total * 100), d.terminada ? 'Sí' : 'No', revcResTxt(d.resultado),
+    d.hechos, d.fallas, d.pend, Math.round(d.hechos / d.total * 100), d.terminada ? 'Sí' : d.resultado === 'nopuede' ? 'No se puede realizar' : 'No', revcResTxt(d.resultado),
     d.puntos.filter(p => p.e === 'falla').map(p => p.resp + (p.n ? ' (' + p.n + ')' : '')).join(' · '),
     d.puntos.filter(p => !p.e).map(p => p.t).join(' · '), d.obs
   ]})));
@@ -17840,7 +17846,8 @@ function renderRevisionC(forzar){
           <td class="f"><button type="button" class="revc-falla ${it.e === 'falla' ? 'on' : ''}" onclick="revcFalla('${x.k}')" title="No" aria-label="${esc(x.t)}: no">✗</button></td>
           <td><span class="revc-pto">${esc(revPregunta(_revModo, x))}${x.s ? '<small>' + esc(x.s) + '</small>' : ''}${it.e ? '<small class="revc-resp ' + it.e + '">' + (it.e === 'hecho' ? '✓ ' : '✗ ') + esc(revRespuesta(_revModo, x.k, it.e, r.resultado)) + '</small>' : ''}${x.auto && sug ? '<small class="revc-auto">→ ' + esc(sug) + '</small>' : ''}</span>${x.final ? `<span class="revc-res" role="group" aria-label="Resultado">`
             + `<button type="button" class="pos ${r.resultado === 'positiva' ? 'on' : ''}" onclick="revcResultado('positiva')">✓ Positiva</button>`
-            + `<button type="button" class="neg ${r.resultado === 'negativa' ? 'on' : ''}" onclick="revcResultado('negativa')">✕ Negativa</button></span>`
+            + `<button type="button" class="neg ${r.resultado === 'negativa' ? 'on' : ''}" onclick="revcResultado('negativa')">✕ Negativa</button>`
+            + `<button type="button" class="nop ${r.resultado === 'nopuede' ? 'on' : ''}" onclick="revcResultado('nopuede')" title="La resolución no se puede realizar">⛔ No se puede realizar</button></span>`
             + (_revModo === 'C' && ['positiva', 'negativa'].includes(val('cSentido')) && !r.resultado ? `<small class="revc-auto">→ la Resolución C del generador está ${val('cSentido')}</small>` : '')
             + (it.e === 'hecho' && !r.resultado ? '<small class="revc-res-falta">Falta indicar si quedó positiva o negativa</small>' : '') : ''}</td>
           <td class="n"><input type="text" data-temporal value="${esc(it.n)}" placeholder="${esc(it.e === 'falla' ? 'Detalle (opcional)' : (sug || 'Notas'))}" oninput="revcNota('${x.k}', this.value)"></td>
