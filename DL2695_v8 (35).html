@@ -568,6 +568,10 @@
   .revc-res button.nop:hover, .revc-res button.nop.on{border-color:#6c3483;color:#4a2163;}
   .revc-res button.nop.on{background:#ece1f3;}
   .revc-res{flex-wrap:wrap;}
+  .revc-motivos{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:4px 0 2px;}
+  .revc-motivos small{font-size:11.5px;color:var(--tinta-suave);text-transform:none;font-weight:600;margin:0 2px 0 0;}
+  .revc-motivos button{border:1px dashed #c9a9b0;background:#fff;color:#8f1f2a;border-radius:12px;padding:2px 9px;font-size:11.5px;font-weight:700;cursor:pointer;text-transform:none;}
+  .revc-motivos button.on{border-style:solid;background:#b02a37;border-color:#b02a37;color:#fff;}
   .chkm-res.nopuede{background:#ece1f3;color:#4a2163;}
   .revc-res-falta{display:block;color:#b02a37;font-size:11.5px;font-weight:600;}
   .chkm-res{display:inline-block;padding:1px 8px;border-radius:9px;font-size:11.5px;font-weight:700;}
@@ -17477,6 +17481,10 @@ const PREGUNTAS_REV = {
     hecha:     ['¿La Resolución B está finalizada?', 'Sí, la Resolución B está finalizada.', 'No, la Resolución B aún no está finalizada.']
   }
 };
+/* Motivos que impiden dictar la resolución: con uno de ellos marcado con ✗ la resolución queda
+   «no se puede realizar» (se puede cambiar después). */
+const REV_IMPEDITIVOS = {C: [['vivo', 'Solicitante fallecido'], ['archivado', 'Expediente archivado'], ['form7', 'Sin Formulario N° 7']], B: [['vivo', 'Solicitante fallecido']]};
+const revImpedido = (modo, items) => (REV_IMPEDITIVOS[modo] || []).some(([k]) => ((items || {})[k] || {}).e === 'falla');
 function revPregunta(modo, x){ const p = (PREGUNTAS_REV[modo] || {})[x.k]; return p ? p[0] : x.t; }
 /* Respuesta escrita según la marca: ✓ → afirmativa, ✗ → negativa; vacío si no está contestada. */
 /* Motivos (preguntas con ✗) en forma breve: «la parte solicitante falleció», «el expediente está archivado»… */
@@ -17568,10 +17576,21 @@ function revcResultado(v){
   if(r.resultado === 'positiva') revcTodoSi(r);
   renderRevisionC(true); guardarTodo();
 }
+/* Botones rápidos de motivos bajo «No se puede realizar». */
+function revcMotivo(k){
+  const r = revisionCDe(val('expN')), it = r.items[k] || (r.items[k] = {e: '', n: ''});
+  it.e = it.e === 'falla' ? '' : 'falla';
+  if(it.e === 'falla'){ r.resultado = 'nopuede'; (r.items.hecha || (r.items.hecha = {e: '', n: ''})).e = 'falla'; }
+  renderRevisionC(true); guardarTodo();
+}
 const revcResTxt = v => v === 'positiva' ? 'Positiva' : v === 'negativa' ? 'Negativa' : v === 'nopuede' ? 'No se puede realizar' : '';
 function revcFalla(k){
   const r = revisionCDe(val('expN')), it = r.items[k] || (r.items[k] = {e: '', n: ''});
   if(k === 'hecha') r.resultado = '';
+  else if(it.e !== 'falla' && (REV_IMPEDITIVOS[_revModo] || []).some(([x]) => x === k) && (!r.resultado || r.resultado === 'positiva')){
+    it.e = 'falla'; r.resultado = 'nopuede'; (r.items.hecha || (r.items.hecha = {e: '', n: ''})).e = 'falla';
+    renderRevisionC(true); guardarTodo(); return;
+  }
   it.e = it.e === 'falla' ? '' : 'falla';
   renderRevisionC(true); guardarTodo();
 }
@@ -17707,9 +17726,16 @@ function chkmDatos(ent){
     const est = positiva || it.e === 'hecho' ? 'hecho' : it.e === 'falla' ? 'falla' : '';
     return {k: x.k, sec, nuevaSec: !!x.sec, t: x.t, q: revPregunta(ent.modo, x), resp: revRespuesta(ent.modo, x.k, est, r.resultado, r.items), s: x.s || '', e: est, n: it.n || '', sug: (ent.sug || {})[x.k] || '', final: !!x.final};
   });
-  const hechos = puntos.filter(p => p.e === 'hecho').length, fallas = puntos.filter(p => p.e === 'falla').length;
+  const hechos = puntos.filter(p => p.e === 'hecho').length;
+  let fallas = puntos.filter(p => p.e === 'falla').length;
   const terminada = (puntos.find(p => p.final) || {}).e === 'hecho';
-  const resultado = terminada ? (r.resultado || '') : (r.resultado === 'nopuede' && (r.items.hecha || {}).e === 'falla' ? 'nopuede' : '');
+  let resultado = terminada ? (r.resultado || '') : (r.resultado === 'nopuede' && (r.items.hecha || {}).e === 'falla' ? 'nopuede' : '');
+  /* Fallecido, archivado o sin F7 marcados con ✗ y sin resultado elegido: no se puede realizar. */
+  if(!resultado && !terminada && revImpedido(ent.modo, r.items)){
+    resultado = 'nopuede';
+    const fin = puntos.find(p => p.final);
+    if(fin && !fin.e){ fin.e = 'falla'; fin.resp = revRespuesta(ent.modo, fin.k, 'falla', 'nopuede', r.items); fallas++; }
+  }
   /* Negativa o «no se puede realizar»: sólo se indica el punto que no corresponde (los marcados con ✗);
      las preguntas sin marcar no se señalan. */
   const soloX = ['negativa', 'nopuede'].includes(resultado);
@@ -17963,6 +17989,7 @@ function renderRevisionC(forzar){
             + `<button type="button" class="pos ${r.resultado === 'positiva' ? 'on' : ''}" onclick="revcResultado('positiva')">✓ Positiva</button>`
             + `<button type="button" class="neg ${r.resultado === 'negativa' ? 'on' : ''}" onclick="revcResultado('negativa')">✕ Negativa</button>`
             + `<button type="button" class="nop ${r.resultado === 'nopuede' ? 'on' : ''}" onclick="revcResultado('nopuede')" title="La resolución no se puede realizar">⛔ No se puede realizar</button></span>`
+            + `<span class="revc-motivos"><small>Motivo:</small>${(REV_IMPEDITIVOS[_revModo] || []).map(([k, t]) => `<button type="button" class="${(r.items[k] || {}).e === 'falla' ? 'on' : ''}" onclick="revcMotivo('${k}')" title="Marca ✗ en esa pregunta y deja la resolución como «no se puede realizar»">${(r.items[k] || {}).e === 'falla' ? '✗ ' : ''}${esc(t)}</button>`).join('')}</span>`
             + (_revModo === 'C' && ['positiva', 'negativa'].includes(val('cSentido')) && !r.resultado ? `<small class="revc-auto">→ la Resolución C del generador está ${val('cSentido')}</small>` : '')
             + (it.e === 'hecho' && !r.resultado ? '<small class="revc-res-falta">Falta indicar si quedó positiva o negativa</small>' : '') : ''}</td>
           <td class="n"><input type="text" data-temporal value="${esc(it.n)}" placeholder="${esc(it.e === 'falla' ? 'Detalle (opcional)' : (sug || 'Notas'))}" oninput="revcNota('${x.k}', this.value)"></td>
