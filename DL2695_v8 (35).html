@@ -692,6 +692,11 @@
     #chkmImpresion .ck-resp{display:block;font-size:7.5pt;margin-top:1pt;}
     #chkmImpresion .ck-resp.hecho{color:#1e6b2b;}
     #chkmImpresion .ck-resp.falla{color:#a3202d;}
+    #chkmImpresion .ck-breve table{margin-bottom:3pt;}
+    #chkmImpresion .ck-breve .ck-resp{font-size:8.5pt;margin:0 0 1pt;}
+    #chkmImpresion .ck-res-negativa{color:#8f1f2a;}
+    #chkmImpresion .ck-res-nopuede{color:#4a2163;}
+    #chkmImpresion .ck-falta{font-size:8pt;color:#a15c00;font-style:italic;margin:0 0 4pt;}
     #chkmImpresion .ck-exp{break-inside:avoid;page-break-inside:avoid;margin-top:8pt;}
     #chkmImpresion .ck-exp h3{font-size:10pt;margin:0 0 3pt;color:#2c3e50;border-left:4px solid #2c3e50;padding-left:5pt;}
     #chkmImpresion .ck-exp h3 span{font-weight:400;color:#555;font-size:8.5pt;}
@@ -17792,16 +17797,29 @@ function chkmPdf(sel){
     {k: 'fallas', t: 'No demostrado / no corresponde', v: (x, d) => { const f = chkmNoDem(d); return `<td>${f.length ? f.map(p => '<span style="color:#a3202d">✗ ' + e(p.resp || p.t) + '</span>').join('<br>') : `<b style="color:${d.soloX ? '#a15c00' : '#1e6b2b'}">${chkmSinNoDem(d)}</b>`}</td>`; }},
     {k: 'obs', t: 'Observaciones', v: (x, d) => `<td>${e(d.obs) || '—'}</td>`}
   ].filter(c => chkmVe(c.k));
+  const datosCab = (x, d) => `${chkmVe('solicitante') ? e(x.nombre || '—') + (x.rut ? ' · RUT ' + e(x.rut) : '') + ' · ' : ''}${chkmVe('comuna') && x.comuna ? e(x.comuna) + ' · ' : ''}`;
+  const obsHtml = d => d.obs && chkmVe('obs') ? '<div class="ck-obs"><b>Observaciones:</b> ' + e(d.obs) + '</div>' : '';
+  /* Negativa o «no se puede realizar»: bloque breve, sólo con lo indicado como punto que no corresponde
+     (✗) y lo que se anotó; sin repetir las demás preguntas. */
+  const bloqueBreve = (x, d, n) => {
+    const filas = d.puntos.filter(p => !p.final && (p.e === 'falla' || (!p.e && p.n)));
+    return `<div class="ck-exp ck-breve${n === 0 ? ' ck-salto' : ''}"><h3>Exp. N° ${e(x.exp)} · ${chkmEtapa(x.modo)} · <b class="ck-res-${d.resultado}">${e(revcResTxt(d.resultado).toUpperCase())}</b> <span>— ${datosCab(x, d).replace(/ · $/, '')}</span></h3>`
+      + (filas.length ? `<table><thead><tr><th style="width:18pt">✗</th><th>Punto que no corresponde</th><th style="width:34%">Notas</th></tr></thead><tbody>`
+        + filas.map(p => `<tr class="falla"><td class="c">✗</td><td><b class="ck-resp falla">${e(p.resp || p.q)}</b><small>${e(p.sec.replace(/^[IVX]+\.\s*/, ''))} · ${e(p.q)}</small></td><td>${e(p.n)}</td></tr>`).join('')
+        + `</tbody></table>` : '<p class="ck-falta">Falta marcar con ✗ el punto que no corresponde.</p>')
+      + obsHtml(d) + '</div>';
+  };
+  const bloqueExp = (x, d, n) => d.soloX ? bloqueBreve(x, d, n) : `<div class="ck-exp${n === 0 ? ' ck-salto' : ''}"><h3>Exp. N° ${e(x.exp)} · ${chkmEtapa(x.modo)} <span>— ${datosCab(x, d)}${d.hechos} ✓ de ${d.total}${d.fallas ? ' · ' + d.fallas + ' con ✗' : ''}</span></h3>`
+      + `<table><thead><tr><th style="width:28pt;white-space:nowrap">✓ / ✗</th><th>Pregunta y respuesta</th><th style="width:50pt">Respuesta</th><th style="width:30%">Notas</th></tr></thead><tbody>`
+      + d.puntos.map(p => (p.nuevaSec ? `<tr class="sec"><td colspan="4">${e(p.sec)}</td></tr>` : '')
+        + `<tr class="${p.e || 'nodem'}"><td class="c">${marca(p)}</td><td>${e(p.q)}${p.resp ? '<b class="ck-resp ' + p.e + '">' + e(p.resp) + '</b>' : ''}${p.sug ? '<small>→ ' + e(p.sug) + '</small>' : ''}</td><td class="c">${chkmEstado(p.e)}${p.final && d.resultado ? '<br><b>' + revcResTxt(d.resultado) + '</b>' : ''}</td><td>${e(p.n)}</td></tr>`).join('')
+      + `</tbody></table>${obsHtml(d)}</div>`;
   cont.innerHTML = `<div class="ck-cab"><div><h1>CHECKLIST MASIVO${filtro ? ' · ' + e(chkmEtapa(filtro).toUpperCase()) : ''}</h1><h2>D.L. N° 2.695 · ${datos.length} checklist${datos.length === 1 ? '' : 's'}</h2></div>`
     + `<div class="ck-meta">Unidad de Regularización · SEREMI de Bienes Nacionales, Región del Maule<br>Exportado el ${e(fecha)}</div></div>`
     + `<table><thead><tr><th>Exp. N°</th>` + colsPdf.map(c => `<th>${c.t}</th>`).join('') + `</tr></thead><tbody>`
     + datos.map(({x, d}) => `<tr class="${d.terminada ? 'hecho' : d.fallas ? 'falla' : ''}"><td><b>${e(x.exp)}</b></td>` + colsPdf.map(c => c.v(x, d)).join('') + `</tr>`).join('')
     + `</tbody></table>`
-    + datos.map(({x, d}, n) => `<div class="ck-exp${n === 0 ? ' ck-salto' : ''}"><h3>Exp. N° ${e(x.exp)} · ${chkmEtapa(x.modo)} <span>— ${chkmVe('solicitante') ? e(x.nombre || '—') + (x.rut ? ' · RUT ' + e(x.rut) : '') + ' · ' : ''}${chkmVe('comuna') && x.comuna ? e(x.comuna) + ' · ' : ''}${d.hechos} ✓ de ${d.total}${d.fallas ? ' · ' + d.fallas + ' con ✗' : ''}</span></h3>`
-      + `<table><thead><tr><th style="width:28pt;white-space:nowrap">✓ / ✗</th><th>Pregunta y respuesta</th><th style="width:50pt">Respuesta</th><th style="width:30%">Notas</th></tr></thead><tbody>`
-      + d.puntos.map(p => (p.nuevaSec ? `<tr class="sec"><td colspan="4">${e(p.sec)}</td></tr>` : '')
-        + `<tr class="${p.e || (p.neutro ? '' : 'nodem')}"><td class="c">${p.neutro ? '—' : marca(p)}</td><td>${e(p.q)}${p.resp ? '<b class="ck-resp ' + p.e + '">' + e(p.resp) + '</b>' : ''}${p.sug ? '<small>→ ' + e(p.sug) + '</small>' : ''}</td><td class="c">${p.neutro ? '—' : chkmEstado(p.e)}${p.final && d.resultado ? '<br><b>' + revcResTxt(d.resultado) + '</b>' : ''}</td><td>${e(p.n)}</td></tr>`).join('')
-      + `</tbody></table>${d.obs && chkmVe('obs') ? '<div class="ck-obs"><b>Observaciones:</b> ' + e(d.obs) + '</div>' : ''}</div>`).join('');
+    + datos.map(({x, d}, n) => bloqueExp(x, d, n)).join('');
   const t = document.title;
   document.title = chkmNombreArchivo('pdf').replace(/\.pdf$/, '');
   document.documentElement.classList.add('imprimiendo-chkm');
@@ -17857,7 +17875,7 @@ async function chkmExcel(sel){
     {k: '', t: 'Nota', w: 36, v: (e, d, p) => p.n},
     {k: '', t: 'Dato del generador', w: 45, v: (e, d, p) => p.sug}
   ].filter(c => !c.k || chkmVe(c.k));
-  datos.forEach(({e, d}) => d.puntos.forEach(p => det.push({s: p.e === 'hecho' ? 3 : p.e === 'falla' ? 4 : 2, v: colsDet.map(c => c.v(e, d, p))})));
+  datos.forEach(({e, d}) => d.puntos.filter(p => !d.soloX || (!p.final && (p.e === 'falla' || (!p.e && p.n)))).forEach(p => det.push({s: p.e === 'hecho' ? 3 : p.e === 'falla' ? 4 : 2, v: colsDet.map(c => c.v(e, d, p))})));
   const detalle = hoja(colsDet, det);
   const borde = '<border><left style="thin"><color rgb="FFB7BDC6"/></left><right style="thin"><color rgb="FFB7BDC6"/></right><top style="thin"><color rgb="FFB7BDC6"/></top><bottom style="thin"><color rgb="FFB7BDC6"/></bottom><diagonal/></border>';
   const cuerpoXf = f => `<xf numFmtId="0" fontId="0" fillId="${f}" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>`;
