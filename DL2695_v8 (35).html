@@ -17774,7 +17774,6 @@ function chkmPdf(sel){
     {k: 'avance', t: 'Avance', v: (x, d) => `<td class="c"><span class="bar"><i style="width:${Math.round(d.hechos / d.total * 100)}%"></i></span>${d.hechos}/${d.total}</td>`},
     {k: 'finalizada', t: 'Finalizada', v: (x, d) => `<td class="c"><b style="color:${d.resultado === 'negativa' ? '#8f1f2a' : d.resultado === 'nopuede' ? '#4a2163' : '#1e5e22'}">${d.resultado ? revcResTxt(d.resultado) : d.terminada ? 'Sí' : '—'}</b></td>`},
     {k: 'fallas', t: 'Respuestas con ✗ (No)', v: (x, d) => `<td>${d.puntos.filter(p => p.e === 'falla').map(p => e(p.resp)).join('<br>') || '—'}</td>`},
-    {k: 'avance', t: 'Pendientes', v: (x, d) => `<td class="c">${d.pend}</td>`},
     {k: 'obs', t: 'Observaciones', v: (x, d) => `<td>${e(d.obs) || '—'}</td>`}
   ].filter(c => chkmVe(c.k));
   cont.innerHTML = `<div class="ck-cab"><div><h1>CHECKLIST MASIVO${filtro ? ' · ' + e(chkmEtapa(filtro).toUpperCase()) : ''}</h1><h2>D.L. N° 2.695 · ${datos.length} checklist${datos.length === 1 ? '' : 's'}</h2></div>`
