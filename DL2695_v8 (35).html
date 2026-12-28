@@ -3288,6 +3288,7 @@ window.addEventListener('load', () => {
     <!-- ---- SUPERIOR JERÁRQUICO: MINUTA DE DESCARGOS DEL RECURSO JERÁRQUICO ---- -->
     <div class="panel-body" id="tab-jerarquico" style="display:none">
       <div class="ch-aviso" id="jqAvisoCorresponde" hidden style="font-size:12.5px;margin:0 0 10px"></div>
+      <div class="ocr-zona lector-docs ljq-zona" id="ljqZona" tabindex="0" role="button" aria-label="Lector de la resolución que rechaza la reposición" onclick="if(!event.target.closest('a,button,details,input,label,table,select,textarea,ul')) ljqElegir()" onkeydown="if(event.target===this && (event.key==='Enter'||event.key===' ')){event.preventDefault();ljqElegir();}"><input type="file" id="ljqArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden onchange="ljqAgregar(this.files); this.value=''"><div class="ocr-titulo">🔎 Lector de la resolución que rechaza la reposición (OCR)</div><div class="ocr-sub">Agrega la <b>resolución que deniega el recurso de reposición</b> y eleva el jerárquico (PDF o imagen). Propone el expediente, el recurrente, la resolución recurrida, la notificación, la fecha del recurso, el plazo, la decisión y la tabla <b>argumento / descargos</b> de la minuta.</div><div class="lector-botones"><button type="button" class="btn btn-outline btn-sm" onclick="ljqElegir()">📄 Resolución que rechaza la reposición</button><button type="button" class="btn btn-primary btn-sm" onclick="ljqPegar()" title="Pega la captura de pantalla que copiaste (Win+Shift+S o Impr Pant)">📋 Pegar captura</button></div><span class="ocr-tip">También puedes arrastrar aquí el archivo, o varias capturas (una por página): se leen juntas.</span><div id="ljqDocs"></div><div class="ocr-estado" id="ljqEstado" aria-live="polite"></div><div id="ljqResultado"></div></div>
       <fieldset>
         <legend>Minuta de descargos · Recurso jerárquico</legend><p class="hint">Vinculada a la reposición negativa con recurso jerárquico en subsidio. Los datos comunes se actualizan desde Reposición. Las alegaciones y fundamentos se incorporan como base de la primera fila; sus ediciones y los demás descargos se conservan.</p>
         <p class="hint" style="margin:0 0 10px;">
@@ -28132,9 +28133,207 @@ function aplicarLectorRep(){
   lrepMostrar();
   lrepDecir(n ? `✓ ${n} dato${n === 1 ? '' : 's'} aplicado${n === 1 ? '' : 's'} a la reposición. Revisa el documento.` : 'No había datos marcados para aplicar.', n ? '#2f6b3a' : '#8a6d1f');
 }
+/* ---------- Lector de la resolución que rechaza la reposición → Minuta del Recurso Jerárquico ---------- */
+function datosRechazoRepJq(texto){
+  const t = String(texto || '').replace(/\b(\d{1,3})\s?[%"”](?=[\s,.;]|$)/g, '$1°'), una = t.replace(/\s+/g, ' ');
+  const d = {}, F = RE_FECHA_REP;
+  const exp = una.match(/\bexp(?:ediente)?\s*\.?\s*n?\s*[°º*"”“'’]?\s*:?\s*(\d{5,7})\b/i); if(exp) d.expediente = exp[1];
+  const cons = considerandosRep(t);
+  const cuerpo = cons.length ? cons.map(c => c.texto).join(' ') : una;
+  /* recurrente: «Que, doña X, ha deducido Recurso…» o el título «DENIEGA REPOSICIÓN DE DOÑA X» */
+  const mr = cuerpo.match(new RegExp('\\b(don|do[ñn]a)\\s+(' + RE_NOMBRE_REP + ')\\s*,?\\s*(?:[^.]{0,80}?)\\b(?:ha\\s+deducido|dedujo|interpuso|interpone|ha\\s+interpuesto|present[oó])', 'i'))
+    || una.match(new RegExp('REPOSICI[OÓ]N\\s+(?:DE|INTERPUESTA\\s+POR)\\s+(DON|DO[ÑN]A)\\s+(' + RE_NOMBRE_REP + ')', 'i'));
+  if(mr) d.recurrente = {nombre: nombreLimpioRep(mr[2]).replace(/\s+D\s*\.?\s*L$/i, ''), genero: /a$/i.test(mr[1]) ? 'F' : 'M'};
+  /* resolución recurrida (la denegatoria) */
+  const reRes = new RegExp('resoluci[oó]n\\s+exenta\\s*(?:n\\s*[°º"]?\\s*)?:?\\s*(?:e\\s*[-–]?\\s*)?(\\d[\\d.]{1,8})\\s*,?\\s*(?:de\\s+fecha|del?)\\s+' + F, 'i');
+  const rr = cuerpo.match(reRes);
+  if(rr){ d.resN = rr[1].replace(/\D/g, ''); d.resFecha = fechaIsoRep(rr[2], rr[3], rr[4]); }
+  /* notificación de la denegatoria */
+  const ord = cuerpo.match(new RegExp('notificad[oa][^.]{0,80}?oficio\\s+ordinario\\s*(?:n\\s*[°º"]?\\s*)?:?\\s*(?:e\\s*[-–]?\\s*)?(\\d{2,7})[^.]{0,20}?de\\s+fecha\\s+' + F, 'i'));
+  const mn = cuerpo.match(new RegExp('notificad[oa]\\s+(.{0,160}?)(?:con\\s+fecha|el\\s+d[ií]a|de\\s+fecha)\\s+' + F, 'i'));
+  if(ord){ d.notifForma = 'ordinario'; d.notifOrdN = ord[1]; d.notifFecha = fechaIsoRep(ord[2], ord[3], ord[4]); }
+  else if(mn){ const m0 = normTxt(mn[1]); d.notifForma = /correo\s+electronico|e-?mail/.test(m0) ? 'correo' : /carta|oficio|correos\s+de\s+chile/.test(m0) ? 'ordinario' : /tacit/.test(m0) ? 'tacita' : 'personal'; d.notifFecha = fechaIsoRep(mn[2], mn[3], mn[4]); }
+  /* fecha del recurso */
+  const fi = cuerpo.match(new RegExp('(?:deducido|interpuesto|presentado|interpuso|dedujo)\\s+(?:el\\s+)?(?:recurso[^.]{0,90}?\\s+)?(?:el\\s+d[ií]a|con\\s+fecha|de\\s+fecha)\\s+' + F, 'i'))
+    || cuerpo.match(new RegExp('con\\s+fecha\\s+' + F + '[^.]{0,80}?(?:interpon|deduc|present)\\w*\\s+(?:el\\s+)?recurso', 'i'));
+  if(fi) d.fechaInterp = fechaIsoRep(fi[1], fi[2], fi[3]);
+  /* plazo y sentido */
+  d.extemporaneo = /fuera\s+de(?:l)?\s+plazo|extempor[aá]ne|inadmisible/i.test(una);
+  if(d.extemporaneo || /dentro\s+de(?:l)?\s+plazo/i.test(una)) d.plazo = d.extemporaneo ? 'no' : 'si';
+  d.jerarquico = /jer[aá]rquico\s+en\s+subsidio|el[eé]vense\s+los\s+antecedentes|superior\s+jer[aá]rquico/i.test(una);
+  d.terreno = /constat\w*[^.]{0,60}terreno|visita\s+(?:a|de)\s+terreno|acta\s+de\s+terreno|inspecci[oó]n\s+(?:en|a)\s+terreno/i.test(una) ? 'si' : '';
+  /* fundamentos de la denegatoria: «…se fundamentó en que …» */
+  const cf = cons.find(c => /se\s+fund(?:ament)?[oó]\s+en\s+que|fundamentos?\s+de\s+la\s+(?:resoluci[oó]n\s+)?denegatoria\s+(?:fue|fueron|son)/i.test(c.texto));
+  if(cf){
+    const m = cf.texto.match(/se\s+fund(?:ament)?[oó]\s+en\s+que\s*,?\s*(.+)$/i);
+    const base = (m ? m[1] : cf.texto).replace(/[\s.]+$/, '');
+    const partes = ('Que, ' + base).split(/\.\s+(?=Que\s*,)/).map(x => x.replace(/^Que\s*,\s*/i, '').replace(/[\s.]+$/, '')).filter(x => x.length > 10);
+    if(partes.length) d.fundamentos = partes.map((x, i) => LETRAS[i] + '.- Que, ' + x + '.').join('\n');
+  }
+  /* tabla: argumento del recurrente y descargos de la Unidad */
+  const sinCf = cons.filter(c => c !== cf);
+  const cArg = sinCf.find(c => /(?:interpone|interpuso|deduce|dedujo)\s[^.]{0,80}recurso[^.]{0,200}(?:argument|alega|se[ñn]al|expon)|se[ñn]alando\s+que|alega\s+que|argumenta\s+que/i.test(c.texto)) || cons.find(c => c.n === 4);
+  const cDesc = sinCf.find(c => c !== cArg && /no\s+logran?\s+desvirtuar|no\s+desvirt|examinad|analizad[oa]s?\s+los\s+antecedentes|corresponde\s+mantener|no\s+aporta|no\s+acompa[ñn]a/i.test(c.texto)) || cons.find(c => c.n === 5 && c !== cArg);
+  const limpio = c => c ? c.texto.replace(/[\s;]+$/, '').replace(/^Que\s*,?\s*/i, m0 => 'Que, ') : '';
+  if(cArg) d.arg = limpio(cArg);
+  if(cDesc && !/en\s+raz[oó]n\s+de\s+lo\s+expuesto|facultades\s+que\s+me/i.test(cDesc.texto)) d.desc = limpio(cDesc);
+  return d;
+}
+const _ljq = {docs: [], ocupado: false, sec: 0, datos: null};
+function ljqDecir(html, color){ const e = q('ljqEstado'); if(e){ e.innerHTML = html || ''; e.style.color = color || ''; } }
+function ljqElegir(){ const inp = q('ljqArchivo'); if(!inp) return; inp.click(); setTimeout(() => { try{ obtenerOcrB().catch(() => {}); cargarPdfJsB().catch(() => {}); }catch(e){} }, 50); }
+function ljqAgregar(files){
+  const lista = Array.from(files || []).filter(esArchivoOcrDeslindes);
+  if(!lista.length){ ljqDecir('⚠ Solo se pueden leer imágenes (JPG, PNG…) o PDF.', '#a33'); return; }
+  lista.forEach(f => _ljq.docs.push({id: ++_ljq.sec, file: f, nombre: f.name || 'captura', estado: 'en cola', texto: ''}));
+  ljqRender(); ljqProcesar();
+}
+async function ljqProcesar(){
+  if(_ljq.ocupado) return; _ljq.ocupado = true;
+  const zona = q('ljqZona'); zona && zona.classList.add('leyendo');
+  try{
+    let doc;
+    while((doc = _ljq.docs.find(d => d.estado === 'en cola'))){
+      doc.estado = 'leyendo'; ljqRender();
+      try{
+        const progreso = m => { doc.progreso = m; const el = document.querySelector(`[data-ljq="${doc.id}"] .lector-prog`); if(el) el.textContent = m + '…'; };
+        progreso('preparando el lector (la primera vez puede tardar unos segundos)');
+        const datos = await leerArchivoB(doc.file), esPdf = /pdf$/i.test(doc.file.type) || /\.pdf$/i.test(doc.nombre);
+        let r = esPdf ? await textoDePdfB(datos, progreso, false, true, OPC_PDF_REP) : await textoDeImagenB(datos, progreso, true);
+        doc.usoOcr = !esPdf || !!r.usoOcr;
+        if(esPdf && String(r.texto || '').replace(/\s+/g, '').length < 60){ r = await textoDePdfB(datos, progreso, true, true, OPC_PDF_REP); doc.usoOcr = true; }
+        doc.texto = String(r.texto || '').replace(/([Nn0-9])º/g, '$1°').trim();
+        if(!doc.texto) throw new Error('no se encontró texto (prueba con una imagen más nítida)');
+        doc.estado = 'listo';
+      }catch(err){ console.error(err); doc.estado = 'error'; doc.error = err && err.message || String(err); }
+      ljqRender(); ljqMostrar();
+    }
+  } finally { _ljq.ocupado = false; zona && zona.classList.remove('leyendo'); }
+}
+function ljqLeerTexto(texto, nombre){ _ljq.docs.push({id: ++_ljq.sec, nombre: nombre || 'texto', estado: 'listo', texto: String(texto || '')}); ljqRender(); ljqMostrar(); }
+function ljqFilas(d){
+  const f = [], fmtF = iso => iso ? iso.split('-').reverse().join('/') : '';
+  if(d.expediente) f.push({k: 'expediente', t: 'N° de expediente', v: d.expediente, actual: val('expN')});
+  if(d.recurrente) f.push({k: 'recurrente', t: 'Recurrente · ' + (d.recurrente.genero === 'F' ? 'doña' : 'don'), v: d.recurrente.nombre, actual: [val('jqRecurrente'), sols().map(x => x.nombre).filter(Boolean).join(', ')].find(x => x && !/^_+$/.test(x.trim())) || ''});
+  f.push({k: 'sentido', t: 'Reposición', v: d.extemporaneo ? 'extemporaneo' : 'fondo', tipo: 'sentido', marcar: esRepAcoge() || !chk('repJerarquico'),
+    actual: esRepAcoge() ? 'acogida' : (esRepExtemporaneo() ? 'rechazada por extemporánea' : 'rechazada en cuanto al fondo') + (chk('repJerarquico') ? ', con jerárquico en subsidio' : '')});
+  if(d.resN) f.push({k: 'resN', t: 'N° Res. Exenta recurrida (la denegatoria)', v: d.resN, actual: val('jqResN') || val('repResDenegN')});
+  if(d.resFecha) f.push({k: 'resFecha', t: 'Fecha de la resolución recurrida', v: d.resFecha, tipo: 'date', actual: fmtF(val('jqResFecha') || val('repResDenegFecha'))});
+  if(d.notifForma) f.push({k: 'notifForma', t: 'Cómo se notificó la denegatoria', v: d.notifForma, tipo: 'notif', marcar: !document.querySelector('input[name="repForma"]:checked') || formaNotifRep() !== d.notifForma, actual: (FORMAS_NOTIF_REP[formaNotifRep()] || '')});
+  if(d.notifFecha) f.push({k: 'notifFecha', t: 'Fecha de notificación' + (d.notifForma === 'ordinario' ? ' (fecha del Oficio Ordinario)' : ''), v: d.notifFecha, tipo: 'date', actual: fmtF(val('jqFechaNotif'))});
+  if(d.notifOrdN) f.push({k: 'notifOrdN', t: 'N° del Oficio Ordinario que la notificó', v: d.notifOrdN, actual: val('repOrdNotifN')});
+  if(d.fechaInterp) f.push({k: 'fechaInterp', t: 'Fecha de interposición del recurso', v: d.fechaInterp, tipo: 'date', actual: fmtF(val('jqFechaInterp'))});
+  if(d.plazo) f.push({k: 'plazo', t: '¿Dentro del plazo de 5 días hábiles?', v: d.plazo, tipo: 'plazo', actual: ({si: 'Sí', no: 'No'})[val('jqPlazo')] || ''});
+  if(d.fundamentos) f.push({k: 'fundamentos', t: 'Fundamentos de la denegatoria → decisión de la resolución recurrida', v: d.fundamentos, tipo: 'area', filas: 4, actual: val('jqDecision'),
+    nota: 'Con ellos se redacta «Decisión de la resolución recurrida» («Deniega la solicitud de regularización por cuanto…»).'});
+  if(d.arg) f.push({k: 'arg', t: 'Argumento del recurrente → tabla, fila 1', v: d.arg, tipo: 'area', filas: 5, actual: (jqFilas()[0] || {}).arg});
+  if(d.desc) f.push({k: 'desc', t: 'Descargos de la Unidad → tabla, fila 1', v: d.desc, tipo: 'area', filas: 5, actual: (jqFilas()[0] || {}).desc});
+  if(d.terreno) f.push({k: 'terreno', t: '¿Se constató la posesión material en terreno?', v: 'si', tipo: 'sino', actual: val('jqTerreno') === 'si' ? 'Sí' : 'No'});
+  return f;
+}
+function ljqMostrar(){
+  const listos = _ljq.docs.filter(x => x.estado === 'listo' && x.texto);
+  const caja = q('ljqResultado'); if(!caja) return;
+  if(!listos.length){ caja.innerHTML = ''; return; }
+  const d = _ljq.datos = datosRechazoRepJq(listos.map(x => x.texto).join('\n'));
+  const filas = ljqFilas(d), esc = escaparHtml;
+  caja.innerHTML = `<table class="ocr-gen-tabla lrep-tabla"><thead><tr><th></th><th>Dato</th><th>Leído <span class="hint">(puedes corregirlo)</span></th></tr></thead><tbody>`
+    + filas.map(x => {
+      const tiene = x.actual && String(x.actual).trim();
+      const campo = x.tipo === 'area' ? `<textarea data-v="${x.k}" rows="${x.filas || 4}">${esc(x.v)}</textarea>`
+        : x.tipo === 'date' ? `<input type="date" data-v="${x.k}" value="${escapeAttr(x.v)}">`
+        : x.tipo === 'notif' ? `<select data-v="notifForma">${Object.entries(FORMAS_NOTIF_REP).map(([k, t]) => `<option value="${k}"${k === x.v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`
+        : x.tipo === 'plazo' ? `<select data-v="plazo"><option value="si"${x.v === 'si' ? ' selected' : ''}>Sí, admisible por plazo</option><option value="no"${x.v === 'no' ? ' selected' : ''}>No, extemporáneo</option></select>`
+        : x.tipo === 'sentido' ? `<select data-v="sentido"><option value="fondo"${x.v === 'fondo' ? ' selected' : ''}>Rechazada en cuanto al fondo, con jerárquico en subsidio</option><option value="extemporaneo"${x.v === 'extemporaneo' ? ' selected' : ''}>Rechazada por extemporánea, con jerárquico en subsidio</option></select>`
+        : x.tipo === 'sino' ? `<select data-v="${x.k}"><option value="si" selected>Sí</option><option value="no">No</option></select>`
+        : `<input type="text" data-v="${x.k}" value="${escapeAttr(x.v)}">`;
+      return `<tr><td><input type="checkbox" data-k="${x.k}" ${(x.marcar != null ? x.marcar : !tiene) ? 'checked' : ''}></td><td><b>${esc(x.t)}</b>${tiene ? `<div class="hint">ahora: ${esc(String(x.actual).slice(0, 70))}</div>` : ''}</td><td>${campo}${x.nota ? `<div class="hint">${esc(x.nota)}</div>` : ''}</td></tr>`;
+    }).join('') + `</tbody></table>`
+    + `<div class="ocr-gen-acciones"><button type="button" class="btn btn-primary btn-sm" onclick="aplicarLectorJq()">✓ Aplicar a la minuta</button>
+      <span class="hint">Los que ya tenían un valor vienen desmarcados para no reemplazarlos sin querer. También se completan los datos de Reposición, para que la minuta no los vuelva a cambiar.</span></div>`;
+  const n = filas.length - 1, leyendo = _ljq.docs.some(x => x.estado === 'en cola' || x.estado === 'leyendo');
+  ljqDecir((leyendo ? '⏳ Leyendo… ' : '') + (n > 0 ? `✓ ${n} dato${n === 1 ? '' : 's'} encontrado${n === 1 ? '' : 's'}. <b>Revísalos</b> y pulsa «Aplicar a la minuta».` : '⚠ Se leyó el texto, pero no se reconocieron datos de la resolución.'), n > 0 ? '#2f6b3a' : '#8a6d1f');
+}
+function ljqRender(){
+  const cont = q('ljqDocs'); if(!cont) return;
+  cont.innerHTML = _ljq.docs.map(d => `<div class="lector-doc ${d.estado}" data-ljq="${d.id}">
+      <span class="lector-ico">${d.estado === 'listo' ? '✅' : d.estado === 'error' ? '⚠️' : '⏳'}</span>
+      <span class="lector-nom" title="${escapeAttr(d.nombre)}">${escaparHtml(d.nombre)}</span>
+      <button type="button" class="lector-x" title="Quitar este documento" onclick="ljqQuitar(${d.id})">✕</button>
+      <div class="lector-prog">${d.estado === 'leyendo' ? escaparHtml(d.progreso || 'leyendo') + '…' : d.estado === 'en cola' ? 'en espera…' : d.estado === 'error' ? 'No se pudo leer: ' + escaparHtml(d.error || '') : (d.usoOcr ? 'leído con OCR' : 'texto del PDF')}</div>
+      ${d.texto ? `<details class="ocr-bruto"><summary>Ver el texto leído</summary><textarea rows="5" readonly spellcheck="false">${escaparHtml(d.texto)}</textarea></details>` : ''}
+    </div>`).join('') + (_ljq.docs.length ? `<div class="lector-pie"><button type="button" class="btn btn-outline btn-sm" onclick="ljqLimpiar()">Limpiar lector</button></div>` : '');
+}
+function ljqQuitar(id){ _ljq.docs = _ljq.docs.filter(x => x.id !== id || x.estado === 'leyendo'); ljqRender(); ljqMostrar(); if(!_ljq.docs.length) ljqDecir(''); }
+function ljqLimpiar(){ _ljq.docs = _ljq.docs.filter(x => x.estado === 'leyendo'); ljqRender(); const c = q('ljqResultado'); if(c) c.innerHTML = ''; ljqDecir(''); }
+async function ljqPegar(){
+  if(navigator.clipboard && navigator.clipboard.read){
+    try{
+      const items = await navigator.clipboard.read(), files = [];
+      for(const it of items){ const tipo = it.types.find(t => /^image\//.test(t)); if(tipo){ const blob = await it.getType(tipo); files.push(new File([blob], 'captura.' + (tipo.split('/')[1] || 'png'), {type: tipo})); } }
+      if(files.length) return ljqAgregar(files);
+      ljqDecir('⚠ No hay una imagen copiada. Toma la captura (Win+Shift+S o Impr Pant) y vuelve a pulsar «Pegar captura».', '#8a6d1f'); return;
+    }catch(e){}
+  }
+  const zona = q('ljqZona'); if(zona) zona.focus();
+  ljqDecir('👉 Presiona <b>Ctrl+V</b> ahora para pegar la captura.');
+}
+function aplicarLectorJq(){
+  const caja = q('ljqResultado'); if(!caja) return;
+  const v = k => { const el = caja.querySelector(`[data-v="${k}"]`); return String(el ? el.value : '').trim(); };
+  const marcados = [...caja.querySelectorAll('input[type=checkbox][data-k]:checked')].map(c => c.dataset.k);
+  const d = _ljq.datos || {}; let n = 0, tabla = false;
+  /* primero el sentido de la reposición: de él depende que la minuta tome los datos de Reposición */
+  if(marcados.includes('sentido')){
+    state.tipoRep = 'rechaza';
+    if(q('repMotivoRechazo')) q('repMotivoRechazo').value = v('sentido') === 'extemporaneo' ? 'extemporaneo' : 'fondo';
+    const c = q('repJerarquico'); if(c && !c.checked){ c.checked = true; toggleClass('row-repJerarquico', 'checked', true); }
+    try{ aplicarSentidoRepUI(); sincronizarBotonJerarquico(); }catch(e){}
+    n++;
+  }
+  const forma = marcados.includes('notifForma') ? v('notifForma') : formaNotifRep();
+  marcados.forEach(k => {
+    const x = v(k); if(!x || k === 'sentido') return;
+    n++;
+    if(k === 'expediente'){ ponerCampo('expN', x.replace(/\D/g, '')); ponerCampo('jqCaso', x.replace(/\D/g, '')); }
+    else if(k === 'recurrente'){
+      ponerCampo('jqRecurrente', x);
+      const s0 = sols()[0];
+      if(s0 && !String(s0.nombre || '').trim()){ s0.nombre = x; if(d.recurrente && d.recurrente.genero){ try{ cambiarGeneroPersona(s0, d.recurrente.genero); }catch(e){ s0.genero = d.recurrente.genero; } s0.generoPor = 'documento'; } try{ renderSolicitantes(); }catch(e){} }
+    }
+    else if(k === 'resN'){ ponerCampo('jqResN', x.replace(/\D/g, '')); ponerCampo('repResDenegN', x.replace(/\D/g, '')); }
+    else if(k === 'resFecha'){ ponerCampo('jqResFecha', x); ponerCampo('jqFundFecha', x); ponerCampo('repResDenegFecha', x); }
+    else if(k === 'notifForma'){ const r = q('repForma_' + x); if(r){ r.checked = true; r.dispatchEvent(new Event('change', {bubbles: true})); } }
+    else if(k === 'notifFecha'){ ponerCampo('jqFechaNotif', x); ponerCampo(forma === 'ordinario' ? 'repOrdNotifFecha' : 'repFechaNotifPersonal', x); }
+    else if(k === 'notifOrdN') ponerCampo('repOrdNotifN', x.replace(/\D/g, ''));
+    else if(k === 'fechaInterp'){ ponerCampo('jqFechaInterp', x); ponerCampo('repFechaRecurso', x); }
+    else if(k === 'plazo'){ const s0 = q('jqPlazo'); if(s0) s0.value = x; }
+    else if(k === 'fundamentos'){ ponerCampo('repFundamentos', x); ponerCampo('jqDecision', resumenDecisionJq(x.split(/\n+/).map(quitarNumeracion).join('\n\n'))); }
+    else if(k === 'arg' || k === 'desc'){ const f0 = jqFilas()[0]; f0[k] = x; delete f0['_auto_' + k]; tabla = true; }
+    else if(k === 'terreno'){ const s0 = q('jqTerreno'); if(s0) s0.value = x; }
+  });
+  if(tabla) renderJqFilas();
+  try{ actualizarJqUI(); }catch(e){}
+  try{ generar(); }catch(e){}
+  ljqMostrar();
+  ljqDecir(n ? `✓ ${n} dato${n === 1 ? '' : 's'} aplicado${n === 1 ? '' : 's'} a la minuta. Revisa el documento.` : 'No había datos marcados para aplicar.', n ? '#2f6b3a' : '#8a6d1f');
+}
+
 /* Arrastrar y soltar, y pegar una captura (Ctrl+V) sobre el lector. */
 (function(){
   const arrancar = () => {
+    [['ljqZona', f => ljqAgregar(f)]].forEach(([id, fn]) => {
+      const z = q(id); if(!z) return;
+      const conArch = e => Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files');
+      z.addEventListener('dragover', e => { if(!conArch(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; z.classList.add('arrastrando'); });
+      z.addEventListener('dragleave', e => { if(!z.contains(e.relatedTarget)) z.classList.remove('arrastrando'); });
+      z.addEventListener('drop', e => { if(!conArch(e)) return; e.preventDefault(); z.classList.remove('arrastrando'); fn(e.dataTransfer.files); });
+      z.addEventListener('paste', e => {
+        if(e.target && e.target.closest && e.target.closest('textarea,input')) return;
+        const files = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(esArchivoOcrDeslindes);
+        if(!files.length) return; e.preventDefault(); e.stopImmediatePropagation(); fn(files);
+      }, true);
+    });
     const zona = q('lrepZona'); if(!zona) return;
     const conArchivos = e => Array.from((e.dataTransfer && e.dataTransfer.types) || []).includes('Files');
     zona.addEventListener('dragover', e => { if(!conArchivos(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; zona.classList.add('arrastrando'); });
