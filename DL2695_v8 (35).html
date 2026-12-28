@@ -568,6 +568,24 @@
   .revc-res button.nop:hover, .revc-res button.nop.on{border-color:#6c3483;color:#4a2163;}
   .revc-res button.nop.on{background:#ece1f3;}
   .revc-res{flex-wrap:wrap;}
+  .plazo-box:empty{display:none;}
+  .plazo-box{border:1px solid #d9d2bf;border-left:5px solid #8a7f63;border-radius:8px;background:#fffdf7;padding:9px 12px;margin:2px 0 12px;font-size:13px;line-height:1.45;}
+  .plazo-box.ok{border-left-color:#2e7d32;background:#f1f8f1;}
+  .plazo-box.mal{border-left-color:#b02a37;background:#fdf0f1;}
+  .plazo-box .pz-tit{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px;margin:0 0 4px;}
+  .plazo-box.ok .pz-tit{color:#1e6b2b;} .plazo-box.mal .pz-tit{color:#a3202d;}
+  .plazo-box .pz-tit img,.plazo-box .pz-tit .pz-rg{width:26px;height:26px;flex:none;}
+  .plazo-box ul{margin:3px 0 0 18px;padding:0;} .plazo-box li{margin:1px 0;}
+  .plazo-box .pz-cal{display:flex;flex-wrap:wrap;gap:3px;margin:6px 0 2px;}
+  .plazo-box .pz-cal span{font-size:10.5px;border-radius:5px;padding:2px 5px;background:#eee;color:#555;text-align:center;min-width:44px;line-height:1.2;}
+  .plazo-box .pz-cal span.h{background:#e3efe3;color:#1e5a24;font-weight:700;}
+  .plazo-box .pz-cal span.f{background:#fbe0b8;color:#8a4b00;}
+  .plazo-box .pz-cal span.v{background:#2e7d32;color:#fff;font-weight:800;}
+  .plazo-box.mal .pz-cal span.v{background:#b02a37;}
+  .plazo-box .pz-cal span.p{outline:2px solid #2c3e50;}
+  .plazo-box .pz-aviso{margin:6px 0 0;padding:5px 8px;border-radius:6px;background:#fff4d6;color:#6b4a00;font-weight:600;}
+  .plazo-box .pz-aviso button{margin-left:6px;border:1px solid #b07a00;background:#fff;color:#6b4a00;border-radius:6px;padding:2px 8px;font-weight:700;cursor:pointer;}
+  .plazo-box small{color:#6b6b6b;}
   .revc-motivos{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:4px 0 2px;}
   .revc-motivos small{font-size:11.5px;color:var(--tinta-suave);text-transform:none;font-weight:600;margin:0 2px 0 0;}
   .revc-motivos button{border:1px dashed #c9a9b0;background:#fff;color:#8f1f2a;border-radius:12px;padding:2px 9px;font-size:11.5px;font-weight:700;cursor:pointer;text-transform:none;}
@@ -3219,6 +3237,7 @@ window.addEventListener('load', () => {
             <input type="text" id="repResN" placeholder="" data-fmt="digits">
           </div>
         </div>
+        <div id="repPlazoBox" class="plazo-box" aria-live="polite"></div>
         <div class="check-row" id="row-repHayRepresentante">
           <input type="checkbox" id="repHayRepresentante" onchange="aplicarRepresentanteUI(); generar();">
           <div>
@@ -3295,6 +3314,7 @@ window.addEventListener('load', () => {
           <select id="jqPlazo" onchange="generar()"><option value="auto">Calcular según las fechas</option><option value="si">Sí, admisible por plazo</option><option value="no">No, extemporáneo</option></select>
         </div>
         <p class="hint" id="jqPlazoInfo" style="margin:4px 0 0"></p>
+        <div id="jqPlazoBox" class="plazo-box" aria-live="polite"></div>
       </fieldset>
       <fieldset>
         <legend>III. Antecedentes de hecho</legend>
@@ -15381,6 +15401,7 @@ function aplicarSentidoRepUI(){
   }[forma];
   const filaMotivo = q('row-repMotivoRechazo');
   if(filaMotivo) filaMotivo.style.display = acoge ? 'none' : '';
+  actualizarPlazoRep();
 
   /* Los nuevos antecedentes son el fundamento de acoger; en el rechazo por
      extemporaneidad no se entra a revisarlos. */
@@ -18787,6 +18808,82 @@ function fechaNotifRep(){
   if(f === 'tacita') return val('repFechaRecurso');
   return val('repOrdNotifFecha');
 }
+
+/* ---------- Plazo del recurso (art. 59 y 25 Ley N° 19.880) ----------
+   5 días hábiles: no se cuentan sábados, domingos ni feriados. Con carta certificada
+   (Oficio Ordinario), la notificación se entiende practicada el tercer día hábil
+   siguiente (art. 46); el plazo corre desde el día hábil siguiente a la notificación. */
+const _fd = s => s ? new Date(s + 'T00:00:00') : null;
+function diasCal(){
+  if(window.rgDias) return window.rgDias;
+  const iso = d => d.toISOString().slice(0, 10), esHabil = d => d.getDay() % 6 !== 0;
+  return {esHabil, iso, nombreFeriado: () => '', largo: d => d.toLocaleDateString('es-CL', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}),
+    sumarHabiles: (a, n) => { const d = new Date(a); let k = 0; while(k < n){ d.setDate(d.getDate() + 1); if(esHabil(d)) k++; } return d; },
+    habilesEntre: (a, b) => { let n = 0; const d = new Date(a); while(d < b){ d.setDate(d.getDate() + 1); if(esHabil(d)) n++; } return n; }};
+}
+/* Cálculo general: notif = día en que quedó notificado; pres = día de presentación. */
+function calcularPlazoHabil(notif, pres, dias){
+  const C = diasCal(); dias = dias || 5;
+  const vence = C.sumarHabiles(notif, dias);
+  const r = {notif, vence, dias, pres, cal: [], saltados: []};
+  const fin = pres && pres > vence ? pres : vence;
+  const d = new Date(notif); let k = 0;
+  while(d < fin && r.cal.length < 40){
+    d.setDate(d.getDate() + 1);
+    const hab = C.esHabil(d), fer = !hab && d.getDay() % 6 !== 0 ? C.nombreFeriado(d) || 'Feriado' : '';
+    if(hab) k++;
+    r.cal.push({d: new Date(d), hab, fer, n: hab ? k : 0});
+    if(fer && d <= vence) r.saltados.push(C.largo(d) + ' (' + fer + ')');
+  }
+  if(pres){ r.usados = C.habilesEntre(notif, pres); r.ok = pres <= vence; r.antes = pres < notif; }
+  return r;
+}
+function plazoRecursoRep(){
+  const forma = formaNotifRep(), C = diasCal();
+  const pres = _fd(val('repFechaRecurso'));
+  if(forma === 'tacita') return {forma, tacita: true, pres, ok: true};
+  const base = _fd(forma === 'ordinario' ? val('repOrdNotifFecha') : (val('repFechaNotifPersonal') || ''));
+  if(!base) return {forma, falta: forma === 'ordinario' ? 'la fecha del Oficio Ordinario' : forma === 'correo' ? 'la fecha del correo electrónico' : 'la fecha de la notificación personal', pres};
+  const notif = forma === 'ordinario' ? C.sumarHabiles(base, 3) : base;
+  const r = Object.assign(calcularPlazoHabil(notif, pres, 5), {forma, base});
+  if(forma === 'ordinario'){
+    const pre = [], d = new Date(base);
+    while(d < notif){ d.setDate(d.getDate() + 1); if(!C.esHabil(d) && d.getDay() % 6 !== 0) pre.push(C.largo(d) + ' (' + (C.nombreFeriado(d) || 'Feriado') + ')'); }
+    r.saltados = pre.concat(r.saltados);
+  }
+  return r;
+}
+function htmlPlazo(r, opc){
+  const esc = escaparHtml;
+  opc = opc || {}; const C = diasCal(), L = d => C.largo(d), corto = d => ['dom','lun','mar','mié','jue','vie','sáb'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
+  const rg = '<span class="pz-rg" aria-hidden="true">🤖</span>';
+  if(r.tacita) return {cls: 'ok', html: `<div class="pz-tit">${rg}✓ En plazo</div>Notificación tácita: se entiende notificado el mismo día en que presentó el recurso, así que siempre está dentro de plazo.`};
+  if(r.falta) return {cls: '', html: `<div class="pz-tit">${rg}Plazo del recurso</div>Para contar los 5 días hábiles me falta ${esc(r.falta)}${r.pres ? '' : ' y la fecha en que se dedujo el recurso'}.`};
+  const cab = (opc.origen === 'ordinario'
+    ? `Oficio Ordinario del ${L(r.base)} (carta certificada) → notificado el <b>${L(r.notif)}</b> (3er día hábil siguiente, art. 46).`
+    : `Notificado el <b>${L(r.notif)}</b>.`) + ` Vence el <b>${L(r.vence)}</b> (5 días hábiles, art. 59).`;
+  const cal = '<div class="pz-cal">' + r.cal.map(c => `<span class="${c.hab ? 'h' : c.fer ? 'f' : ''}${+c.d === +r.vence ? ' v' : ''}${r.pres && +c.d === +r.pres ? ' p' : ''}" title="${c.fer ? esc(c.fer) : c.hab ? 'día hábil ' + c.n : 'fin de semana'}">${corto(c.d)}<br>${c.hab ? 'día ' + c.n : c.fer ? 'feriado' : '—'}</span>`).join('') + '</div>';
+  const sal = r.saltados.length ? `<br><small>No se contaron sábados, domingos ni ${r.saltados.length === 1 ? 'el feriado' : 'los feriados'}: ${r.saltados.map(esc).join('; ')}.</small>` : '<br><small>No se cuentan sábados, domingos ni feriados.</small>';
+  if(!r.pres) return {cls: '', html: `<div class="pz-tit">${rg}Plazo del recurso</div>${cab}${sal}${cal}<small>Ingresa la fecha en que se dedujo el recurso y te digo si está en plazo.</small>`};
+  if(r.antes) return {cls: 'mal', html: `<div class="pz-tit">${rg}⚠ Revisa las fechas</div>El recurso (${L(r.pres)}) aparece presentado antes de la notificación (${L(r.notif)}).`};
+  const tit = r.ok ? `✓ En plazo · presentado el día hábil ${Math.max(r.usados, 0)} de 5` : `✕ Fuera de plazo · presentado ${r.usados - 5} día${r.usados - 5 === 1 ? '' : 's'} hábil${r.usados - 5 === 1 ? '' : 'es'} después del vencimiento`;
+  return {cls: r.ok ? 'ok' : 'mal', html: `<div class="pz-tit">${rg}${tit}</div>${cab} Se dedujo el <b>${L(r.pres)}</b>.${sal}${cal}`};
+}
+function actualizarPlazoRep(){
+  const box = q('repPlazoBox'); if(!box) return;
+  const r = plazoRecursoRep(), h = htmlPlazo(r, {origen: r.forma});
+  let aviso = '';
+  if(r.pres && r.ok === false && (esRepAcoge() || !esRepExtemporaneo())) aviso = `<div class="pz-aviso">El recurso está fuera de plazo y el sentido elegido no es «rechazo por extemporáneo».<button type="button" onclick="usarExtemporaneoRep()">Cambiar a rechazo por extemporáneo</button></div>`;
+  else if(r.pres && r.ok === true && !r.tacita && !esRepAcoge() && esRepExtemporaneo()) aviso = `<div class="pz-aviso">El recurso está en plazo, pero el sentido elegido es «rechazo por extemporáneo». Revisa las fechas o el motivo del rechazo.</div>`;
+  box.className = 'plazo-box ' + h.cls; box.innerHTML = h.html + aviso;
+}
+function usarExtemporaneoRep(){
+  state.tipoRep = 'rechaza';
+  const m = q('repMotivoRechazo'); if(m){ const o = [...m.options].find(x => x.value !== 'fondo'); if(o) m.value = o.value; }
+  aplicarSentidoRepUI(); generar();
+}
+document.addEventListener('change', e => { const id = e.target && e.target.id; if(['repFechaRecurso', 'repOrdNotifFecha', 'repFechaNotifPersonal'].includes(id)) actualizarPlazoRep(); if(['jqFechaNotif', 'jqFechaInterp'].includes(id) && typeof actualizarJqUI === 'function') actualizarJqUI(); });
+document.addEventListener('input', e => { const id = e.target && e.target.id; if(['repFechaRecurso', 'repOrdNotifFecha', 'repFechaNotifPersonal'].includes(id)) actualizarPlazoRep(); });
 
 function medioNotificacionRepTexto(){
   return formaNotifRep() === 'correo'
@@ -25681,9 +25778,7 @@ function jqDiasHabiles(){
   if(!a || !b) return null;
   const d = new Date(a + 'T12:00:00'), f = new Date(b + 'T12:00:00');
   if(f < d) return -1;
-  let n = 0;
-  while(d < f){ d.setDate(d.getDate() + 1); const w = d.getDay(); if(w !== 0 && w !== 6) n++; }
-  return n;
+  return diasCal().habilesEntre(d, f);
 }
 function jqPlazo(){          // 'si' | 'no' | '' (sin datos)
   const sel = val('jqPlazo');
@@ -25820,14 +25915,19 @@ function sincronizarMinutaReposicion(){
 function actualizarJqUI(){
   const w = q('jqImpugnableExplWrap'); if(!w) return;
   w.style.display = val('jqImpugnable') === 'no' ? '' : 'none';
-  const info = q('jqPlazoInfo'), n = jqDiasHabiles();
+  const info = q('jqPlazoInfo'), n = jqDiasHabiles(), jbox = q('jqPlazoBox');
+  if(jbox){
+    const a = _fd(val('jqFechaNotif')), b = _fd(val('jqFechaInterp'));
+    if(a && !puedeMinutaJerarquica()){ const h = htmlPlazo(calcularPlazoHabil(a, b, 5)); jbox.className = 'plazo-box ' + h.cls; jbox.innerHTML = h.html; }
+    else jbox.innerHTML = '';
+  }
   if(puedeMinutaJerarquica()){
     info.textContent = 'Análisis de plazo tomado de Reposición: ' + (esRepExtemporaneo() ? 'extemporáneo.' : 'dentro de plazo.');
     return;
   }
   if(n === null) info.textContent = 'Indica las fechas de notificación e interposición para calcular el plazo.';
   else if(n < 0) info.textContent = '⚠ La fecha de interposición es anterior a la de notificación.';
-  else info.textContent = `Días hábiles transcurridos: ${n} (lunes a viernes; no descuenta feriados) → ${n <= 5 ? 'dentro del plazo de 5 días hábiles' : 'fuera de plazo (extemporáneo)'}.`;
+  else info.textContent = `Días hábiles transcurridos: ${n} (sin sábados, domingos ni feriados) → ${n <= 5 ? 'dentro del plazo de 5 días hábiles' : 'fuera de plazo (extemporáneo)'}.`;
 }
 
 /* ---------- el documento, como bloques (los mismos que usan la vista previa y el PDF) ---------- */
@@ -35655,6 +35755,8 @@ function nombreFeriado(d){
   return NOMBRE_FERIADO[md] || 'Feriado';
 }
 const fechaCorta = d => DIAS_CV[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES_CV[d.getMonth()];
+/* El calendario hábil (sin sábados, domingos ni feriados) queda disponible para las pestañas. */
+window.rgDias = {esHabil, sumarHabiles, habilesEntre, nombreFeriado, largo, iso};
 function respEsHabil(t){
   const fs = fechasEn(t); if(!fs.length) return null;
   const d = fs[0].d, f = nombreFeriado(d);
@@ -35719,6 +35821,10 @@ function intencionExtra(t, n){
   const mn = n.match(/^(?:busca(?:me)?|buscar|encuentra|encuentrame)\s+(?:a |al |el expediente de |a la |la )?([a-zñ]+(?: [a-zñ]+){0,3})$/);
   const VACIAS = /\b(un|una|por|los|las|del|de|domicilio|certificados?|expedientes?|nombre|folio|oficios?|norma|ley|articulo|documentos?|pregunta|errores)\b/;
   if(mn && mn[1].split(' ').length >= 2 && !VACIAS.test(mn[1]) && !GLOSARIO.some(g => g.re.test(mn[1])) && !PESTANAS.some(p => p.re.test(mn[1])) && !/(norma|ley|articulo|fuente|pregunta)/.test(mn[1])) return {promesa: () => respBuscarExp(mn[1])};
+  if(/(recurso|reposicion|jerarquico)/.test(n) && /(plazo|extemporane|a tiempo|vencid|vence)/.test(n) && !fechasEn(t).length && typeof plazoRecursoRep === 'function'){
+    const r = plazoRecursoRep(), h = htmlPlazo(r, {origen: r.forma});
+    return {html: `<div class="plazo-box ${h.cls}" style="margin:0">${h.html.replace(/<span class="pz-rg"[^>]*>.*?<\/span>/, '')}</div><p class="rg-ctx">Lo calculé con las fechas de la pestaña Reposición${val('expN') ? ' (exp. ' + esc(val('expN')) + ')' : ''}. Cuento 5 días hábiles sin sábados, domingos ni feriados (arts. 25 y 59 Ley N° 19.880).</p>`};
+  }
   if(/(es|sera|seria) (un )?(dia )?habil|(es|sera) feriado/.test(n) && fechasEn(t).length){ const h = respEsHabil(t); if(h) return {html: h}; }
   if(/feriados?/.test(n) && !/(cuentan|plazo|se cuentan|computan)/.test(n)) return {html: respFeriados(n)};
   if(/que dia (de la semana )?(es|cae|fue|sera)/.test(n) && fechasEn(t).length && !/hoy/.test(n)){ const h = respDiaSemana(t); if(h) return {html: h}; }
