@@ -586,6 +586,9 @@
   .plazo-box .pz-aviso{margin:6px 0 0;padding:5px 8px;border-radius:6px;background:#fff4d6;color:#6b4a00;font-weight:600;}
   .plazo-box .pz-aviso button{margin-left:6px;border:1px solid #b07a00;background:#fff;color:#6b4a00;border-radius:6px;padding:2px 8px;font-weight:700;cursor:pointer;}
   .plazo-box small{color:#6b6b6b;}
+  .plazo-box .pz-medio{display:table;font-weight:800;font-size:12.5px;border-radius:12px;padding:2px 10px;margin:0 0 5px;background:#e8eef7;color:#1f3b63;border:1px solid #b9c9e2;}
+  .plazo-box .pz-medio.m-ordinario{background:#fff1d6;color:#7a4b00;border-color:#e6c17a;}
+  .plazo-box .pz-medio.m-correo{background:#e4f1fb;color:#0d4f7c;border-color:#9fcbe9;}
   .revc-motivos{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:4px 0 2px;}
   .revc-motivos small{font-size:11.5px;color:var(--tinta-suave);text-transform:none;font-weight:600;margin:0 2px 0 0;}
   .revc-motivos button{border:1px dashed #c9a9b0;background:#fff;color:#8f1f2a;border-radius:12px;padding:2px 9px;font-size:11.5px;font-weight:700;cursor:pointer;text-transform:none;}
@@ -3184,7 +3187,7 @@ window.addEventListener('load', () => {
           <div class="field" style="margin-bottom:6px">
             <label>¿Cómo quedó notificada?</label>
             <div class="rep-formas" role="radiogroup" aria-label="Forma de notificación">
-              <label class="rep-forma"><input type="radio" name="repForma" id="repForma_ordinario" value="ordinario" onchange="aplicarSentidoRepUI(); generar();"><span><b>Por el Oficio Ordinario</b> (carta certificada)<br><small>Basta el N° y la fecha del ordinario de arriba.</small></span></label>
+              <label class="rep-forma"><input type="radio" name="repForma" id="repForma_ordinario" value="ordinario" onchange="aplicarSentidoRepUI(); generar();"><span><b>Por el Oficio Ordinario</b> (carta certificada, Correos de Chile)<br><small>Basta el N° y la fecha del ordinario de arriba.</small></span></label>
               <label class="rep-forma"><input type="radio" name="repForma" id="repForma_personal" value="personal" onchange="aplicarSentidoRepUI(); generar();"><span><b>Personal</b>, en oficinas de la SEREMI<br><small>Ingresa el folio SIAC y la fecha.</small></span></label>
               <label class="rep-forma"><input type="radio" name="repForma" id="repForma_correo" value="correo" onchange="aplicarSentidoRepUI(); generar();"><span><b>Por correo electrónico</b> (Formulario N° 1)<br><small>Ingresa sólo la fecha del correo (sin folio SIAC).</small></span></label>
               <label class="rep-forma" id="repFormaTacitaFila"><input type="radio" name="repForma" id="repForma_tacita" value="tacita" onchange="aplicarSentidoRepUI(); generar();"><span><b>Tácita</b>, con la sola presentación del recurso<br><small>No se ingresa nada más: vale la fecha del recurso.</small></span></label>
@@ -15394,7 +15397,7 @@ function aplicarSentidoRepUI(){
   if(q('lblFechaNotifPersonal')) q('lblFechaNotifPersonal').textContent = forma === 'correo' ? 'Fecha del correo electrónico' : 'Fecha de la notificación personal';
   const resumen = q('repFormaResumen');
   if(resumen) resumen.innerHTML = {
-    ordinario: 'El plazo se cuenta desde la notificación por carta certificada del <b>Oficio Ordinario</b>.',
+    ordinario: 'El plazo se cuenta desde la notificación por carta certificada del <b>Oficio Ordinario</b>, enviada por <b>Correos de Chile</b>.',
     personal: 'El plazo se cuenta desde la <b>notificación personal</b> (folio SIAC y fecha).',
     correo: 'El plazo se cuenta desde la fecha del <b>correo electrónico</b> (no se cita folio SIAC).',
     tacita: 'Se entiende notificado el día en que presentó el recurso (<b>notificación tácita</b>).'
@@ -18857,10 +18860,13 @@ function htmlPlazo(r, opc){
   const esc = escaparHtml;
   opc = opc || {}; const C = diasCal(), L = d => C.largo(d), corto = d => ['dom','lun','mar','mié','jue','vie','sáb'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
   const rg = '<span class="pz-rg" aria-hidden="true">🤖</span>';
-  if(r.tacita) return {cls: 'ok', html: `<div class="pz-tit">${rg}✓ En plazo</div>Notificación tácita: se entiende notificado el mismo día en que presentó el recurso, así que siempre está dentro de plazo.`};
+  if(r.tacita) return {cls: 'ok', html: `<div class="pz-tit">${rg}✓ En plazo</div><div class="pz-medio">✍️ Notificación tácita</div>Notificación tácita: se entiende notificado el mismo día en que presentó el recurso, así que siempre está dentro de plazo.`};
   if(r.falta) return {cls: '', html: `<div class="pz-tit">${rg}Plazo del recurso</div>Para contar los 5 días hábiles me falta ${esc(r.falta)}${r.pres ? '' : ' y la fecha en que se dedujo el recurso'}.`};
-  const cab = (opc.origen === 'ordinario'
-    ? `Oficio Ordinario del ${L(r.base)} (carta certificada) → notificado el <b>${L(r.notif)}</b> (3er día hábil siguiente, art. 46).`
+  const MEDIOS = {ordinario: ['📮', 'Por carta certificada · Correos de Chile'], correo: ['📧', 'Por correo electrónico · Formulario N° 1'], personal: ['🏢', 'Personal · oficinas de la SEREMI']};
+  const med = MEDIOS[opc.origen] ? `<div class="pz-medio m-${opc.origen}">${MEDIOS[opc.origen][0]} Notificado ${MEDIOS[opc.origen][1].replace(/^Por /, 'por ').replace(/^Personal/, 'en forma personal')}</div>` : '';
+  const cab = med + (opc.origen === 'ordinario'
+    ? `Oficio Ordinario del ${L(r.base)} enviado por Correos de Chile → se entiende notificado el <b>${L(r.notif)}</b> (3er día hábil siguiente, art. 46).`
+    : opc.origen === 'correo' ? `Correo electrónico del <b>${L(r.notif)}</b>.`
     : `Notificado el <b>${L(r.notif)}</b>.`) + ` Vence el <b>${L(r.vence)}</b> (5 días hábiles, art. 59).`;
   const cal = '<div class="pz-cal">' + r.cal.map(c => `<span class="${c.hab ? 'h' : c.fer ? 'f' : ''}${+c.d === +r.vence ? ' v' : ''}${r.pres && +c.d === +r.pres ? ' p' : ''}" title="${c.fer ? esc(c.fer) : c.hab ? 'día hábil ' + c.n : 'fin de semana'}">${corto(c.d)}<br>${c.hab ? 'día ' + c.n : c.fer ? 'feriado' : '—'}</span>`).join('') + '</div>';
   const sal = r.saltados.length ? `<br><small>No se contaron sábados, domingos ni ${r.saltados.length === 1 ? 'el feriado' : 'los feriados'}: ${r.saltados.map(esc).join('; ')}.</small>` : '<br><small>No se cuentan sábados, domingos ni feriados.</small>';
