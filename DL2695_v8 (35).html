@@ -3154,7 +3154,7 @@ window.addEventListener('load', () => {
           </select>
         </div>
       </fieldset>
-      <fieldset id="repMotivoConsiderandoCampos"><legend>Motivación respuesta del servicio</legend><div class="field"><label for="repMotivoCons5">Selecciona el motivo de acogida o rechazo</label><select id="repMotivoCons5" onchange="actualizarMotivoConsiderandoRep(); generar();"><option value="">Sin motivo específico</option><option value="menor5000">Predio rural menor de 5.000 m²</option><option value="cesionTitulo">Cesión de derechos con título inscrito</option><option value="loteoIrregular">Loteo irregular</option></select></div><div id="repCons5DomCampos" style="display:none"><div class="grid2"><div class="field"><label for="repCons5ExpRelacionado">N° de expediente relacionado</label><input id="repCons5ExpRelacionado" type="text" placeholder="N° expediente relacionado"></div><div class="field"><label for="repCons5OrdDom">N° de ORD. de la DOM</label><input id="repCons5OrdDom" type="text" placeholder="N° de ORD."></div><div class="field"><label for="repCons5AnioDom">Año del ORD.</label><input id="repCons5AnioDom" type="text" inputmode="numeric" placeholder="Año"></div><div class="field"><label for="repCons5ComunaDom">Comuna de la DOM</label><input id="repCons5ComunaDom" type="text" placeholder="Comuna"></div></div></div><div class="field" id="repCons5DetalleCampo"><label for="repCons5Detalle">Motivación respuesta del servicio</label><textarea id="repCons5Detalle" rows="5" placeholder="Se genera una base con los datos del expediente. Agrega aquí los hechos de posesión y documentos específicos que consten en la carpeta."></textarea></div></fieldset>
+      <fieldset id="repMotivoConsiderandoCampos" style="display:none"><legend>Motivación respuesta del servicio</legend><div class="field"><label for="repMotivoCons5">Selecciona el motivo de acogida o rechazo</label><select id="repMotivoCons5" onchange="actualizarMotivoConsiderandoRep(); generar();"><option value="">Sin motivo específico</option><option value="menor5000">Predio rural menor de 5.000 m²</option><option value="cesionTitulo">Cesión de derechos con título inscrito</option><option value="loteoIrregular">Loteo irregular</option></select></div><div id="repCons5DomCampos" style="display:none"><div class="grid2"><div class="field"><label for="repCons5ExpRelacionado">N° de expediente relacionado</label><input id="repCons5ExpRelacionado" type="text" placeholder="N° expediente relacionado"></div><div class="field"><label for="repCons5OrdDom">N° de ORD. de la DOM</label><input id="repCons5OrdDom" type="text" placeholder="N° de ORD."></div><div class="field"><label for="repCons5AnioDom">Año del ORD.</label><input id="repCons5AnioDom" type="text" inputmode="numeric" placeholder="Año"></div><div class="field"><label for="repCons5ComunaDom">Comuna de la DOM</label><input id="repCons5ComunaDom" type="text" placeholder="Comuna"></div></div></div><div class="field" id="repCons5DetalleCampo"><label for="repCons5Detalle">Motivación respuesta del servicio</label><textarea id="repCons5Detalle" rows="5" placeholder="Se genera una base con los datos del expediente. Agrega aquí los hechos de posesión y documentos específicos que consten en la carpeta."></textarea></div></fieldset>
       <fieldset>
         <legend>Resolución denegatoria que se recurre</legend>
         <p class="hint" style="margin:0 0 10px;">
@@ -17010,6 +17010,8 @@ function partesFallecimiento(tab){
 function esCPositiva(){ return val('cSentido') !== 'negativa'; }
 
 function actualizarMotivoConsiderandoRep(){
+  /* El desplegable «motivo específico» se eliminó: se deja siempre sin motivo (también en borradores antiguos). */
+  const sel = q('repMotivoCons5'); if(sel) sel.value = '';
   const motivo = val('repMotivoCons5');
   q('repFormaAcoger').value = motivo === 'menor5000' ? 'loteo5000' : 'general';
   const detalle = q('repCons5DetalleCampo');
@@ -17040,7 +17042,7 @@ function actualizarModelosCRepo(){
   document.querySelectorAll('.datos-inscripcion-c').forEach(el=>el.style.display = activeMainTab() === 'resolucionC' && positiva ? 'block' : 'none');
   q('repFormaAcogerBloque').style.display = esReposicionLoteo() ? '' : 'none';
   q('repLoteoCampos').style.display = esReposicionLoteo() ? '' : 'none';
-  q('repMotivoConsiderandoCampos').style.display = !esRepExtemporaneo() ? '' : 'none';
+  q('repMotivoConsiderandoCampos').style.display = 'none';
   q('repRechazoFondoCampos').style.display = !esRepAcoge() && !esRepExtemporaneo() ? '' : 'none';
 }
 
@@ -23803,7 +23805,7 @@ const REVEXP_PROPIOS = {
   notificacionFallecimiento: [['tfDestDireccion', 'Domicilio de notificación'], ['tfDestComuna', 'Comuna del domicilio de notificación']],
   notificacionPresunto: [['presSel', 'A quién se notifica']],
   resolucionC: [['cResPreviaN', 'N° de la resolución que ordenó las publicaciones'], ['cResPreviaFecha', 'Fecha de esa resolución'], ['cPlano', 'N° de plano'], ['cRol', 'Pre Rol (Resolución C)'], ['cSuperficie', 'Superficie (Resolución C)'], ['cCbr', 'Conservador para la inscripción'], ['cNegFundamentos', 'Fundamentos del rechazo']],
-  resolucionRep: [['repResDenegN', 'N° de la resolución denegatoria'], ['repResDenegFecha', 'Fecha de la resolución denegatoria'], ['repFechaRecurso', 'Fecha en que se dedujo el recurso'], ['repMotivoRechazo', 'Motivo del rechazo'], ['repMotivoCons5', 'Motivo para acoger']],
+  resolucionRep: [['repResDenegN', 'N° de la resolución denegatoria'], ['repResDenegFecha', 'Fecha de la resolución denegatoria'], ['repFechaRecurso', 'Fecha en que se dedujo el recurso'], ['repMotivoRechazo', 'Motivo del rechazo']],
   jerarquico: [['jqMateria', 'Materia'], ['jqResN', 'N° de la resolución recurrida'], ['jqResFecha', 'Fecha de la resolución recurrida'], ['jqFechaNotif', 'Fecha de notificación del acto'], ['jqFechaInterp', 'Fecha de interposición del recurso'], ['jqConclusion', 'Lo que sugiere la Unidad']]
 };
 /* ¿El campo está a la vista dentro del formulario de su producto? (aunque la pestaña no esté abierta) */
