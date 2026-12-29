@@ -537,6 +537,10 @@
   .ord-nom span{border-radius:0;padding:0 6px;border-left:none;border-right:none;}
   .ord-nom #repOrdNotifAnio{flex:none;width:76px;}
   .ord-nom.se07 #repOrdNotifN{border-radius:0 !important;}
+  .ord-nom [hidden]{display:none !important;}
+  .res-nom #repResDenegN{flex:1;min-width:60px;}
+  .res-nom #repResDenegAnio{flex:none;width:76px;}
+  .res-nom.se07 #repResDenegN{border-radius:0 !important;}
   .c-mas{margin:2px 0 10px;border-top:1px dashed #e3e6ec;padding-top:8px;}
   .c-mas > summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--azul-700);list-style:none;}
   .c-mas > summary::-webkit-details-marker{display:none;}
@@ -3215,8 +3219,9 @@ window.addEventListener('load', () => {
         </p>
         <div class="grid2">
           <div class="field">
-            <label>N° Res. Exenta denegatoria (después de "E-")</label>
-            <input type="text" id="repResDenegN" placeholder="" data-fmt="digits">
+            <label for="repResDenegN">N° Res. Exenta denegatoria</label>
+            <div class="c-pre ord-nom res-nom"><select id="repResDenegPref" aria-label="Nomenclatura de la resolución" onchange="aplicarNomResRep(); generar();"><option value="E">E-</option><option value="SE07">SE07-</option><option value="N">N°</option></select><input type="text" id="repResDenegN" placeholder="N°" data-fmt="digits"><span id="repResDenegAnioSuf" hidden>-</span><input type="text" id="repResDenegAnio" hidden inputmode="numeric" maxlength="4" placeholder="año" data-fmt="digits" aria-label="Año de la resolución"></div>
+            <p class="hint" id="repResDenegEj" style="font-size:11.5px;margin:2px 0 0">Ej.: E-<b>12345</b>. También SE07-<b>4079</b>-2024, o «N°» para N° <b>123456</b> sin prefijo.</p>
           </div>
           <div class="field">
             <label>Fecha de la resolución denegatoria</label>
@@ -3376,7 +3381,7 @@ window.addEventListener('load', () => {
       <fieldset>
         <legend>III. Antecedentes de hecho</legend>
         <div class="grid2">
-          <div class="field"><label>N° Res. Exenta recurrida (después de "E-")</label><input type="text" id="jqResN"></div>
+          <div class="field"><label>N° Res. Exenta recurrida <span class="hint">· solo el número para E-; o SE07-4079-2024, o «N° 123456»</span></label><input type="text" id="jqResN"></div>
           <div class="field"><label>Fecha de la resolución recurrida</label><input type="date" id="jqResFecha"></div>
         </div>
         <div class="field"><label>Decisión de la resolución recurrida</label><textarea id="jqDecision" rows="2" placeholder="Deniega solicitud de regularización por falta de antecedentes relativos al título aparente invocado" oninput="generar()"></textarea></div>
@@ -15461,7 +15466,7 @@ function aplicarSentidoRepUI(){
   const filaMotivo = q('row-repMotivoRechazo');
   if(filaMotivo) filaMotivo.style.display = acoge ? 'none' : '';
   actualizarPlazoRep();
-  aplicarNomOrdRep();
+  aplicarNomOrdRep(); aplicarNomResRep();
 
   /* Los nuevos antecedentes son el fundamento de acoger; en el rechazo por
      extemporaneidad no se entra a revisarlos. */
@@ -17211,7 +17216,7 @@ function aplicarModeloLoteoReposicion(bloques){
   }
   if(!esReposicionLoteo()) return bloques;
   const origen = val('repLoteoOrigen');
-  const resDeneg = `Resolución Exenta N° E-${blank(val('repResDenegN'))} de fecha ${fechaProsa(val('repResDenegFecha'))}`;
+  const resDeneg = `Resolución Exenta N° ${resDenegRepNum(blank(''))} de fecha ${fechaProsa(val('repResDenegFecha'))}`;
   const sustituciones = {
     'cons-3': `3.- Que, la Resolución Denegatoria se fundó en que ${solicitanteMin()} no ${v('cumplía','cumplían')} con los requisitos establecidos en el Decreto Ley N° 2.695 de 1979${origen ? '. En primer término, por no acreditar el origen de su posesión material respecto del inmueble cuya regularización solicita y, en segundo término, por estimarse' : ', por estimarse'} que la solicitud vulneraba la normativa urbanística vigente, al recaer sobre una superficie inferior a los 5.000 metros cuadrados de un predio rural.${val('repFundamentos') ? ' '+val('repFundamentos') : ''}`,
     'cons-4': `4.- Que, dentro de plazo legal, ${g('el recurrente','la recurrente','los recurrentes','las recurrentes')} ${v('interpuso','interpusieron')} recurso de reposición.${origen ? ' En efecto, '+origen : ''} ${val('repAlegacion') || 'Asimismo, respecto de la supuesta infracción a la normativa urbanística, sostiene que el fundamento del rechazo referido a una superficie inferior a 5.000 m² no constituye actualmente un impedimento jurídico para regularizar.'}`,
@@ -18957,6 +18962,36 @@ function aplicarNomOrdRep(){
   if(suf) suf.hidden = !se; if(an){ an.hidden = !se; const f = val('repOrdNotifFecha'); an.placeholder = f ? f.slice(0, 4) : 'año'; }
   if(cont) cont.classList.toggle('se07', se);
 }
+/* N° de la resolución denegatoria: «E-12345», «SE07-4079-2024» o «123456» (opción «N°», sin prefijo). */
+function aplicarNomResRep(){
+  const pref = val('repResDenegPref') || 'E', se = pref === 'SE07';
+  const suf = q('repResDenegAnioSuf'), an = q('repResDenegAnio'), cont = suf && suf.parentElement;
+  if(suf) suf.hidden = !se; if(an){ an.hidden = !se; const f = val('repResDenegFecha'); an.placeholder = f ? f.slice(0, 4) : 'año'; }
+  if(cont) cont.classList.toggle('se07', se);
+  const ej = q('repResDenegEj');
+  if(ej) ej.innerHTML = pref === 'SE07' ? 'Queda: Resolución Exenta N° SE07-<b>4079</b>-2024 (el año sale de la fecha si lo dejas vacío).'
+    : pref === 'N' ? 'Queda: Resolución Exenta N° <b>123456</b>, sin «E-».'
+    : 'Ej.: E-<b>12345</b>. También SE07-<b>4079</b>-2024, o «N°» para N° <b>123456</b> sin prefijo.';
+}
+function resDenegRepNum(vacio = '______'){
+  const n = blank(val('repResDenegN'), vacio), pref = val('repResDenegPref') || 'E';
+  if(pref === 'N') return n;
+  if(pref === 'SE07') return 'SE07-' + n + '-' + (val('repResDenegAnio') || (val('repResDenegFecha') || '').slice(0, 4) || '____');
+  return 'E-' + n;
+}
+/* Para la minuta jerárquica: «123» (E-), «SE07-123-2024» o «N° 123». */
+function resDenegRepParaJq(){
+  const pref = val('repResDenegPref') || 'E', n = val('repResDenegN');
+  if(!n || pref === 'E') return n;
+  return pref === 'N' ? 'N° ' + n : resDenegRepNum();
+}
+function numResJqTxt(v){
+  v = String(v || '').trim(); if(!v) return 'E-____';
+  if(/^N\s*[°º]/i.test(v)) return v.replace(/^N\s*[°º]\s*/i, '');
+  if(/^SE/i.test(v) || /^E\s*-/i.test(v)) return v.replace(/\s+/g, '');
+  return 'E-' + v;
+}
+document.addEventListener('change', e => { if(e.target && e.target.id === 'repResDenegFecha') aplicarNomResRep(); });
 function ordNotifRepTxt(){
   const n = blank(val('repOrdNotifN'), '______');
   if(val('repOrdNotifPref') !== 'SE07') return 'E-' + n;
@@ -19023,7 +19058,7 @@ function partesResolucionRep(){
   const nombresRep = nombresSolicitantesConTrato();
   const ubicacionRep = `${d.ubicacion}, Comuna de ${d.comuna}, Provincia de ${d.provincia}, Región del Maule`;
 
-  const resDeneg = `Resolución Exenta N° E-${blank(val('repResDenegN'),'______')} de fecha ${fechaProsa(val('repResDenegFecha'))}`;
+  const resDeneg = `Resolución Exenta N° ${resDenegRepNum('______')} de fecha ${fechaProsa(val('repResDenegFecha'))}`;
   const fechaRecurso = fechaProsa(val('repFechaRecurso'));
   const conJerarquico = chk('repJerarquico');
 
@@ -26168,7 +26203,7 @@ function datosReposicionParaMinuta(){
     jqRecurrente: representanteReposicion() || nombresSolicitantes(),
     jqFechaNotif: fechaNotifRep(),
     jqFechaInterp: val('repFechaRecurso'),
-    jqResN: val('repResDenegN'),
+    jqResN: resDenegRepParaJq(),
     jqResFecha: val('repResDenegFecha'),
     jqFundFecha: val('repResDenegFecha'),
     jqDecision: resumenDecisionJq(fundamentos)
@@ -26316,7 +26351,7 @@ function partesJerarquico(){
   B('s2-n2-e', `${x(pl === 'no')} NO (Extemporáneo). Nota: Si es extemporáneo, el informe debe sugerir el rechazo inmediato por esta causal.`, 'sb');
 
   B('s3-h', 'III. ANTECEDENTES DE HECHO (Relación Sucinta)', 'h');
-  B('s3-acto', `Acto Recurrido: Resolución Exenta N° E-${blank(val('jqResN'), '____')} de fecha ${fechaProsa(val('jqResFecha'))}.`, 'b', {etiqueta: true});
+  B('s3-acto', `Acto Recurrido: Resolución Exenta N° ${numResJqTxt(val('jqResN'))} de fecha ${fechaProsa(val('jqResFecha'))}.`, 'b', {etiqueta: true});
   B('s3-decision', `Decisión: ${decision ? decision + '.' : '____________________'}`, 'b', {etiqueta: true});
   B('s3-fund', 'Fundamento Técnico Original:', 'b', {etiqueta: true});
   B('s3-fund-a', `Resolución negativa de fecha ${fechaProsa(val('jqFundFecha'))}, que establece que ${solicitanteMin()} no ${v('cumple', 'cumplen')} los requisitos del D.L. N° 2695, de 1979.`, 'sb');
@@ -28341,7 +28376,7 @@ function lrepFilas(d){
   if(d.ubicacion) f.push({k: 'ubicacion', t: 'Ubicación del inmueble', v: d.ubicacion, actual: val('ubicacion')});
   if(d.comuna) f.push({k: 'comuna', t: 'Comuna', v: d.comuna, actual: val('comuna')});
   if(d.fechaSolicitud) f.push({k: 'fechaSolicitud', t: 'Fecha de ingreso de la solicitud', v: d.fechaSolicitud, tipo: 'date', actual: fmtF(val('fechaSolicitud'))});
-  if(d.resN) f.push({k: 'resN', t: 'N° Res. Exenta denegatoria (después de «E-»)', v: d.resN, actual: val('repResDenegN')});
+  if(d.resN) f.push({k: 'resN', t: 'N° Res. Exenta denegatoria', v: d.resN, actual: val('repResDenegN')});
   if(d.resFecha) f.push({k: 'resFecha', t: 'Fecha de la resolución denegatoria', v: d.resFecha, tipo: 'date', actual: fmtF(val('repResDenegFecha'))});
   if(d.fundamentos) f.push({k: 'fundamentos', t: 'Motivo del rechazo → considerando 3', v: d.fundamentos, tipo: 'area', filas: 7, actual: val('repFundamentos'),
     nota: 'Van con letras a.-, b.-… y se incorporan al considerando 3 como un solo párrafo, igual que si los pegaras a mano.'});
