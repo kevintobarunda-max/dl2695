@@ -513,6 +513,16 @@
   .c-pre{display:flex;align-items:stretch;}
   .c-pre span{display:flex;align-items:center;padding:0 9px;border:1px solid #d7dbe2;border-right:none;border-radius:8px 0 0 8px;background:#f1f3f7;font-size:13px;color:var(--tinta-suave);font-weight:600;}
   .c-pre input{border-radius:0 8px 8px 0 !important;}
+  .arc-tabla{width:100%;border-collapse:collapse;font-size:12.5px;margin:4px 0 8px;}
+  .arc-tabla th{background:#2c3e50;color:#fff;text-align:left;padding:5px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.03em;}
+  .arc-tabla td{border-bottom:1px solid #e3ddcc;padding:4px 6px;vertical-align:middle;}
+  .arc-tabla tr.sel td{background:#eef4fb;}
+  .arc-tabla input{width:100%;box-sizing:border-box;padding:4px 6px;font-size:12.5px;}
+  .arc-tabla .arc-ord{display:flex;align-items:center;gap:3px;} .arc-tabla .arc-ord span{font-weight:700;color:var(--azul-900);font-size:11.5px;}
+  .arc-tabla .arc-ord input{width:80px;}
+  .arc-tabla button{border:1px solid #9fb3cc;background:#fff;border-radius:6px;padding:3px 9px;font-weight:700;cursor:pointer;color:#1f3b63;}
+  .arc-tabla tr.sel button{background:#1f3b63;color:#fff;border-color:#1f3b63;}
+  .arc-todas{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 2px;}
   .ord-nom select{flex:none;width:auto;border:1px solid #d7dbe2;border-right:none;border-radius:8px 0 0 8px;background:#f1f3f7;font-weight:700;padding:0 6px;color:var(--azul-900);}
   .ord-nom #repOrdNotifN{flex:1;min-width:60px;}
   .ord-nom span{border-radius:0;padding:0 6px;border-left:none;border-right:none;}
@@ -2954,15 +2964,14 @@ window.addEventListener('load', () => {
   <div class="c-fila"><div class="field"><label for="arcN">N° de esta resolución</label><div class="c-pre"><span>E-</span><input type="text" id="arcN" oninput="generar()" autocomplete="off"></div></div></div>
 </fieldset></div>
 <div class="panel-body c-panel" id="tab-notificacionArchivo" style="display:none"><fieldset class="c-card"><legend><span class="c-num">1</span>Notificación de archivo</legend>
-  <p class="c-nota">Se notifica por carta certificada al domicilio registrado. Es una notificación por cada solicitante de la tabla: elige a quién.</p>
-  <div class="c-fila">
-    <div class="field"><label for="arcNotifSel">Notificar a</label><select id="arcNotifSel" onchange="generar()"></select></div>
-    <div class="field"><label for="arcOrdN">N° de Ordinario</label><div class="c-pre"><span>SE07-</span><input type="text" id="arcOrdN" oninput="generar()" autocomplete="off"></div></div>
-  </div>
+  <p class="c-nota">Una notificación por expediente, por carta certificada. Pon el N° de Ordinario de cada una en la tabla; «Ver» muestra esa notificación en la vista previa y los botones de abajo descargan todas, una por una.</p>
   <div class="c-fila">
     <div class="field"><label for="arcResFecha">Fecha de la resolución de archivo</label><input type="date" id="arcResFecha" onchange="generar()"></div>
-    <div class="field"><label for="arcDomicilio">Domicilio de notificación <span class="hint">· en blanco: el registrado del expediente abierto, o la dirección del inmueble</span></label><input type="text" id="arcDomicilio" oninput="generar()"></div>
+    <div class="field"><label for="arcNotifSel">Viendo la notificación de</label><select id="arcNotifSel" onchange="arcCargarFila(); generar();"></select></div>
   </div>
+  <div id="arcNotifTabla"></div>
+  <div class="arc-todas"><button type="button" class="btn btn-primary btn-sm" onclick="arcDescargarTodas('pdf')">⬇ Todas en PDF (una por expediente)</button><button type="button" class="btn btn-outline btn-sm" onclick="arcDescargarTodas('docx')">⬇ Todas en Word (una por expediente)</button><span class="hint" id="arcTodasEstado"></span></div>
+  <div style="display:none"><input type="text" id="arcOrdN" oninput="arcGuardarFila('ord', this.value)"><input type="text" id="arcDomicilio" oninput="arcGuardarFila('dom', this.value)"></div>
 </fieldset></div>
 <div class="panel-body c-panel" id="tab-resolucionDesarchivo" style="display:none"><fieldset class="c-card" id="desReferencia"><legend><span class="c-num">1</span>Resolución de archivo que se revoca</legend>
   <p class="c-nota">Desarchivo: se revoca la resolución que archivó la solicitud (art. 12 inc. 1° D.L. N° 2.695) porque ya se acompañó el Formulario N° 7. Antes de hacerlo, revisa que estén el Formulario N° 7, el Certificado de No Oposición y el Pre Rol.</p>
@@ -19526,9 +19535,68 @@ function opcionesNotifArchivo(){
   const ops = filas.map((f, i) => `<option value="${i}">${escaparHtml(f.folio + ' · ' + f.nombre + (f.actual ? ' (expediente abierto)' : ''))}</option>`).join('');
   if(sel.dataset.ops !== ops){ sel.innerHTML = ops || '<option value="">— agrega expedientes en la Resolución —</option>'; sel.dataset.ops = ops; }
   if(antes && +antes < filas.length) sel.value = antes;
+  arcCargarFila();
+  renderArcNotifTabla();
   const res = q('arcActualResumen'); if(res) res.textContent = val('expN') ? `Exp. ${val('expN')} · ${sols().map(p => p.nombre).filter(Boolean).join(' y ') || 'sin solicitante'} · ${val('comuna') || 'sin comuna'}` : 'Aún no hay un expediente abierto.';
 }
 function filaNotifArchivo(){ const filas = filasArchivo(); return filas[+val('arcNotifSel') || 0] || filas[0]; }
+/* N° de Ordinario y domicilio de cada notificación, por folio. */
+function arcDatos(f){ if(!state.arcNotif || typeof state.arcNotif !== 'object') state.arcNotif = {}; const k = String((f && f.folio) || ''); return state.arcNotif[k] || (state.arcNotif[k] = {ord: '', dom: ''}); }
+function arcGuardarFila(campo, v, i){
+  const filas = filasArchivo(), f = filas[i != null ? i : (+val('arcNotifSel') || 0)]; if(!f) return;
+  arcDatos(f)[campo] = String(v || '').trim();
+  if(i == null || i === (+val('arcNotifSel') || 0)){ const el = q(campo === 'ord' ? 'arcOrdN' : 'arcDomicilio'); if(el && el.value !== v) el.value = v; }
+  guardarTodo(); generar();
+}
+function arcCargarFila(){ const f = filaNotifArchivo(); const dd = f ? arcDatos(f) : {}; if(q('arcOrdN')) q('arcOrdN').value = dd.ord || ''; if(q('arcDomicilio')) q('arcDomicilio').value = dd.dom || ''; }
+function arcVer(i){ const sel = q('arcNotifSel'); if(sel){ sel.value = String(i); arcCargarFila(); generar(); } }
+function renderArcNotifTabla(){
+  const cont = q('arcNotifTabla'); if(!cont) return;
+  const filas = filasArchivo(), sel = +val('arcNotifSel') || 0;
+  /* Si los expedientes no cambiaron, sólo se actualiza cuál se está viendo (no se rehace la tabla mientras se escribe). */
+  const firma = JSON.stringify(filas.map(f => [f.folio, f.nombre, f.inmueble, !!f.actual]));
+  if(cont.dataset.firma === firma && cont.firstChild){
+    cont.querySelectorAll('tr[data-i]').forEach(tr => { const on = +tr.dataset.i === sel; tr.classList.toggle('sel', on); const b = tr.querySelector('button'); if(b) b.textContent = on ? 'Viendo' : 'Ver'; });
+    return;
+  }
+  cont.dataset.firma = firma;
+  cont.innerHTML = !filas.length ? '<p class="hint">Agrega los expedientes en la Resolución de archivo.</p>'
+    : `<table class="arc-tabla"><thead><tr><th>N°</th><th>Folio</th><th>Solicitante</th><th style="width:130px">N° de Ordinario</th><th>Domicilio <span style="text-transform:none;font-weight:400">(en blanco: ${'el registrado o el del inmueble'})</span></th><th></th></tr></thead><tbody>`
+      + filas.map((f, i) => { const dd = arcDatos(f); return `<tr data-i="${i}" class="${i === sel ? 'sel' : ''}"><td>${i + 1}</td><td><b>${escaparHtml(f.folio)}</b></td><td>${escaparHtml(f.nombre)}${f.actual ? ' <small>(abierto)</small>' : ''}</td>`
+        + `<td><div class="arc-ord"><span>SE07-</span><input type="text" inputmode="numeric" value="${escapeAttr(dd.ord)}" oninput="arcGuardarFila('ord', this.value, ${i})" aria-label="N° de Ordinario de ${escapeAttr(f.folio)}"></div></td>`
+        + `<td><input type="text" value="${escapeAttr(dd.dom)}" placeholder="${escapeAttr(f.actual ? (sols()[0] && sols()[0].domicilio) || val('ubicacion') || '' : f.inmueble)}" oninput="arcGuardarFila('dom', this.value, ${i})" aria-label="Domicilio de ${escapeAttr(f.folio)}"></td>`
+        + `<td><button type="button" onclick="arcVer(${i})">${i === sel ? 'Viendo' : 'Ver'}</button></td></tr>`; }).join('') + '</tbody></table>';
+}
+/* Descarga todas las notificaciones, una por expediente, en un .zip (sin las ediciones a mano del texto, que son de una sola). */
+async function arcDescargarTodas(tipo){
+  const estado = q('arcTodasEstado'), decir = t => { if(estado) estado.textContent = t; };
+  const filas = filasArchivo(); if(!filas.length){ decir('No hay expedientes en la tabla.'); return; }
+  if(!soportaZip()){ flashStatus(AVISO_NAVEGADOR); return; }
+  const sel = q('arcNotifSel'), antes = sel ? sel.value : '0', tab = 'notificacionArchivo';
+  const sinOrd = filas.filter(f => !arcDatos(f).ord).map(f => f.folio);
+  try{
+    const entradas = [];
+    for(let i = 0; i < filas.length; i++){
+      decir(`Generando ${i + 1} de ${filas.length}…`);
+      if(sel) sel.value = String(i);
+      const bloques = partesArchivo(tab).bloques.map(b => ({id: b.id, texto: normalizarDivisionTerritorial(b.texto)}));
+      const nombre = `${String(filas[i].folio).replace(/[\\/:*?"<>|]/g, '')}-Notificación Archivo.${tipo === 'docx' ? 'docx' : 'pdf'}`;
+      let blob;
+      if(tipo === 'docx') blob = await wordGeneralDesdeBloques(tab, bloques, false);
+      else {
+        const r = await paginasDocumentoBPdf(tab, bloques);
+        blob = new Blob([binarioABytes(construirPdfBinario(r.paginas, {ancho: PDFB.ancho, alto: 936, logoAnchoPx: r.logoAnchoPx, logoAltoPx: r.logoAltoPx, logoComponentes: r.logoComponentes, logoBinario: r.logoBinario}))], {type: 'application/pdf'});
+      }
+      entradas.push(await zipEntradaBlob(nombre, blob));
+    }
+    const zip = await zipEscribir(entradas, 'application/zip');
+    const url = URL.createObjectURL(zip), a = document.createElement('a');
+    a.href = url; a.download = `Notificaciones Archivo ${filas.length} expedientes (${tipo === 'docx' ? 'Word' : 'PDF'}).zip`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    decir(`✓ ${filas.length} notificaciones en un .zip, una por expediente.` + (sinOrd.length ? ` Falta el N° de Ordinario en: ${sinOrd.join(', ')}.` : ''));
+  }catch(err){ console.error(err); decir('No se pudieron generar: ' + err.message); }
+  finally { if(sel){ sel.value = antes; } arcCargarFila(); generar(); }
+}
 function partesArchivo(tab){
   opcionesNotifArchivo();
   const d = encabezadoComun();
@@ -19540,9 +19608,10 @@ function partesArchivo(tab){
     const f0 = filaNotifArchivo() || {folio: blank(val('expN'), '______'), nombre: '', inmueble: '', comuna: ''};
     const anio = (val('fecha') || new Date().toISOString()).slice(0, 4);
     const resTxt = `Resolución Exenta N° E-${blank(val('arcN'), '______')} de fecha ${fechaProsa(val('arcResFecha') || val('fecha'))}`;
-    const cabecera = `Exp. ${f0.folio}\nORD: SE07- ${blank(val('arcOrdN'), '______')} -${anio}\nANT: ${resTxt}, que declara el archivo de la solicitud de regularización.\nMAT: Notifica resolución que indica.\nTALCA, ${fechaProsa(d.fecha)}`;
+    const dat = arcDatos(f0);
+    const cabecera = `Exp. ${f0.folio}\nORD: SE07- ${blank(dat.ord, '______')} -${anio}\nANT: ${resTxt}, que declara el archivo de la solicitud de regularización.\nMAT: Notifica resolución que indica.\nTALCA, ${fechaProsa(d.fecha)}`;
     bloques.push(bl('cabecera', cabecera), bl('de', 'DE: ' + de));
-    const domicilio = val('arcDomicilio');
+    const domicilio = dat.dom || '';
     let personas;
     if(f0.actual) personas = solicitantesNotificados().map(p => ({p, dir: domicilio || p.domicilio || val('destDireccion') || val('ubicacion'), com: val('comuna')}));
     else personas = f0.nombre.split(/\s+y\s+/i).map(n => { const gg = (generoSegunNombre(n) || {}).g; return {p: {nombre: n, genero: gg === 'F' ? 'F' : 'M', tipo: gg === 'J' ? 'juridica' : ''}, dir: domicilio || f0.inmueble, com: f0.comuna}; });
@@ -23584,7 +23653,7 @@ function nombreArchivoPdfB(tab){
   if(tab === 'notificacionRep') return `${exp}-Notificación Reposición ${esRepAcoge() ? 'Acoge' : esRepExtemporaneo() ? 'Inadmisible' : 'Rechaza'}.pdf`;
   if(tab.endsWith('Rectificatoria') || tab.endsWith('Revocacion') || tab.endsWith('Desarchivo')) return exp+'-'+NOMBRES_ARCHIVO[tab]+'.pdf';
   if(tab === 'resolucionArchivo'){ const fl = filasArchivo(); return (fl.length > 1 ? 'Archivo masivo ' + fl.length + ' expedientes' : (fl[0] ? fl[0].folio : exp) + '-Resolución Archivo') + '.pdf'; }
-  if(tab === 'notificacionArchivo'){ const f0 = filaNotifArchivo(); return (f0 ? f0.folio : exp) + '-Notificación Archivo.pdf'; }
+  if(tab === 'notificacionArchivo'){ const f0 = filaNotifArchivo(); return String(f0 ? f0.folio : exp).replace(/[\\/:*?"<>|]/g, '') + '-Notificación Archivo.pdf'; }
   if(tab === 'notificacionPresunto'){ const pr = presuntoNotificado(); return `${exp}-Notificación Presunto Dueño${pr && pr.nombre ? ' ' + pr.nombre.trim() : ''}.pdf`; }
   if(tab === 'resolucionFallecimiento') return `${exp}-Resolución Término Anticipado por Fallecimiento.pdf`;
   if(tab === 'notificacionFallecimiento') return `${exp}-Notificación Término Anticipado por Fallecimiento.pdf`;
@@ -32160,6 +32229,7 @@ function datosActuales(){
         revisionC: state.revisionC || {},
         revisionB: state.revisionB || {},
         chkMasivo: state.chkMasivo || [],
+        arcNotif: state.arcNotif || {},
         chkmOcultas: state.chkmOcultas || [],
         propManual: state.propManual,
         supUnidadAnterior: state.supUnidadAnterior,
@@ -32676,6 +32746,7 @@ function restaurarTodo(){
     if(est.revisionC && typeof est.revisionC === 'object') state.revisionC = est.revisionC;
     if(est.revisionB && typeof est.revisionB === 'object') state.revisionB = est.revisionB;
     if(Array.isArray(est.chkMasivo)) state.chkMasivo = est.chkMasivo;
+    if(est.arcNotif && typeof est.arcNotif === 'object') state.arcNotif = est.arcNotif;
     if(Array.isArray(est.chkmOcultas)) state.chkmOcultas = est.chkmOcultas;
     state.propManual = (typeof est.propManual === 'boolean') ? est.propManual : undefined;
     if(est.supUnidadAnterior) state.supUnidadAnterior = est.supUnidadAnterior;
