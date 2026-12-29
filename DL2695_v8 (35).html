@@ -23627,6 +23627,9 @@ async function paginasDocumentoBPdf(tab, bloques){
   const tablaPdf = (texto)=>{
     const filas = String(texto).split('\n').map(f => f.split('\t'));
     const pesos = /^N°\t/.test(texto) ? PESOS_TABLA_ARCHIVO : [0.13, 0.37, 0.18, 0.18, 0.14];
+    /* Archivo (art. 12): tabla con todos sus bordes (cuadrícula completa). */
+    const cuadricula = /^N°\t/.test(texto);
+    const lin = (x1, y1, x2, y2)=>{ ops += `0.5 w ${x1.toFixed(2)} ${(P.alto - y1).toFixed(2)} m ${x2.toFixed(2)} ${(P.alto - y2).toFixed(2)} l S\n`; };
     topY += P.inter;
     filas.forEach((celdas, k)=>{
       const fuente = P.fuente - 0.5, inter = P.inter;
@@ -23641,8 +23644,17 @@ async function paginasDocumentoBPdf(tab, bloques){
         x += w;
       });
       topY = y0 + alto;
-      const yl = (P.alto - topY).toFixed(2);
-      ops += `0.5 w ${P.mIzq.toFixed(2)} ${yl} m ${(P.mIzq + anchoTotal).toFixed(2)} ${yl} l S\n`;
+      if(cuadricula){
+        const yTop = y0 - 1, yBot = topY + 1;   // un pequeño margen para que el texto no toque las líneas
+        if(k === 0 || y0 <= P.mSup + 1) lin(P.mIzq, yTop, P.mIzq + anchoTotal, yTop);   // borde superior (también al empezar página)
+        lin(P.mIzq, yBot, P.mIzq + anchoTotal, yBot);
+        let xv = P.mIzq; lin(xv, yTop, xv, yBot);
+        pesos.forEach(w => { xv += anchoTotal * w; lin(xv, yTop, xv, yBot); });
+        topY = yBot + 1;
+      } else {
+        const yl = (P.alto - topY).toFixed(2);
+        ops += `0.5 w ${P.mIzq.toFixed(2)} ${yl} m ${(P.mIzq + anchoTotal).toFixed(2)} ${yl} l S\n`;
+      }
     });
   };
 
