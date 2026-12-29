@@ -1627,6 +1627,8 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
 
     <button type="button" class="otros-causa" aria-expanded="false" aria-controls="otrosRevocacion">Revocación</button>
 
+    <button type="button" class="otros-causa" aria-expanded="false" aria-controls="otrosArchivo">Archivo (art. 12)</button>
+
     <button type="button" class="otros-causa" aria-expanded="false" aria-controls="otrosDesarchivo">Desarchivo</button>
 
     <button type="button" class="otros-directo" data-tab="notificacionPresunto">Notificación presunto dueño</button>
@@ -1648,6 +1650,10 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
     <div id="otrosRevocacion" class="otros-productos" role="group" aria-label="Productos de revocación" hidden>
       <button type="button" data-tab="resolucionRevocacion">Resolución</button>
       <button type="button" data-tab="notificacionRevocacion">Notificación</button>
+    </div>
+    <div id="otrosArchivo" class="otros-productos" role="group" aria-label="Productos de archivo" hidden>
+      <button type="button" data-tab="resolucionArchivo">Resolución</button>
+      <button type="button" data-tab="notificacionArchivo">Notificación</button>
     </div>
     <div id="otrosDesarchivo" class="otros-productos" role="group" aria-label="Productos de desarchivo" hidden>
       <button type="button" data-tab="resolucionDesarchivo">Resolución</button>
@@ -2936,6 +2942,27 @@ window.addEventListener('load', () => {
 </fieldset></div>
 <div class="panel-body" id="tab-notificacionRevocacion" style="display:none"><fieldset><legend>Notificación de revocación</legend>
   <div class="field"><label for="revOrdN">N° de Ordinario (SE07-)</label><input type="text" id="revOrdN" oninput="generar()"></div>
+</fieldset></div>
+<div class="panel-body c-panel" id="tab-resolucionArchivo" style="display:none"><fieldset class="c-card" id="arcReferencia"><legend><span class="c-num">1</span>Solicitudes que se archivan</legend>
+  <p class="c-nota">Archivo (art. 12 inc. 2° D.L. N° 2.695, Ley N° 21.633): el solicitante no entregó, dentro de diez días desde las publicaciones y carteles, la declaración jurada de que no hay juicios pendientes (Formulario N° 7). La solicitud queda archivada hasta por tres años y puede pedir su desarchivo.</p>
+  <div class="check-row" id="row-arcConActual"><input type="checkbox" id="arcConActual" checked onchange="toggleClass('row-arcConActual','checked',this.checked); generar();"><div><div class="lbl">Incluir el expediente abierto</div><div class="hint" id="arcActualResumen" style="font-size:11.5px"></div></div></div>
+  <div class="field"><label for="arcExtra">Otros expedientes, uno por línea: <b>folio ; nombre ; inmueble ; comuna</b></label>
+  <textarea id="arcExtra" rows="4" oninput="generar()" placeholder="154401 ; Germán Ricardo Puchi Oyarzún ; Pellines Sitio N°8 ; Constitución"></textarea>
+  <p class="hint" style="font-size:11.5px;margin:2px 0 0">Puedes pegar las columnas copiadas desde Excel (separadas por tabulación).</p></div>
+</fieldset>
+<fieldset class="c-card"><legend><span class="c-num">2</span>Esta resolución</legend>
+  <div class="c-fila"><div class="field"><label for="arcN">N° de esta resolución</label><div class="c-pre"><span>E-</span><input type="text" id="arcN" oninput="generar()" autocomplete="off"></div></div></div>
+</fieldset></div>
+<div class="panel-body c-panel" id="tab-notificacionArchivo" style="display:none"><fieldset class="c-card"><legend><span class="c-num">1</span>Notificación de archivo</legend>
+  <p class="c-nota">Se notifica por carta certificada al domicilio registrado. Es una notificación por cada solicitante de la tabla: elige a quién.</p>
+  <div class="c-fila">
+    <div class="field"><label for="arcNotifSel">Notificar a</label><select id="arcNotifSel" onchange="generar()"></select></div>
+    <div class="field"><label for="arcOrdN">N° de Ordinario</label><div class="c-pre"><span>SE07-</span><input type="text" id="arcOrdN" oninput="generar()" autocomplete="off"></div></div>
+  </div>
+  <div class="c-fila">
+    <div class="field"><label for="arcResFecha">Fecha de la resolución de archivo</label><input type="date" id="arcResFecha" onchange="generar()"></div>
+    <div class="field"><label for="arcDomicilio">Domicilio de notificación <span class="hint">· en blanco: el registrado del expediente abierto, o la dirección del inmueble</span></label><input type="text" id="arcDomicilio" oninput="generar()"></div>
+  </div>
 </fieldset></div>
 <div class="panel-body c-panel" id="tab-resolucionDesarchivo" style="display:none"><fieldset class="c-card" id="desReferencia"><legend><span class="c-num">1</span>Resolución de archivo que se revoca</legend>
   <p class="c-nota">Desarchivo: se revoca la resolución que archivó la solicitud (art. 12 inc. 1° D.L. N° 2.695) porque ya se acompañó el Formulario N° 7. Antes de hacerlo, revisa que estén el Formulario N° 7, el Certificado de No Oposición y el Pre Rol.</p>
@@ -12481,7 +12508,7 @@ const TABS_TEXTO = [
   'informeB', 'resolucionB', 'notificacionB', 'posesion',
   'resolucionRectificatoria', 'notificacionRectificatoria',
   'resolucionRevocacion', 'notificacionRevocacion',
-  'resolucionDesarchivo', 'notificacionDesarchivo', 'notificacionPresunto',
+  'resolucionArchivo', 'notificacionArchivo', 'resolucionDesarchivo', 'notificacionDesarchivo', 'notificacionPresunto',
   'resolucionFallecimiento', 'notificacionFallecimiento', 'resolucionC', 'notificacionC', 'resolucionRep', 'notificacionRep', 'jerarquico'
 ];
 
@@ -12494,12 +12521,13 @@ const TABS_EDICIONES = TABS_TEXTO.concat(
 
 /* Documentos que se pegan completos en la casilla "Cuerpo" del portal, porque
    llevan su propia cabecera (Exp / ORD / ANT / MAT / DE / A). */
-const TABS_CON_CABECERA = ['notificacionRectificatoria', 'notificacionRevocacion', 'notificacionDesarchivo', 'notificacionPresunto', 'notificacionFallecimiento', 'notificacionC', 'notificacion', 'notificacionB', 'notificacionRep'];
+const TABS_CON_CABECERA = ['notificacionRectificatoria', 'notificacionRevocacion', 'notificacionArchivo', 'notificacionDesarchivo', 'notificacionPresunto', 'notificacionFallecimiento', 'notificacionC', 'notificacion', 'notificacionB', 'notificacionRep'];
 
 /* Nombre del archivo .txt de cada documento. */
 const NOMBRES_ARCHIVO = {
   resolucionRectificatoria:"Resolución Rectificatoria", notificacionRectificatoria:"Notificación Rectificatoria",
   resolucionRevocacion:"Resolución Revocación", notificacionRevocacion:"Notificación Revocación",
+  resolucionArchivo:"Resolución Archivo", notificacionArchivo:"Notificación Archivo",
   resolucionDesarchivo:"Resolución Desarchivo", notificacionDesarchivo:"Notificación Desarchivo",
   notificacionPresunto:"Notificación Presunto Dueño",
   resolucionFallecimiento: 'Resolucion_Termino_Anticipado_Fallecimiento',
@@ -16953,7 +16981,7 @@ function textoSegunContexto(tab, bloque, texto){
   /* En la revocación (modelo Res. Ex. N° 620) la institución va en prosa en todo el texto,
      salvo la firma y el «DE:». */
   const considerando = (tab.startsWith('resolucion') && /^cons(?:-|$)/.test(bloque))
-    || (/(Revocacion|Desarchivo)$/.test(tab) && !/^(firma|de|cabecera|contacto|tabla-desarchivo)$/.test(bloque) && !(/Desarchivo$/.test(tab) && bloque === 'materia'))
+    || (/(Revocacion|Desarchivo|Archivo)$/.test(tab) && !/^(firma|de|cabecera|contacto|tabla-desarchivo)$/.test(bloque) && !(/Archivo$/.test(tab) && bloque === 'materia'))
     || (tab === 'resolucionC' && bloque === 'vistos')
     || (tab === 'notificacionC' && bloque === 'recursos');
   const normalizado = mayusculasAutoridad(tratamientosEnMinuscula(texto), considerando);
@@ -19476,6 +19504,93 @@ function partesRevocacion(tab){
 }
 
 /* ============================================================
+   ARCHIVO (art. 12 inc. 2° D.L. N° 2.695) — modelo «Resolución de Archivo masiva».
+   Archiva las solicitudes cuyo solicitante no acompañó en diez días la declaración
+   jurada de no haber juicios pendientes (Formulario N° 7). Una tabla con todos los
+   expedientes; la notificación es una por solicitante.
+   ============================================================ */
+const PESOS_TABLA_ARCHIVO = [0.06, 0.12, 0.30, 0.34, 0.18];
+function filasArchivo(){
+  const filas = [];
+  if(chk('arcConActual')) filas.push({folio: blank(val('expN'), '______'), nombre: sols().map(p => blank(p.nombre, '____________')).join(' y ').toLocaleUpperCase('es-CL'),
+    inmueble: blank(val('ubicacion'), '______').toLocaleUpperCase('es-CL'), comuna: blank(val('comuna'), '______').toLocaleUpperCase('es-CL'), actual: true});
+  String(val('arcExtra') || '').split('\n').map(l => l.trim()).filter(Boolean).forEach(l => {
+    const c = l.split(/\s*[;|\t]\s*/);
+    filas.push({folio: blank((c[0] || '').replace(/[^\dA-Za-z-]/g, ''), '______'), nombre: blank(c[1], '____________').toLocaleUpperCase('es-CL'), inmueble: blank(c[2], '______').toLocaleUpperCase('es-CL'), comuna: blank(c[3], '______').toLocaleUpperCase('es-CL')});
+  });
+  return filas;
+}
+function opcionesNotifArchivo(){
+  const sel = q('arcNotifSel'); if(!sel) return;
+  const filas = filasArchivo(), antes = sel.value;
+  const ops = filas.map((f, i) => `<option value="${i}">${escaparHtml(f.folio + ' · ' + f.nombre + (f.actual ? ' (expediente abierto)' : ''))}</option>`).join('');
+  if(sel.dataset.ops !== ops){ sel.innerHTML = ops || '<option value="">— agrega expedientes en la Resolución —</option>'; sel.dataset.ops = ops; }
+  if(antes && +antes < filas.length) sel.value = antes;
+  const res = q('arcActualResumen'); if(res) res.textContent = val('expN') ? `Exp. ${val('expN')} · ${sols().map(p => p.nombre).filter(Boolean).join(' y ') || 'sin solicitante'} · ${val('comuna') || 'sin comuna'}` : 'Aún no hay un expediente abierto.';
+}
+function filaNotifArchivo(){ const filas = filasArchivo(); return filas[+val('arcNotifSel') || 0] || filas[0]; }
+function partesArchivo(tab){
+  opcionesNotifArchivo();
+  const d = encabezadoComun();
+  const sufijoS = d.subrogancia ? ' (S)' : '';
+  const de = `SECRETARIO REGIONAL MINISTERIAL DE BIENES NACIONALES${sufijoS} REGIÓN DEL MAULE.`;
+  const filas = filasArchivo(), varios = filas.length > 1;
+  const bloques = [];
+  if(tab === 'notificacionArchivo'){
+    const f0 = filaNotifArchivo() || {folio: blank(val('expN'), '______'), nombre: '', inmueble: '', comuna: ''};
+    const anio = (val('fecha') || new Date().toISOString()).slice(0, 4);
+    const resTxt = `Resolución Exenta N° E-${blank(val('arcN'), '______')} de fecha ${fechaProsa(val('arcResFecha') || val('fecha'))}`;
+    const cabecera = `Exp. ${f0.folio}\nORD: SE07- ${blank(val('arcOrdN'), '______')} -${anio}\nANT: ${resTxt}, que declara el archivo de la solicitud de regularización.\nMAT: Notifica resolución que indica.\nTALCA, ${fechaProsa(d.fecha)}`;
+    bloques.push(bl('cabecera', cabecera), bl('de', 'DE: ' + de));
+    const domicilio = val('arcDomicilio');
+    let personas;
+    if(f0.actual) personas = solicitantesNotificados().map(p => ({p, dir: domicilio || p.domicilio || val('destDireccion') || val('ubicacion'), com: val('comuna')}));
+    else personas = f0.nombre.split(/\s+y\s+/i).map(n => { const gg = (generoSegunNombre(n) || {}).g; return {p: {nombre: n, genero: gg === 'F' ? 'F' : 'M', tipo: gg === 'J' ? 'juridica' : ''}, dir: domicilio || f0.inmueble, com: f0.comuna}; });
+    personas.forEach((x, i) => bloques.push(bl('a-' + i, (i === 0 ? 'A: ' : '') + lineaDestinatarioNotif(x.p, x.dir, x.com))));
+    const fem = personas.length === 1 && personas[0].p.genero === 'F', pl = personas.length > 1;
+    const ud = pl ? 'ustedes' : 'usted', su = pl ? 'su' : 'su';
+    bloques.push(bl('intro', `Mediante la presente, envío copia de la ${resTxt}, de esta Secretaría Regional Ministerial de Bienes Nacionales, Región del Maule, que declara el archivo de ${su} solicitud de regularización, expediente N° ${f0.folio}, respecto del inmueble ubicado en ${f0.actual ? blank(val('ubicacion'), '______') : f0.inmueble.toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase())}, comuna de ${f0.actual ? blank(val('comuna'), '______') : f0.comuna.toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase())}, en virtud del artículo 12° inciso segundo del Decreto Ley N° 2.695 de 1979, por no haberse acompañado dentro del plazo de diez días la declaración jurada en que se manifieste que no existen juicios pendientes, en los términos del numeral 3 del artículo 2° del mismo cuerpo legal (Formulario N° 7).`));
+    bloques.push(bl('desarchivo', `Se hace presente que la solicitud permanecerá archivada por un plazo máximo de tres años, período en el que, en cualquier momento, ${pl ? 'podrán' : 'podrá'} requerir su desarchivo acreditando que no existen juicios pendientes, mediante la presentación del Formulario N° 7.`));
+    bloques.push(bl('recursos', `Asimismo, se comunica que, conforme al artículo 59 de la Ley N° 19.880, ${pl ? 'disponen' : 'dispone'} de cinco días hábiles contados desde la fecha de notificación para presentar recurso de reposición ante esta Secretaría Regional Ministerial, pudiendo deducir recurso jerárquico subsidiario ante la Subsecretaría de Bienes Nacionales.`));
+    bloques.push(bl('contacto', CONTACTO_NOTIFICACION));
+    bloques.push(bl('saluda', `Saluda atentamente a ${ud},`));
+    bloques.push(bl('firma', `${upper(d.seremi)}\n${de}`));
+    bloques.push(bl('distribucion', `DISTRIBUCIÓN:\n-${pl ? 'Indicados' : fem ? 'Indicada' : 'Indicado'}\n-Unidad de Regularización\n-Archivo Oficina de Partes\n${inicialesDistribucion()}`));
+    return {materia: 'Notifica archivo', fecha: fechaCorta(d.fecha), de, a: '', bloques, cabecera};
+  }
+  const materia = 'DECLARA ARCHIVO DE SOLICITUDES DE REGULARIZACIÓN QUE INDICA, CONTEMPLADO EN ARTÍCULO 12° DEL DECRETO LEY N° 2.695, DE 1979.';
+  const investidura = chk('subrogancia')
+    ? (val('vSubrogancia') || VISTO_SUBROGANCIA + '.').replace(/[.\s]+$/, '')
+    : `Decreto Supremo N°${blank(val('vNomN'), '30')}, de fecha ${fechaProsa(val('vNomFecha'))}, de nombramiento del SEREMI`;
+  const vistos = `Lo dispuesto en el Decreto Ley N°3.274 de 1980, que establece la Ley Orgánica del Ministerio de Bienes Nacionales, y su reglamento aprobado por el Decreto Supremo N°386 de 1981; el Decreto Ley N°2.695 de 1979 que fija normas para regularizar la posesión de la pequeña propiedad raíz y para la constitución del dominio sobre ella, y su reglamento aprobado por el Decreto Supremo N°541 de 1996; las disposiciones del Decreto con Fuerza de Ley N° 1/19.653 que Fija Texto Refundido, Coordinado y Sistematizado de la Ley Nº 18.575, Orgánica Constitucional de Bases Generales de la Administración del Estado; las normas de la Ley N°19.880, de 2003, que establece las Bases de los Procedimientos Administrativos que rigen los Actos de los Órganos de la Administración del Estado; la Resolución N°36 de 2024, de la Contraloría General de la República; Resolución Exenta N° 700 de fecha 16 de agosto del 2023 sobre costos asociados al procedimiento de regularización de la posesión material de la pequeña propiedad raíz; las modificaciones introducidas al procedimiento de saneamiento del dominio mediante la ley N° 21.633 de 2023; la delegación de atribuciones efectuadas mediante las Resoluciones Exentas Nº 1917, Nº 107 y Nº 108, todas de 1996, del Ministerio de Bienes Nacionales; y ${investidura}.`;
+  const tabla = ['N°\tFolio\tNombre\tInmueble\tComuna'].concat(filas.map((f, i) => [i + 1, f.folio, f.nombre, f.inmueble, f.comuna].join('\t'))).join('\n');
+  bloques.push(bl('exp', `Exp.N°: ${varios ? filas.map(f => f.folio).join(' · ') : (filas[0] ? filas[0].folio : blank(val('expN'), '______'))}`), bl('materia', materia),
+    bl('lugarFecha', `TALCA, ${fechaProsa(d.fecha)}`), bl('resN', `RES. EXENTA N°: E-${blank(val('arcN'), '______')}`),
+    bl('vistos-titulo', 'VISTOS:'), bl('vistos', vistos), bl('cons-titulo', 'CONSIDERANDO:'),
+    bl('cons-1', `1.- Que, se ${varios ? 'han presentado' : 'ha presentado'} ante el Ministerio de Bienes Nacionales, ${varios ? 'solicitudes de regularización respecto de los inmuebles que se indica' : 'solicitud de regularización respecto del inmueble que se indica'} a continuación:`),
+    {id: 'tabla-desarchivo', texto: tabla});
+  [
+    'Que, se han practicado todas las diligencias jurídicas, administrativas y técnicas que contempla el procedimiento de regularización de la pequeña propiedad raíz que establece el Decreto Ley N° 2695 del año 1979; siendo la última gestión útil, la certificación de no haberse presentado oposición en el plazo indicado en el artículo 11° del mencionado cuerpo legal.',
+    'Que, el procedimiento de regularización supone el cumplimiento de requisitos tanto respecto del solicitante como del inmueble.',
+    'Que, el artículo 12° del Decreto Ley N° 2.695 de 1979, conforme a las modificaciones introducidas por la Ley N°21.633, establece que, una vez efectuadas las publicaciones y colocado los carteles, el solicitante deberá acreditar a través de una declaración jurada, dentro del plazo de diez días, que no hay juicios pendientes en los términos dispuestos en el numeral 3 del artículo 2°. Acreditada tal situación, el Servicio podrá dictar una resolución que ordene la inscripción del inmueble en el Registro de Propiedad del Conservador de Bienes Raíces respectivo.',
+    'Que, a su vez, el artículo 11° de la Ley N°19.880, consagra el principio de imparcialidad, según el cual, la Administración debe actuar con objetividad y respetar el principio de probidad consagrado en la legislación, tanto en la substanciación del procedimiento como en las decisiones que adopte. Los hechos y fundamentos de derecho deberán siempre expresarse en aquellos actos que afectaren los derechos de los particulares, sea que los limiten, restrinjan, priven de ellos, perturben o amenacen su legítimo ejercicio, así como aquellos que resuelvan recursos administrativos.',
+    `Que, no se ha dado cumplimiento al artículo 12 inciso primero del citado Decreto Ley, esto es, que ${varios ? 'los solicitantes hayan entregado la declaración jurada en donde manifiesten' : 'el solicitante haya entregado la declaración jurada en donde manifieste'} que no existen juicios pendientes de acuerdo a lo establecido en el numeral 3 del artículo 2°, dentro del plazo de diez días.`,
+    `Que, verificándose lo anterior, corresponde, en virtud del artículo 12° inciso segundo del Decreto Ley N° 2.695 de 1979, que el Servicio proceda a archivar ${varios ? 'las solicitudes' : 'la solicitud'} de regularización, por un plazo máximo de tres años; período en el que, en cualquier momento, el solicitante podrá requerir su desarchivo si cumple con la obligación de acreditar que no existen juicios pendientes.`
+  ].forEach((t, i) => bloques.push(bl('cons-' + (i + 2), `${i + 2}.- ${t}`)));
+  bloques.push(bl('resuelvo-titulo', 'RESUELVO:'));
+  [
+    `Archívese el procedimiento de Regularización, en virtud de lo dispuesto en el artículo 12° inciso segundo del Decreto Ley N° 2.695 de 1979, respecto de ${varios ? 'las solicitudes indicadas' : 'la solicitud indicada'} en el considerando 1° de la presente resolución, según tabla adjunta y respecto de ${varios ? 'los inmuebles allí detallados' : 'el inmueble allí detallado'}.`,
+    `Notifíquese al solicitante, por carta certificada, al domicilio registrado en antecedentes del citado expediente.`,
+    'Comuníquese, además, que conforme al artículo 59 de la Ley Nº 19.880, en el sentido que dispone de cinco días hábiles contados desde la fecha de notificación, para presentar recurso de reposición ante esta Secretaría Regional Ministerial, pudiendo deducir recurso jerárquico subsidiario ante la Subsecretaría de Bienes Nacionales.',
+    'Publíquese la presente resolución en el sitio electrónico del Gobierno Transparente del Ministerio de Bienes Nacionales en la sección “actos y resoluciones”, en la categoría “actos con efectos sobre terceros”, a objeto de dar cumplimiento con lo previsto en el artículo 7°, de la letra g), de la Ley N° 20.285 sobre Acceso a la Información Pública, teniendo presente el deber de confidencialidad acerca de los datos personales que la presente resolución pudiera contener, en virtud de lo dispuesto en la Ley N° 19.628, debiendo ser estos utilizados estrictamente dentro del marco de las funciones del servicio y respetarse las demás exigencias que para su tratamiento establece el ordenamiento jurídico.'
+  ].forEach((t, i) => bloques.push(bl('res-' + (i + 1), `${i + 1}.- ${t}`)));
+  bloques.push(bl('cierre', 'Anótese, Notifíquese, publíquese y archívese.'));
+  bloques.push(bl('firma', `${upper(d.seremi)}\n${de}`));
+  bloques.push(bl('distribucion', `DISTRIBUCIÓN:\n- ${varios ? 'Indicados' : 'Indicado'}.\n- Unidad de Regularización.\n- Oficina de Partes.\n${inicialesDistribucion()}`));
+  return {materia, fecha: fechaCorta(d.fecha), de, a: '', bloques};
+}
+
+/* ============================================================
    DESARCHIVO — revoca la resolución que archivó la solicitud por no haberse
    acompañado a tiempo la declaración jurada del art. 12 (Formulario N° 7).
    Modelos «25. Desarchivo.docx» y «26. Not Desarchivo.docx».
@@ -19584,6 +19699,8 @@ const RECORDATORIOS = {
     'Se imprimen tres copias y, firmadas, se entregan a don Hernán; lo mismo con la notificación.'],
   'Rectificatoria': ['Revisar qué se va a corregir y copiar ese punto.',
     'Se entregan tres copias a don Hernán, y lo mismo con las notificaciones una vez firmadas.'],
+  'Archivo': ['Revisar en cada expediente que se hicieron las publicaciones y se colocaron los carteles, y que vencieron los diez días sin el Formulario N° 7.',
+    'La notificación es una por solicitante: elige a quién en «Notificar a».'],
   'Desarchivo': ['Revisar que estén el Formulario 7, el Certificado de No Oposición y el Pre Rol.',
     'Tres copias firmadas más la notificación en Word.'],
   'Oficios': ['Se debe acompañar el CIP, el avalúo y la escritura, si tiene.',
@@ -19603,6 +19720,7 @@ function grupoRecordatorio(tab){
   if(/Revocacion$/.test(tab)) return 'Revocatoria';
   if(/Rectificatoria$/.test(tab)) return 'Rectificatoria';
   if(/Desarchivo$/.test(tab)) return 'Desarchivo';
+  if(/Archivo$/.test(tab)) return 'Archivo';
   if(tab === 'oficios') return 'Oficios';
   return '';
 }
@@ -19661,6 +19779,7 @@ function partesDe(tab){
   if(tab.endsWith('Rectificatoria')) return partesRectificatoria(tab);
   if(tab.endsWith('Revocacion')) return partesRevocacion(tab);
   if(tab.endsWith('Desarchivo')) return partesDesarchivo(tab);
+  if(tab === 'resolucionArchivo' || tab === 'notificacionArchivo') return partesArchivo(tab);
   if(tab === 'notificacionPresunto') return partesNotifPresunto();
   if(tab === 'resolucionFallecimiento' || tab === 'notificacionFallecimiento') return partesFallecimiento(tab);
   if(tab === 'resolucionC' || tab === 'notificacionC') return partesC(tab);
@@ -20694,6 +20813,7 @@ function camposLateralesDe(tab){
       incluir('rol');
       break;
     case 'resolucionDesarchivo':
+    case 'resolucionArchivo':
       ubicacion();
       break;
     case 'resolucionFallecimiento':
@@ -23340,7 +23460,7 @@ async function paginasDocumentoBPdf(tab, bloques){
      encabezado en negrita y una línea fina bajo cada fila. */
   const tablaPdf = (texto)=>{
     const filas = String(texto).split('\n').map(f => f.split('\t'));
-    const pesos = [0.13, 0.37, 0.18, 0.18, 0.14];
+    const pesos = /^N°\t/.test(texto) ? PESOS_TABLA_ARCHIVO : [0.13, 0.37, 0.18, 0.18, 0.14];
     topY += P.inter;
     filas.forEach((celdas, k)=>{
       const fuente = P.fuente - 0.5, inter = P.inter;
@@ -23463,6 +23583,8 @@ function nombreArchivoPdfB(tab){
   if(tab === 'resolucionRep') return `${exp}-Resolución Reposición ${esRepAcoge() ? 'Acoge' : esRepExtemporaneo() ? 'Inadmisible' : 'Rechaza'}.pdf`;
   if(tab === 'notificacionRep') return `${exp}-Notificación Reposición ${esRepAcoge() ? 'Acoge' : esRepExtemporaneo() ? 'Inadmisible' : 'Rechaza'}.pdf`;
   if(tab.endsWith('Rectificatoria') || tab.endsWith('Revocacion') || tab.endsWith('Desarchivo')) return exp+'-'+NOMBRES_ARCHIVO[tab]+'.pdf';
+  if(tab === 'resolucionArchivo'){ const fl = filasArchivo(); return (fl.length > 1 ? 'Archivo masivo ' + fl.length + ' expedientes' : (fl[0] ? fl[0].folio : exp) + '-Resolución Archivo') + '.pdf'; }
+  if(tab === 'notificacionArchivo'){ const f0 = filaNotifArchivo(); return (f0 ? f0.folio : exp) + '-Notificación Archivo.pdf'; }
   if(tab === 'notificacionPresunto'){ const pr = presuntoNotificado(); return `${exp}-Notificación Presunto Dueño${pr && pr.nombre ? ' ' + pr.nombre.trim() : ''}.pdf`; }
   if(tab === 'resolucionFallecimiento') return `${exp}-Resolución Término Anticipado por Fallecimiento.pdf`;
   if(tab === 'notificacionFallecimiento') return `${exp}-Notificación Término Anticipado por Fallecimiento.pdf`;
@@ -23830,6 +23952,7 @@ const REVEXP_PROPIOS = {
   resolucionRectificatoria: [['rectAnterior', 'N° de la resolución original'], ['rectFechaAnterior', 'Fecha de la resolución original'], ['rectMotivo', 'Qué se debe corregir']],
   resolucionRevocacion: [['revResN', 'N° de la resolución que se revoca'], ['revResFecha', 'Fecha de la resolución que se revoca'], ['revMotivo', 'Motivo de la revocación']],
   resolucionDesarchivo: [['desArchN', 'N° de la resolución de archivo'], ['desArchFecha', 'Fecha de la resolución de archivo']],
+  notificacionArchivo: [['arcN', 'N° de la resolución de archivo']],
   resolucionFallecimiento: [['tfNombre', 'Nombre del solicitante fallecido'], ['tfFechaDefuncion', 'Fecha de fallecimiento'], ['tfFolioCertificado', 'Folio del certificado de defunción']],
   notificacionFallecimiento: [['tfDestDireccion', 'Domicilio de notificación'], ['tfDestComuna', 'Comuna del domicilio de notificación']],
   notificacionPresunto: [['presSel', 'A quién se notifica']],
@@ -25031,6 +25154,7 @@ const RP = (()=>{
     if(/Rectificatoria/.test(tab)) return 'RECTIFICATORIA';
     if(/Revocacion/.test(tab)) return 'REVOCACIÓN';
     if(/Desarchivo/.test(tab)) return 'DESARCHIVO';
+    if(/Archivo$/.test(tab)) return 'ARCHIVO';
     if(tab === 'notificacionPresunto') return 'NOTIFICACIÓN PRESUNTO DUEÑO';
     if(/Fallecimiento/.test(tab)) return 'FALLECIMIENTO';
     if(/Rep$/.test(tab)) return 'REPOSICIÓN';
@@ -28877,7 +29001,7 @@ function documentoFallecimientoWordXml(tab, bloques, cxLogo, cyLogo){
   bloques.filter(b=>!cabeceraIds.includes(b.id)).forEach(b=>{
     const titulo = /^(vistos|cons|resuelvo)-titulo$/.test(b.id);
     if(b.id === 'tabla-desarchivo'){
-      const pesos = [0.13, 0.37, 0.18, 0.18, 0.14];
+      const pesos = /^N°\t/.test(b.texto) ? PESOS_TABLA_ARCHIVO : [0.13, 0.37, 0.18, 0.18, 0.14];
       const borde = ['top','left','bottom','right','insideH','insideV'].map(x=>'<w:'+x+' w:val="single" w:sz="4" w:space="0" w:color="000000"/>').join('');
       out += '<w:p><w:pPr><w:spacing w:before="120" w:after="0"/></w:pPr></w:p><w:tbl><w:tblPr><w:tblW w:w="'+anchoTexto+'" w:type="dxa"/><w:jc w:val="center"/><w:tblBorders>'+borde+'</w:tblBorders></w:tblPr><w:tblGrid>'
         + pesos.map(w=>'<w:gridCol w:w="'+Math.round(anchoTexto*w)+'"/>').join('') + '</w:tblGrid>'
@@ -30155,7 +30279,7 @@ const BITACORA_GRUPOS = [
   {etapa: 'Reposición y Recurso Jerárquico', tareas: ['Resolución Reposición', 'Notificación Reposición', 'Minuta Recurso Jerárquico', 'Minuta Jerárquico enviada']},
   {etapa: 'Rectificatoria, Revocación y Término por fallecimiento', tareas: ['Resolución Rectificatoria', 'Notificación Rectificatoria',
     'Resolución Revocación', 'Notificación Revocación',
-    'Resolución Desarchivo', 'Notificación Desarchivo', 'Notificación Presunto Dueño',
+    'Resolución Archivo', 'Notificación Archivo', 'Resolución Desarchivo', 'Notificación Desarchivo', 'Notificación Presunto Dueño',
     'Resolución Término Anticipado por Fallecimiento', 'Notificación Término Anticipado por Fallecimiento']},
   {etapa: 'Oficios', tareas: ['Oficio DOM', 'Oficio MINVU', 'Oficio SERVIU', 'Oficio Conservador', 'Oficio masivo']},
   {etapa: 'Generales', tareas: ['Documento derivado a firma', 'Otro']}
@@ -30180,6 +30304,8 @@ const BITACORA_DESDE_TAB = {
   notificacionRectificatoria:{nombre:'Notificación Rectificatoria',num:'rectOrd'},
   resolucionRevocacion:{nombre:'Resolución Revocación',num:'revN'},
   notificacionRevocacion:{nombre:'Notificación Revocación',num:'revOrdN'},
+  resolucionArchivo:{nombre:'Resolución Archivo',num:'arcN'},
+  notificacionArchivo:{nombre:'Notificación Archivo',num:'arcOrdN'},
   resolucionDesarchivo:{nombre:'Resolución Desarchivo',num:'desN'},
   notificacionDesarchivo:{nombre:'Notificación Desarchivo',num:'desOrdN'},
   notificacionPresunto:{nombre:'Notificación Presunto Dueño',num:'presOrdN'},
@@ -34557,6 +34683,11 @@ const ETAPAS = {
     {t:'Casos: revocar el <b>término por muerte</b> (herederos) o retomar tras una <b>oposición</b> cuando el tribunal devuelve la competencia.', f:F.C3+' 3.6 y 5.1 c)'}
   ], faq:['revocar','falleHeredero','opoHacer']},
   notificacionRevocacion:{n:'Otros · Notificación revocatoria', r:R_NOTIF, faq:['revocar','notificar']},
+  resolucionArchivo:{n:'Otros · Archivo (art. 12)', r:[
+    {t:'Archiva por no haberse acompañado en diez días la declaración jurada de que no hay juicios pendientes (Formulario N° 7).', f:'D.L. N° 2.695, art. 12'},
+    {t:'La solicitud queda archivada hasta por tres años; en ese tiempo puede pedir el desarchivo (Otros → Desarchivo).', f:'D.L. N° 2.695, art. 12 inc. 2°'}
+  ], faq:['desarchivo','notificar']},
+  notificacionArchivo:{n:'Otros · Notificación archivo', r:R_NOTIF, faq:['notificar']},
   resolucionDesarchivo:{n:'Otros · Desarchivo', r:[
     {t:'Fundamenta por qué se reactiva el expediente: hechos y derecho.', f:F.C3+' 3.1'},
     {t:'Antes de seguir, revisa que los títulos sigan vigentes y que el solicitante esté vivo.', f:F.C3+' 3.6 y 3.7', alerta:true}
@@ -36570,6 +36701,8 @@ window.Regularito = {decidir, buscarFuentes, abrir, cerrar, intencion, GLOSARIO,
     notificacionRectificatoria:['Notificación rectificatoria','Comunica la resolución que rectifica.','rectificar'],
     resolucionRevocacion:['Resolución de revocación','Deja sin efecto una resolución anterior.','revocar'],
     notificacionRevocacion:['Notificación de revocación','Comunica la resolución de revocación.','revocar'],
+    resolucionArchivo:['Resolución de archivo (art. 12)','Archiva una o varias solicitudes por no acompañar el Formulario N° 7 en diez días.',''],
+    notificacionArchivo:['Notificación de archivo','Comunica la resolución de archivo a cada solicitante.',''],
     resolucionDesarchivo:['Resolución de desarchivo','Deja sin efecto el archivo de un expediente para retomar su tramitación.',''],
     notificacionDesarchivo:['Notificación de desarchivo','Comunica la resolución de desarchivo.',''],
     notificacionPresunto:['Notificación al presunto dueño','Notifica al presunto dueño o propietario (art. 10 inc. 3° y Circular N°3/2022). Se hace una por cada presunto dueño.','presunto'],
