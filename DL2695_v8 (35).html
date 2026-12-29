@@ -19622,6 +19622,13 @@ function renderArcNotifTabla(){
         + `<td><input type="text" value="${escapeAttr(dd.dom)}" placeholder="${escapeAttr(f.actual ? (sols()[0] && sols()[0].domicilio) || val('ubicacion') || '' : f.inmueble)}" oninput="arcGuardarFila('dom', this.value, ${i})" aria-label="Domicilio de ${escapeAttr(f.folio)}"></td>`
         + `<td style="white-space:nowrap"><button type="button" onclick="arcVer(${i})">${i === sel ? 'Viendo' : 'Ver'}</button> <button type="button" class="arc-imp" onclick="arcImprimir(${i})" title="Imprimir sólo esta notificación">🖨</button></td></tr>`; }).join('') + '</tbody></table>';
 }
+/* Bloques finales de la notificación de la fila elegida, sin las ediciones a mano (son de una sola). */
+function arcBloquesSinEdiciones(tab){
+  const k = claveEdicionDocumento(tab), guardado = state.docEdits[k];
+  state.docEdits[k] = {edits: {}, extras: []};
+  try{ return bloquesFinales(tab, partesArchivo(tab).bloques); }
+  finally { if(guardado) state.docEdits[k] = guardado; else delete state.docEdits[k]; }
+}
 /* PDF con las notificaciones (todas, o sólo la de la fila i), cada una desde una hoja nueva. */
 async function arcPdfNotificaciones(indices){
   const sel = q('arcNotifSel'), antes = sel ? sel.value : '0', tab = 'notificacionArchivo';
@@ -19629,7 +19636,7 @@ async function arcPdfNotificaciones(indices){
   try{
     for(const i of indices){
       if(sel) sel.value = String(i);
-      const bloques = partesArchivo(tab).bloques.map(b => ({id: b.id, texto: normalizarDivisionTerritorial(b.texto)}));
+      const bloques = arcBloquesSinEdiciones(tab);
       const r = await paginasDocumentoBPdf(tab, bloques);
       paginas = paginas.concat(r.paginas); if(!logo) logo = r;
     }
@@ -19668,7 +19675,7 @@ async function arcDescargarTodas(tipo){
     for(let i = 0; i < filas.length; i++){
       decir(`Generando ${i + 1} de ${filas.length}…`);
       if(sel) sel.value = String(i);
-      const bloques = partesArchivo(tab).bloques.map(b => ({id: b.id, texto: normalizarDivisionTerritorial(b.texto)}));
+      const bloques = arcBloquesSinEdiciones(tab);
       const nombre = `${String(filas[i].folio).replace(/[\\/:*?"<>|]/g, '')}-Notificación Archivo.${tipo === 'docx' ? 'docx' : 'pdf'}`;
       let blob;
       if(tipo === 'docx') blob = await wordGeneralDesdeBloques(tab, bloques, false);
@@ -19694,26 +19701,27 @@ function partesArchivo(tab){
   const filas = filasArchivo(), varios = filas.length > 1;
   const bloques = [];
   if(tab === 'notificacionArchivo'){
+    /* Formato del modelo «Not archivo» de la Unidad (ORD / ANT / MAT / EXP, un solo párrafo). */
     const f0 = filaNotifArchivo() || {folio: blank(val('expN'), '______'), nombre: '', inmueble: '', comuna: ''};
     const anio = (val('fecha') || new Date().toISOString()).slice(0, 4);
-    const resTxt = `Resolución Exenta N° E-${blank(val('arcN'), '______')} de fecha ${fechaProsa(val('arcResFecha') || val('fecha'))}`;
     const dat = arcDatos(f0);
-    const cabecera = `Exp. ${f0.folio}\nORD: SE07- ${blank(dat.ord, '______')} -${anio}\nANT: ${resTxt}, que declara el archivo de la solicitud de regularización.\nMAT: Notifica resolución que indica.\nTALCA, ${fechaProsa(d.fecha)}`;
+    const cabecera = `ORD. Nº: SE07- ${blank(dat.ord, '______')} -${anio}.\n\nANT.: Art. 12 D.L N°2.695/79\n\nMAT.: Notifica archivo de expediente (modificación Ley N°21.633).\n\nEXP: ${f0.folio}\n\nTALCA, ${fechaProsa(d.fecha)}`;
     bloques.push(bl('cabecera', cabecera), bl('de', 'DE: ' + de));
-    const domicilio = dat.dom || '';
-    let personas;
-    if(f0.actual) personas = solicitantesNotificados().map(p => ({p, dir: domicilio || p.domicilio || val('destDireccion') || val('ubicacion'), com: val('comuna')}));
-    else personas = f0.nombre.split(/\s+y\s+/i).map(n => { const gg = (generoSegunNombre(n) || {}).g; return {p: {nombre: n, genero: gg === 'F' ? 'F' : 'M', tipo: gg === 'J' ? 'juridica' : ''}, dir: domicilio || f0.inmueble, com: f0.comuna}; });
-    personas.forEach((x, i) => bloques.push(bl('a-' + i, (i === 0 ? 'A: ' : '') + lineaDestinatarioNotif(x.p, x.dir, x.com))));
-    const fem = personas.length === 1 && personas[0].p.genero === 'F', pl = personas.length > 1;
-    const ud = pl ? 'ustedes' : 'usted', su = pl ? 'su' : 'su';
-    bloques.push(bl('intro', `Mediante la presente, envío copia de la ${resTxt}, de esta Secretaría Regional Ministerial de Bienes Nacionales, Región del Maule, que declara el archivo de ${su} solicitud de regularización, expediente N° ${f0.folio}, respecto del inmueble ubicado en ${f0.actual ? blank(val('ubicacion'), '______') : f0.inmueble.toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase())}, comuna de ${f0.actual ? blank(val('comuna'), '______') : f0.comuna.toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase())}, en virtud del artículo 12° inciso segundo del Decreto Ley N° 2.695 de 1979, por no haberse acompañado dentro del plazo de diez días la declaración jurada en que se manifieste que no existen juicios pendientes, en los términos del numeral 3 del artículo 2° del mismo cuerpo legal (Formulario N° 7).`));
-    bloques.push(bl('desarchivo', `Se hace presente que la solicitud permanecerá archivada por un plazo máximo de tres años, período en el que, en cualquier momento, ${pl ? 'podrán' : 'podrá'} requerir su desarchivo acreditando que no existen juicios pendientes, mediante la presentación del Formulario N° 7.`));
-    bloques.push(bl('recursos', `Asimismo, se comunica que, conforme al artículo 59 de la Ley N° 19.880, ${pl ? 'disponen' : 'dispone'} de cinco días hábiles contados desde la fecha de notificación para presentar recurso de reposición ante esta Secretaría Regional Ministerial, pudiendo deducir recurso jerárquico subsidiario ante la Subsecretaría de Bienes Nacionales.`));
-    bloques.push(bl('contacto', CONTACTO_NOTIFICACION));
-    bloques.push(bl('saluda', `Saluda atentamente a ${ud},`));
-    bloques.push(bl('firma', `${upper(d.seremi)}\n${de}`));
-    bloques.push(bl('distribucion', `DISTRIBUCIÓN:\n-${pl ? 'Indicados' : fem ? 'Indicada' : 'Indicado'}\n-Unidad de Regularización\n-Archivo Oficina de Partes\n${inicialesDistribucion()}`));
+    let primero, otros, dir, com;
+    if(f0.actual){
+      const ps = solicitantesNotificados(); primero = ps[0] || {nombre: '', genero: 'M'}; otros = ps.length > 1;
+      dir = dat.dom || primero.domicilio || val('destDireccion') || val('ubicacion'); com = val('comuna');
+    } else {
+      const ns = f0.nombre.split(/\s+y\s+/i); const gg = (generoSegunNombre(ns[0]) || {}).g;
+      primero = {nombre: ns[0], genero: gg === 'F' ? 'F' : 'M', tipo: gg === 'J' ? 'juridica' : ''}; otros = ns.length > 1;
+      dir = dat.dom || f0.inmueble; com = f0.comuna;
+    }
+    const trat = primero.tipo === 'juridica' ? '' : (primero.genero === 'F' ? 'DOÑA ' : 'DON ');
+    bloques.push(bl('a-0', `A: ${trat}${upper(blank(primero.nombre, '____________'))}${otros ? ' Y OTROS' : ''}, ${upper(blank(dir, '______'))}, COMUNA ${upper(blank(com, '______'))}`));
+    bloques.push(bl('intro', `Adjunto me permito remitir a ud. Resolución Exenta N°${blank(val('arcN'), '______')}, de fecha ${fechaProsa(val('arcResFecha') || val('fecha'))}, que declara archivo temporal de solicitud de regularización, conforme a lo contemplado en el Art. 12 del D.L N°2.695/79.`));
+    bloques.push(bl('saluda', 'Sin otro particular, saluda atentamente a Ud.'));
+    bloques.push(bl('firma', `${upper(d.seremi)}\nSECRETARIO REGIONAL MINISTERIAL${sufijoS}\nDE BIENES NACIONALES\nRegión del Maule`));
+    bloques.push(bl('distribucion', `DISTRIBUCIÓN:\n- Destinatarios\n- Unidad de Regularización\n- Oficina de Partes\n${inicialesDistribucion()}`));
     return {materia: 'Notifica archivo', fecha: fechaCorta(d.fecha), de, a: '', bloques, cabecera};
   }
   const materia = 'DECLARA ARCHIVO DE SOLICITUDES DE REGULARIZACIÓN QUE INDICA, CONTEMPLADO EN ARTÍCULO 12° DEL DECRETO LEY N° 2.695, DE 1979.';
@@ -23548,7 +23556,7 @@ const LOGO_RESOLUCION = {x:432435, y:269240, cx:1341765, cy:1219200};
 
 /* "Exp.N°: 150041" → etiqueta en negrita + valor normal. */
 function runsEtiquetaPdfB(linea){
-  const m = String(linea).match(/^(Exp\.N[º°]:|ORD\. N[º°]:|ORD\.:|EXP\.:|ANT\.:|MAT\.:|Fecha:|RES\. EXENTA N°:)\s*([\s\S]*)$/);
+  const m = String(linea).match(/^(Exp\.N[º°]:|ORD\. N[º°]:|ORD\.:|EXP\.:|EXP:|ANT\.:|MAT\.:|Fecha:|RES\. EXENTA N°:)\s*([\s\S]*)$/);
   if(!m) return [{texto: String(linea), negrita: false}];
   return [{texto: m[1], negrita: true}, {texto: ' ' + m[2], negrita: false}];
 }
