@@ -1925,7 +1925,7 @@ async function bgAbrir(i, destino){
       const grupo = Array.from(document.querySelectorAll('#bitacoraTablas .bit-exp')).find(g => {
         const h = g.querySelector('.bit-exp-head'); return h && new RegExp('Expediente\\s+' + String(r.exp).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!\\d)').test(h.textContent);
       });
-      if(grupo){ grupo.classList.add('busq-flash'); bgDestacar(grupo); setTimeout(() => grupo.classList.remove('busq-flash'), 2800); }
+      if(grupo){ const det = grupo.closest('details'); if(det && !det.open) det.open = true; grupo.classList.add('busq-flash'); bgDestacar(grupo); setTimeout(() => grupo.classList.remove('busq-flash'), 2800); }
       else { const t = q('bitNombre'); if(exp) exp.scrollIntoView({block: 'center', behavior: 'smooth'}); if(t) t.focus(); }
     }, 150);
     flashStatus(r.bit ? 'Exp. ' + r.exp + ' en la Bitácora' : 'Exp. ' + r.exp + ' listo para anotar una tarea en la Bitácora');
@@ -12113,16 +12113,17 @@ function prepararImportacion(tabla){
       </div>
     </section>
 
-    <!-- 2 · Tareas registradas -->
-    <section class="panel bit-card">
-      <div class="panel-head">
+    <!-- 2 · Tareas registradas (plegable, cerrado al abrir) -->
+    <details class="panel bit-card bit-padron" id="bitTareasDet">
+      <summary class="panel-head">
         <h2><span class="bit-num">2</span>Tareas registradas</h2>
-        <button type="button" class="btn btn-outline btn-sm" onclick="bitacoraCopiar()">📋 Copiar como tabla</button>
-      </div>
+        <span class="hint" id="bitTareasCuenta"></span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="event.preventDefault(); event.stopPropagation(); bitacoraCopiar()">📋 Copiar como tabla</button>
+      </summary>
       <div class="panel-body">
         <div id="bitacoraTablas"></div>
       </div>
-    </section>
+    </details>
 
     <!-- 3 · Vista previa y exportación -->
     <section class="panel bit-card">
@@ -31782,6 +31783,9 @@ const BITACORA_LEYENDA = '<div class="bit-leyenda"><span class="bit-pos">● Pos
 
 function renderBitacora(){
   resumenPadronBitacora();
+  const cuenta = q('bitTareasCuenta');
+  if(cuenta){ const n = state.bitacora.length, ex = new Set(state.bitacora.map(t => t.exp)).size;
+    cuenta.textContent = n ? `${n} ${n === 1 ? 'tarea' : 'tareas'} · ${ex} ${ex === 1 ? 'expediente' : 'expedientes'} · clic para ver` : 'sin tareas'; }
   const cont = q('bitacoraTablas');
   if(!cont) return;
   if(!state.bitacora.length && !state.padron.length){
