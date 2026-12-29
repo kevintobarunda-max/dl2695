@@ -513,6 +513,11 @@
   .c-pre{display:flex;align-items:stretch;}
   .c-pre span{display:flex;align-items:center;padding:0 9px;border:1px solid #d7dbe2;border-right:none;border-radius:8px 0 0 8px;background:#f1f3f7;font-size:13px;color:var(--tinta-suave);font-weight:600;}
   .c-pre input{border-radius:0 8px 8px 0 !important;}
+  .ord-nom select{flex:none;width:auto;border:1px solid #d7dbe2;border-right:none;border-radius:8px 0 0 8px;background:#f1f3f7;font-weight:700;padding:0 6px;color:var(--azul-900);}
+  .ord-nom #repOrdNotifN{flex:1;min-width:60px;}
+  .ord-nom span{border-radius:0;padding:0 6px;border-left:none;border-right:none;}
+  .ord-nom #repOrdNotifAnio{flex:none;width:76px;}
+  .ord-nom.se07 #repOrdNotifN{border-radius:0 !important;}
   .c-mas{margin:2px 0 10px;border-top:1px dashed #e3e6ec;padding-top:8px;}
   .c-mas > summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--azul-700);list-style:none;}
   .c-mas > summary::-webkit-details-marker{display:none;}
@@ -3176,8 +3181,9 @@ window.addEventListener('load', () => {
           <p class="hint" style="margin:0 0 6px;font-size:12px">Fija el día desde el cual corren los 5 días hábiles del artículo 59° de la Ley N° 19.880.</p>
           <div class="grid2">
             <div class="field">
-              <label>N° del Oficio Ordinario que la notificó (después de "E-")</label>
-              <input type="text" id="repOrdNotifN" placeholder="" data-fmt="digits">
+              <label for="repOrdNotifN">N° del Oficio Ordinario que la notificó</label>
+              <div class="c-pre ord-nom"><select id="repOrdNotifPref" aria-label="Nomenclatura del oficio" onchange="aplicarNomOrdRep(); generar();"><option value="E">E-</option><option value="SE07">SE07-</option></select><input type="text" id="repOrdNotifN" placeholder="N°" data-fmt="digits"><span id="repOrdNotifAnioSuf" hidden>-</span><input type="text" id="repOrdNotifAnio" hidden inputmode="numeric" maxlength="4" placeholder="año" data-fmt="digits" aria-label="Año del oficio"></div>
+              <p class="hint" id="repOrdNotifEj" style="font-size:11.5px;margin:2px 0 0">Ej.: E-<b>12345</b>. Elige «SE07-» para los oficios con la nomenclatura SE07-<b>4079</b>-2024.</p>
             </div>
             <div class="field">
               <label>Fecha del Oficio Ordinario</label>
@@ -15406,6 +15412,7 @@ function aplicarSentidoRepUI(){
   const filaMotivo = q('row-repMotivoRechazo');
   if(filaMotivo) filaMotivo.style.display = acoge ? 'none' : '';
   actualizarPlazoRep();
+  aplicarNomOrdRep();
 
   /* Los nuevos antecedentes son el fundamento de acoger; en el rechazo por
      extemporaneidad no se entra a revisarlos. */
@@ -18894,6 +18901,27 @@ function usarExtemporaneoRep(){
 document.addEventListener('change', e => { const id = e.target && e.target.id; if(['repFechaRecurso', 'repOrdNotifFecha', 'repFechaNotifPersonal'].includes(id)) actualizarPlazoRep(); if(['jqFechaNotif', 'jqFechaInterp'].includes(id) && typeof actualizarJqUI === 'function') actualizarJqUI(); });
 document.addEventListener('input', e => { const id = e.target && e.target.id; if(['repFechaRecurso', 'repOrdNotifFecha', 'repFechaNotifPersonal'].includes(id)) actualizarPlazoRep(); });
 
+/* N° del oficio que notificó la denegatoria: «E-12345» o «SE07-4079-2024». */
+function aplicarNomOrdRep(){
+  const se = val('repOrdNotifPref') === 'SE07';
+  const suf = q('repOrdNotifAnioSuf'), an = q('repOrdNotifAnio'), cont = suf && suf.parentElement;
+  if(suf) suf.hidden = !se; if(an){ an.hidden = !se; const f = val('repOrdNotifFecha'); an.placeholder = f ? f.slice(0, 4) : 'año'; }
+  if(cont) cont.classList.toggle('se07', se);
+}
+function ordNotifRepTxt(){
+  const n = blank(val('repOrdNotifN'), '______');
+  if(val('repOrdNotifPref') !== 'SE07') return 'E-' + n;
+  return 'SE07-' + n + '-' + (val('repOrdNotifAnio') || (val('repOrdNotifFecha') || '').slice(0, 4) || '____');
+}
+/* Lo que lee el lector («SE07-4079-2024», «E-4079» o «4079») va a los tres campos. */
+function ponerOrdNotifRep(x){
+  const m = String(x || '').match(/SE\s*0?7\s*[-–]?\s*(\d{1,7})(?:\s*[-–]\s*(\d{4}))?/i);
+  if(m){ if(q('repOrdNotifPref')) q('repOrdNotifPref').value = 'SE07'; ponerCampo('repOrdNotifN', m[1]); if(m[2]) ponerCampo('repOrdNotifAnio', m[2]); }
+  else { if(q('repOrdNotifPref')) q('repOrdNotifPref').value = 'E'; ponerCampo('repOrdNotifN', String(x || '').replace(/\D/g, '')); }
+  aplicarNomOrdRep();
+}
+document.addEventListener('change', e => { if(e.target && e.target.id === 'repOrdNotifFecha') aplicarNomOrdRep(); });
+
 function medioNotificacionRepTexto(){
   return formaNotifRep() === 'correo'
     ? {tipo: 'notificación por correo electrónico', lugar: 'en la forma solicitada en Formulario N° 1'}
@@ -18901,7 +18929,7 @@ function medioNotificacionRepTexto(){
 }
 
 function considerandoNotificacionRep(n){
-  const preambulo = `${n}.- Que, dicha Resolución Denegatoria le fue notificada mediante Oficio Ordinario N° E-${blank(val('repOrdNotifN'),'______')} de fecha ${fechaProsa(val('repOrdNotifFecha'))}, en el cual se indicaba el plazo que ${v('tenía','tenían')} para deducir los recursos que señala la Ley`;
+  const preambulo = `${n}.- Que, dicha Resolución Denegatoria le fue notificada mediante Oficio Ordinario N° ${ordNotifRepTxt()} de fecha ${fechaProsa(val('repOrdNotifFecha'))}, en el cual se indicaba el plazo que ${v('tenía','tenían')} para deducir los recursos que señala la Ley`;
   const sinCarta = `pero, consultado el seguimiento de la notificación en Correos de Chile, no consta recepción de notificación por carta certificada ${g('al recurrente','a la recurrente','a los recurrentes','a las recurrentes')}`;
   const fechaRecurso = fechaProsa(val('repFechaRecurso'));
 
@@ -18997,7 +19025,7 @@ function partesResolucionRep(){
        vencimiento. */
     bloques.push(bl('cons-4', `4.- Que, de acuerdo al Artículo 59° de la Ley 19.880 que Establece Bases de los Procedimientos Administrativos que Rigen los Actos de los Órganos de la Administración del Estado, el recurso de reposición y jerárquico deben ser interpuestos dentro de 5 días hábiles desde la notificación de la resolución pertinente.`));
     const notifTxt = formaNotifRep() === 'ordinario'
-      ? `la notificación mediante Oficio Ordinario N° E-${blank(val('repOrdNotifN'),'______')} de fecha ${fechaProsa(val('repOrdNotifFecha'))}`
+      ? `la notificación mediante Oficio Ordinario N° ${ordNotifRepTxt()} de fecha ${fechaProsa(val('repOrdNotifFecha'))}`
       : `la notificación ${formaNotifRep() === 'correo' ? 'por correo electrónico' : 'expresa'} por parte ${g('del solicitante','de la solicitante','de los solicitantes','de las solicitantes')} con fecha ${fechaProsa(val('repFechaNotifPersonal'))}`;
     bloques.push(bl('cons-5', `5.- Que, habiéndose efectuado ${notifTxt}, y siendo presentado su recurso administrativo de reposición${conJerarquico ? ' y jerárquico en subsidio' : ''} el ${fechaRecurso}, el plazo de 5 días hábiles señalado previamente se encontraba totalmente vencido.`));
   } else {
@@ -27866,8 +27894,8 @@ function datosRecursoRep(texto){
     d.notifForma = /correo/.test(medio) ? 'correo' : /personal/.test(medio) ? 'personal' : /carta|oficio/.test(medio) ? 'ordinario' : '';
     d.notifFecha = fechaIsoRep(mn[2], mn[3], mn[4]);
   }
-  const ord = cuerpo.match(/oficio\s+ordinario\s*(?:n\s*[°º"]?\s*)?:?\s*(?:e\s*[-–]?\s*)?(\d{2,7})(?:[^.]{0,30}?de\s+fecha\s+([^.]{6,30}?\d{4}))?/i);
-  if(ord){ d.notifOrdN = ord[1]; if(ord[2]) d.notifOrdFecha = fechaRepDe(ord[2]); if(!d.notifForma) d.notifForma = 'ordinario'; }
+  const ord = cuerpo.match(/(?:oficio\s+ordinario|ord)\s*\.?\s*(?:n\s*[°º"]?\s*)?:?\s*(?:e\s*[-–]?\s*)?(SE\s*0?7\s*[-–]\s*\d{1,7}\s*[-–]\s*\d{4}|\d{2,7})(?:[^.]{0,30}?de\s+fecha\s+([^.]{6,30}?\d{4}))?/i);
+  if(ord){ d.notifOrdN = ord[1].replace(/\s+/g, '').replace(/–/g, '-').toUpperCase(); if(ord[2]) d.notifOrdFecha = fechaRepDe(ord[2]); if(!d.notifForma) d.notifForma = 'ordinario'; }
   /* jerárquico en subsidio: «repone, en subsidio apela», «recurso jerárquico en subsidio» */
   if(/en\s+subsidio\s+(?:apela|jer[aá]rquico|recurso\s+jer[aá]rquico)|jer[aá]rquico\s+en\s+subsidio|recurso\s+de\s+apelaci[oó]n\s+para\s+ante|por\s+interpuesto\s+recurso\s+(?:de\s+apelaci[oó]n|jer[aá]rquico)/i.test(una)) d.jerarquico = true;
   /* fecha del escrito, si la trae al final: «Parral, 06 de septiembre de 2023» */
@@ -28118,7 +28146,7 @@ function aplicarLectorRep(){
     else if(k === 'fundamentos') ponerCampo('repFundamentos', x);
     else if(k === 'notifForma'){ const r = q('repForma_' + x); if(r){ r.checked = true; r.dispatchEvent(new Event('change', {bubbles: true})); } }
     else if(k === 'notifFecha'){ const forma = marcados.includes('notifForma') ? v('notifForma') : formaNotifRep(); ponerCampo(forma === 'ordinario' ? 'repOrdNotifFecha' : 'repFechaNotifPersonal', x); }
-    else if(k === 'notifOrdN') ponerCampo('repOrdNotifN', x.replace(/\D/g, ''));
+    else if(k === 'notifOrdN') ponerOrdNotifRep(x);
     else if(k === 'representante'){
       const c = q('repHayRepresentante'); if(c && !c.checked){ c.checked = true; try{ aplicarRepresentanteUI(); }catch(e){} }
       const g = (typeof generoSegunNombre === 'function' ? generoSegunNombre(x) : {}).g;
@@ -28149,9 +28177,9 @@ function datosRechazoRepJq(texto){
   const rr = cuerpo.match(reRes);
   if(rr){ d.resN = rr[1].replace(/\D/g, ''); d.resFecha = fechaIsoRep(rr[2], rr[3], rr[4]); }
   /* notificación de la denegatoria */
-  const ord = cuerpo.match(new RegExp('notificad[oa][^.]{0,80}?oficio\\s+ordinario\\s*(?:n\\s*[°º"]?\\s*)?:?\\s*(?:e\\s*[-–]?\\s*)?(\\d{2,7})[^.]{0,20}?de\\s+fecha\\s+' + F, 'i'));
+  const ord = cuerpo.match(new RegExp('notificad[oa][^.]{0,80}?oficio\\s+ordinario\\s*(?:n\\s*[°º"]?\\s*)?:?\\s*(?:e\\s*[-–]?\\s*)?(SE\\s*0?7\\s*[-–]\\s*\\d{1,7}\\s*[-–]\\s*\\d{4}|\\d{2,7})[^.]{0,20}?de\\s+fecha\\s+' + F, 'i'));
   const mn = cuerpo.match(new RegExp('notificad[oa]\\s+(.{0,160}?)(?:con\\s+fecha|el\\s+d[ií]a|de\\s+fecha)\\s+' + F, 'i'));
-  if(ord){ d.notifForma = 'ordinario'; d.notifOrdN = ord[1]; d.notifFecha = fechaIsoRep(ord[2], ord[3], ord[4]); }
+  if(ord){ d.notifForma = 'ordinario'; d.notifOrdN = ord[1].replace(/\s+/g, '').replace(/–/g, '-').toUpperCase(); d.notifFecha = fechaIsoRep(ord[2], ord[3], ord[4]); }
   else if(mn){ const m0 = normTxt(mn[1]); d.notifForma = /correo\s+electronico|e-?mail/.test(m0) ? 'correo' : /carta|oficio|correos\s+de\s+chile/.test(m0) ? 'ordinario' : /tacit/.test(m0) ? 'tacita' : 'personal'; d.notifFecha = fechaIsoRep(mn[2], mn[3], mn[4]); }
   /* fecha del recurso */
   const fi = cuerpo.match(new RegExp('(?:deducido|interpuesto|presentado|interpuso|dedujo)\\s+(?:el\\s+)?(?:recurso[^.]{0,90}?\\s+)?(?:el\\s+d[ií]a|con\\s+fecha|de\\s+fecha)\\s+' + F, 'i'))
@@ -28305,7 +28333,7 @@ function aplicarLectorJq(){
     else if(k === 'resFecha'){ ponerCampo('jqResFecha', x); ponerCampo('jqFundFecha', x); ponerCampo('repResDenegFecha', x); }
     else if(k === 'notifForma'){ const r = q('repForma_' + x); if(r){ r.checked = true; r.dispatchEvent(new Event('change', {bubbles: true})); } }
     else if(k === 'notifFecha'){ ponerCampo('jqFechaNotif', x); ponerCampo(forma === 'ordinario' ? 'repOrdNotifFecha' : 'repFechaNotifPersonal', x); }
-    else if(k === 'notifOrdN') ponerCampo('repOrdNotifN', x.replace(/\D/g, ''));
+    else if(k === 'notifOrdN') ponerOrdNotifRep(x);
     else if(k === 'fechaInterp'){ ponerCampo('jqFechaInterp', x); ponerCampo('repFechaRecurso', x); }
     else if(k === 'plazo'){ const s0 = q('jqPlazo'); if(s0) s0.value = x; }
     else if(k === 'fundamentos'){ ponerCampo('repFundamentos', x); ponerCampo('jqDecision', resumenDecisionJq(x.split(/\n+/).map(quitarNumeracion).join('\n\n'))); }
