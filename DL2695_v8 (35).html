@@ -2964,13 +2964,13 @@ window.addEventListener('load', () => {
   <div class="c-fila"><div class="field"><label for="arcN">N° de esta resolución</label><div class="c-pre"><span>E-</span><input type="text" id="arcN" oninput="generar()" autocomplete="off"></div></div></div>
 </fieldset></div>
 <div class="panel-body c-panel" id="tab-notificacionArchivo" style="display:none"><fieldset class="c-card"><legend><span class="c-num">1</span>Notificación de archivo</legend>
-  <p class="c-nota">Una notificación por expediente, por carta certificada. Pon el N° de Ordinario de cada una en la tabla; «Ver» muestra esa notificación en la vista previa y los botones de abajo descargan todas, una por una.</p>
+  <p class="c-nota">Una notificación por expediente, por carta certificada. Pon el N° de Ordinario de cada una en la tabla; «Ver» la muestra en la vista previa, 🖨 la imprime sola, y los botones de abajo imprimen o descargan todas, cada una en su hoja.</p>
   <div class="c-fila">
     <div class="field"><label for="arcResFecha">Fecha de la resolución de archivo</label><input type="date" id="arcResFecha" onchange="generar()"></div>
     <div class="field"><label for="arcNotifSel">Viendo la notificación de</label><select id="arcNotifSel" onchange="arcCargarFila(); generar();"></select></div>
   </div>
   <div id="arcNotifTabla"></div>
-  <div class="arc-todas"><button type="button" class="btn btn-primary btn-sm" onclick="arcDescargarTodas('pdf')">⬇ Todas en PDF (una por expediente)</button><button type="button" class="btn btn-outline btn-sm" onclick="arcDescargarTodas('docx')">⬇ Todas en Word (una por expediente)</button><span class="hint" id="arcTodasEstado"></span></div>
+  <div class="arc-todas"><button type="button" class="btn btn-primary btn-sm" onclick="arcImprimir()" title="Abre la impresión con todas las notificaciones, cada una en su hoja">🖨 Imprimir todas (una por una)</button><button type="button" class="btn btn-outline btn-sm" onclick="arcDescargarTodas('pdf')">⬇ Todas en PDF (una por expediente)</button><button type="button" class="btn btn-outline btn-sm" onclick="arcDescargarTodas('docx')">⬇ Todas en Word (una por expediente)</button><span class="hint" id="arcTodasEstado"></span></div>
   <div style="display:none"><input type="text" id="arcOrdN" oninput="arcGuardarFila('ord', this.value)"><input type="text" id="arcDomicilio" oninput="arcGuardarFila('dom', this.value)"></div>
 </fieldset></div>
 <div class="panel-body c-panel" id="tab-resolucionDesarchivo" style="display:none"><fieldset class="c-card" id="desReferencia"><legend><span class="c-num">1</span>Resolución de archivo que se revoca</legend>
@@ -19556,7 +19556,7 @@ function renderArcNotifTabla(){
   /* Si los expedientes no cambiaron, sólo se actualiza cuál se está viendo (no se rehace la tabla mientras se escribe). */
   const firma = JSON.stringify(filas.map(f => [f.folio, f.nombre, f.inmueble, !!f.actual]));
   if(cont.dataset.firma === firma && cont.firstChild){
-    cont.querySelectorAll('tr[data-i]').forEach(tr => { const on = +tr.dataset.i === sel; tr.classList.toggle('sel', on); const b = tr.querySelector('button'); if(b) b.textContent = on ? 'Viendo' : 'Ver'; });
+    cont.querySelectorAll('tr[data-i]').forEach(tr => { const on = +tr.dataset.i === sel; tr.classList.toggle('sel', on); const b = tr.querySelector('button:not(.arc-imp)'); if(b) b.textContent = on ? 'Viendo' : 'Ver'; });
     return;
   }
   cont.dataset.firma = firma;
@@ -19565,7 +19565,41 @@ function renderArcNotifTabla(){
       + filas.map((f, i) => { const dd = arcDatos(f); return `<tr data-i="${i}" class="${i === sel ? 'sel' : ''}"><td>${i + 1}</td><td><b>${escaparHtml(f.folio)}</b></td><td>${escaparHtml(f.nombre)}${f.actual ? ' <small>(abierto)</small>' : ''}</td>`
         + `<td><div class="arc-ord"><span>SE07-</span><input type="text" inputmode="numeric" value="${escapeAttr(dd.ord)}" oninput="arcGuardarFila('ord', this.value, ${i})" aria-label="N° de Ordinario de ${escapeAttr(f.folio)}"></div></td>`
         + `<td><input type="text" value="${escapeAttr(dd.dom)}" placeholder="${escapeAttr(f.actual ? (sols()[0] && sols()[0].domicilio) || val('ubicacion') || '' : f.inmueble)}" oninput="arcGuardarFila('dom', this.value, ${i})" aria-label="Domicilio de ${escapeAttr(f.folio)}"></td>`
-        + `<td><button type="button" onclick="arcVer(${i})">${i === sel ? 'Viendo' : 'Ver'}</button></td></tr>`; }).join('') + '</tbody></table>';
+        + `<td style="white-space:nowrap"><button type="button" onclick="arcVer(${i})">${i === sel ? 'Viendo' : 'Ver'}</button> <button type="button" class="arc-imp" onclick="arcImprimir(${i})" title="Imprimir sólo esta notificación">🖨</button></td></tr>`; }).join('') + '</tbody></table>';
+}
+/* PDF con las notificaciones (todas, o sólo la de la fila i), cada una desde una hoja nueva. */
+async function arcPdfNotificaciones(indices){
+  const sel = q('arcNotifSel'), antes = sel ? sel.value : '0', tab = 'notificacionArchivo';
+  let paginas = [], logo = null;
+  try{
+    for(const i of indices){
+      if(sel) sel.value = String(i);
+      const bloques = partesArchivo(tab).bloques.map(b => ({id: b.id, texto: normalizarDivisionTerritorial(b.texto)}));
+      const r = await paginasDocumentoBPdf(tab, bloques);
+      paginas = paginas.concat(r.paginas); if(!logo) logo = r;
+    }
+  } finally { if(sel) sel.value = antes; }
+  return new Blob([binarioABytes(construirPdfBinario(paginas, {ancho: PDFB.ancho, alto: 936, logoAnchoPx: logo.logoAnchoPx, logoAltoPx: logo.logoAltoPx, logoComponentes: logo.logoComponentes, logoBinario: logo.logoBinario}))], {type: 'application/pdf'});
+}
+/* Imprime directo: abre el diálogo de impresión del navegador con las notificaciones. */
+async function arcImprimir(i){
+  const estado = q('arcTodasEstado'), decir = t => { if(estado) estado.textContent = t; };
+  const filas = filasArchivo(); if(!filas.length){ decir('No hay expedientes en la tabla.'); return; }
+  const indices = i == null ? filas.map((_, k) => k) : [i];
+  const sinOrd = indices.map(k => filas[k]).filter(f => !arcDatos(f).ord).map(f => f.folio);
+  try{
+    decir(indices.length > 1 ? `Preparando ${indices.length} notificaciones para imprimir…` : 'Preparando la notificación…');
+    const blob = await arcPdfNotificaciones(indices);
+    const url = URL.createObjectURL(blob);
+    let fr = q('arcFrameImp'); if(fr) fr.remove();
+    fr = document.createElement('iframe'); fr.id = 'arcFrameImp'; fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;';
+    document.body.appendChild(fr);
+    fr.onload = () => { setTimeout(() => { try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){ window.open(url, '_blank'); } }, 300); };
+    fr.src = url;
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+    decir((indices.length > 1 ? `🖨 ${indices.length} notificaciones, cada una en su hoja.` : `🖨 Notificación del exp. ${filas[indices[0]].folio}.`) + (sinOrd.length ? ` Falta el N° de Ordinario en: ${sinOrd.join(', ')}.` : ''));
+  }catch(err){ console.error(err); decir('No se pudo preparar la impresión: ' + err.message); }
+  finally { arcCargarFila(); generar(); }
 }
 /* Descarga todas las notificaciones, una por expediente, en un .zip (sin las ediciones a mano del texto, que son de una sola). */
 async function arcDescargarTodas(tipo){
