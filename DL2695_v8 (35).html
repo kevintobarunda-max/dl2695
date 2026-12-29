@@ -522,6 +522,15 @@
   .arc-tabla .arc-ord input{width:80px;}
   .arc-tabla button{border:1px solid #9fb3cc;background:#fff;border-radius:6px;padding:3px 9px;font-weight:700;cursor:pointer;color:#1f3b63;}
   .arc-tabla tr.sel button{background:#1f3b63;color:#fff;border-color:#1f3b63;}
+  .arc-ed{width:100%;border-collapse:separate;border-spacing:0 6px;margin:2px 0 4px;}
+  .arc-ed th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:#6b5f45;text-align:left;padding:0 6px;font-weight:700;}
+  .arc-ed td{padding:0 4px;vertical-align:middle;}
+  .arc-ed td.n{width:26px;font-weight:700;color:var(--azul-900);text-align:center;}
+  .arc-ed input{width:100%;box-sizing:border-box;padding:7px 9px;border:1.5px solid #cfc6b0;border-radius:8px;font-size:13px;background:#fff;}
+  .arc-ed input:focus{border-color:#1f3b63;outline:none;box-shadow:0 0 0 3px rgba(31,59,99,.12);}
+  .arc-ed input.falta{border-color:#e0a03a;background:#fffaf0;}
+  .arc-ed .x{border:1px solid #e3b4b4;background:#fff;color:#a33;border-radius:8px;width:30px;height:32px;cursor:pointer;font-weight:700;}
+  .arc-ed .x:hover{background:#fbeaea;}
   .arc-todas{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 2px;}
   .ord-nom select{flex:none;width:auto;border:1px solid #d7dbe2;border-right:none;border-radius:8px 0 0 8px;background:#f1f3f7;font-weight:700;padding:0 6px;color:var(--azul-900);}
   .ord-nom #repOrdNotifN{flex:1;min-width:60px;}
@@ -2956,9 +2965,11 @@ window.addEventListener('load', () => {
 <div class="panel-body c-panel" id="tab-resolucionArchivo" style="display:none"><fieldset class="c-card" id="arcReferencia"><legend><span class="c-num">1</span>Solicitudes que se archivan</legend>
   <p class="c-nota">Archivo (art. 12 inc. 2° D.L. N° 2.695, Ley N° 21.633): el solicitante no entregó, dentro de diez días desde las publicaciones y carteles, la declaración jurada de que no hay juicios pendientes (Formulario N° 7). La solicitud queda archivada hasta por tres años y puede pedir su desarchivo.</p>
   <div class="check-row" id="row-arcConActual"><input type="checkbox" id="arcConActual" checked onchange="toggleClass('row-arcConActual','checked',this.checked); generar();"><div><div class="lbl">Incluir el expediente abierto</div><div class="hint" id="arcActualResumen" style="font-size:11.5px"></div></div></div>
-  <div class="field"><label for="arcExtra">Otros expedientes, uno por línea: <b>folio ; nombre ; inmueble ; comuna</b></label>
-  <textarea id="arcExtra" rows="4" oninput="generar()" placeholder="154401 ; Germán Ricardo Puchi Oyarzún ; Pellines Sitio N°8 ; Constitución"></textarea>
-  <p class="hint" style="font-size:11.5px;margin:2px 0 0">Puedes pegar las columnas copiadas desde Excel (separadas por tabulación).</p></div>
+  <div class="field"><label>Otros expedientes</label>
+  <div id="arcFilasEd"></div>
+  <div class="arc-todas"><button type="button" class="btn btn-outline btn-sm" onclick="arcAgregarFila()">+ Agregar expediente</button><span class="hint" style="font-size:11.5px">También puedes pegar en «Folio» las filas copiadas desde Excel (folio, nombre, inmueble, comuna): se reparten solas en los recuadros.</span></div>
+  <textarea id="arcExtra" rows="3" oninput="generar()" style="display:none" aria-hidden="true"></textarea>
+  <datalist id="arcComunasLista"></datalist></div>
 </fieldset>
 <fieldset class="c-card"><legend><span class="c-num">2</span>Esta resolución</legend>
   <div class="c-fila"><div class="field"><label for="arcN">N° de esta resolución</label><div class="c-pre"><span>E-</span><input type="text" id="arcN" oninput="generar()" autocomplete="off"></div></div></div>
@@ -19529,7 +19540,51 @@ function filasArchivo(){
   });
   return filas;
 }
+/* Recuadros (folio · nombre · inmueble · comuna) que escriben en el campo oculto arcExtra. */
+function arcLeerExtra(){
+  return String(val('arcExtra') || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { const c = l.split(/\s*[;|\t]\s*/); return [c[0] || '', c[1] || '', c[2] || '', c[3] || '']; });
+}
+function arcEscribirExtra(filas){
+  const t = filas.filter(f => f.some(x => String(x).trim())).map(f => f.map(x => String(x).replace(/[;|\t\n]+/g, ' ').trim()).join(' ; ')).join('\n');
+  const ta = q('arcExtra'); if(!ta) return;
+  ta.value = t; ta.dataset.ed = t + '|' + chk('arcConActual'); guardarTodo(); generar();
+}
+function arcFilasEditor(){ const cont = q('arcFilasEd'); return cont ? Array.from(cont.querySelectorAll('tr[data-i]')).map(tr => Array.from(tr.querySelectorAll('input')).map(i => i.value)) : arcLeerExtra(); }
+function arcAgregarFila(){ const f = arcFilasEditor(); f.push(['', '', '', '']); renderArcEditor(f, true); const ins = q('arcFilasEd').querySelectorAll('tr[data-i] input'); if(ins.length) ins[ins.length - 4].focus(); }
+function arcQuitarFila(i){ const f = arcFilasEditor(); f.splice(i, 1); renderArcEditor(f, true); arcEscribirExtra(f); }
+function arcCambioCelda(){ arcEscribirExtra(arcFilasEditor()); arcMarcarFaltas(); }
+function arcMarcarFaltas(){ const cont = q('arcFilasEd'); if(!cont) return; cont.querySelectorAll('tr[data-i]').forEach(tr => { const ins = tr.querySelectorAll('input'); const alguna = Array.from(ins).some(i => i.value.trim()); ins.forEach(i => i.classList.toggle('falta', alguna && !i.value.trim())); }); }
+function arcPegar(ev, i){
+  const t = (ev.clipboardData || window.clipboardData).getData('text') || '';
+  if(!/[\t\n;|]/.test(t.trim())) return;
+  ev.preventDefault();
+  const nuevas = t.replace(/\r/g, '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { const c = l.split(/\s*[;|\t]\s*/); return [c[0] || '', c[1] || '', c[2] || '', c[3] || '']; })
+    .filter(c => !/^(n°|folio|exp)/i.test(c[0]));  // sin la fila de títulos
+  const f = arcFilasEditor(); const vacia = f[i] && !f[i].some(x => x.trim());
+  f.splice(i, vacia ? 1 : 0, ...nuevas);
+  renderArcEditor(f, true); arcEscribirExtra(f);
+}
+function renderArcEditor(filas, forzar){
+  const cont = q('arcFilasEd'); if(!cont) return;
+  const ta = q('arcExtra');
+  if(!forzar){
+    if(cont.contains(document.activeElement)) return;
+    if(cont.firstChild && ta && ta.dataset.ed === ta.value + '|' + chk('arcConActual')) return;   // ya refleja el campo
+    filas = arcLeerExtra();
+  }
+  if(ta) ta.dataset.ed = ta.value + '|' + chk('arcConActual');
+  if(!filas.length) filas = [['', '', '', '']];
+  const dl = q('arcComunasLista'), cm = q('comuna');
+  if(dl && cm && !dl.childElementCount) dl.innerHTML = Array.from(cm.options).map(o => o.value).filter(Boolean).map(v => `<option value="${escapeAttr(v)}">`).join('');
+  const ph = ['154401', 'Nombre del solicitante', 'Dirección o nombre del inmueble', 'Comuna'];
+  cont.innerHTML = `<table class="arc-ed"><thead><tr><th></th><th style="width:110px">Folio</th><th>Nombre</th><th>Inmueble</th><th style="width:150px">Comuna</th><th style="width:34px"></th></tr></thead><tbody>`
+    + filas.map((f, i) => `<tr data-i="${i}"><td class="n">${i + 1 + (chk('arcConActual') ? 1 : 0)}</td>`
+      + f.map((v, k) => `<td><input type="text" value="${escapeAttr(v)}" placeholder="${ph[k]}"${k === 3 ? ' list="arcComunasLista"' : ''}${k === 0 ? ` inputmode="numeric" onpaste="arcPegar(event, ${i})"` : ''} oninput="arcCambioCelda()" aria-label="${['Folio', 'Nombre', 'Inmueble', 'Comuna'][k]} de la fila ${i + 1}"></td>`).join('')
+      + `<td><button type="button" class="x" title="Quitar este expediente" onclick="arcQuitarFila(${i})">✕</button></td></tr>`).join('') + '</tbody></table>';
+  arcMarcarFaltas();
+}
 function opcionesNotifArchivo(){
+  renderArcEditor();
   const sel = q('arcNotifSel'); if(!sel) return;
   const filas = filasArchivo(), antes = sel.value;
   const ops = filas.map((f, i) => `<option value="${i}">${escaparHtml(f.folio + ' · ' + f.nombre + (f.actual ? ' (expediente abierto)' : ''))}</option>`).join('');
