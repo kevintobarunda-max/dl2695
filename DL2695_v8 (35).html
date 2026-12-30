@@ -3569,7 +3569,14 @@ window.addEventListener('load', () => {
   .v3-pt{border:2.5px solid #fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:pointer;position:relative;}
   .v3-etq{position:absolute;left:calc(100% + 4px);top:50%;transform:translateY(-50%);white-space:nowrap;background:rgba(255,255,255,.92);color:#111;font:600 11px/1.3 system-ui,sans-serif;padding:1px 5px;border-radius:4px;pointer-events:none;}
   .cp-mapa-fila{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;}
-  #cpPlanoSlot{flex:0 1 400px;min-width:280px;max-height:520px;overflow:auto;} #cpPlanoSlot .mp-caja{margin:0;}
+  #cpPlanoSlot{flex:0 1 400px;min-width:280px;display:flex;flex-direction:column;gap:10px;} #cpPlanoSlot .mp-caja{margin:0;}
+  .cp-solo{display:none !important;} #cpPlanoSlot .cp-solo{display:flex !important;} #cpPlanoSlot p.cp-solo{display:block !important;}
+  #cpPlanoSlot .mp-solo-mapa{display:none !important;}
+  #cpPlanoSlot #mpVertices{min-height:110px;}
+  .cp-solo-in{display:none;} #cpPlanoSlot .cp-solo-in{display:inline;}
+  #cpPlanoSlot h3 .mp-solo-mapa{display:none !important;}
+  #cpPlanoSlot #cpHuso{width:auto;flex:0 0 auto;}
+  #cpPlanoSlot .mp-fila.cp-solo{align-items:center;gap:8px;flex-wrap:wrap;}
   .cp-mapa-col{flex:1 1 480px;min-width:300px;}
   #cpMapa{height:480px;border-radius:10px;border:1px solid #d5dbe3;margin:0 0 6px;background:#dfe6ee;}
   .cp-mapa-barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 8px;}
@@ -4576,18 +4583,27 @@ svg.leaflet-image-layer.leaflet-interactive path {
             </div>
             <div id="mpSiiRes"></div>
           </div>
-          <div class="mp-caja">
-            <h3>⬠ Vértices del predio</h3>
-            <p class="hint">Pega el cuadro de coordenadas del plano (un vértice por línea: nombre, Este y Norte). Con «📄 Tomar del plano leído» se traen los puntos de la tabla de arriba.</p>
+          <div id="mpVertCasa"><div class="mp-caja" id="mpVertZona">
+            <h3><span class="mp-solo-mapa">⬠ Vértices del predio</span><span class="cp-solo-in">📍 Coordenadas del inmueble</span></h3>
+            <p class="hint cp-solo">Escribe o pega las coordenadas del inmueble: <b>un punto</b> o <b>un vértice por línea</b> (nombre, Este y Norte en UTM, o latitud y longitud). Se dibuja en el mapa y se mide la distancia a los campamentos.</p>
+            <p class="hint mp-solo-mapa">Pega el cuadro de coordenadas del plano (un vértice por línea: nombre, Este y Norte). Con «📄 Tomar del plano leído» se traen los puntos de la tabla de arriba.</p>
             <textarea id="mpVertices" data-temporal spellcheck="false" placeholder="V1  259.345,12  6.076.543,21&#10;V2  259.367,25  6.076.540,10&#10;V3  259.370,00  6.076.513,00&#10;V4  259.348,00  6.076.515,50"></textarea>
+            <div class="mp-fila cp-solo">
+              <label for="cpHuso">Huso UTM</label>
+              <select id="cpHuso" data-temporal onchange="q('mpHuso').value=this.value; q('mpHuso').dispatchEvent(new Event('change')); CAMP.inmueble()">
+                <option value="19">19 Sur</option><option value="18">18 Sur (costa)</option>
+              </select>
+              <span class="mp-esp"></span>
+              <button type="button" class="btn btn-primary btn-sm" onclick="CAMP.inmueble()">🏠 Ver en el mapa</button>
+            </div>
             <div class="mp-fila">
-              <button type="button" class="btn btn-primary btn-sm" onclick="MAPA.dibujar(true)">⬠ Dibujar y calcular</button>
+              <button type="button" class="btn btn-primary btn-sm mp-solo-mapa" onclick="MAPA.dibujar(true)">⬠ Dibujar y calcular</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="MAPA.delLector()" title="Toma las coordenadas del plano leído arriba (o, si no hay, del texto leído en Otros → Lector de documentos)">📄 Tomar del plano leído</button>
               <span class="mp-esp"></span>
               <button type="button" class="btn btn-outline btn-sm" onclick="MAPA.limpiarTodo()">🗑 Limpiar</button>
             </div>
-            <div id="mpPoli"></div>
-          </div>
+            <div id="mpPoli" class="mp-solo-mapa"></div>
+          </div></div>
         </div>
         <div class="mp-col-mapa">
           <div class="mp-capas" role="group" aria-label="Fondo del mapa">
@@ -14410,6 +14426,10 @@ mainTabs.forEach(btn=>{
       if(w && slot && casa){ (tab === 'notificacionPresunto' ? slot : casa).appendChild(w); try{ renderPresuntos(); }catch(e){} } }
     { const z = q('mpPlanoZona'), slot = q('cpPlanoSlot'), casa = q('mpPlanoCasa');
       if(z && slot && casa){ const dest = tab === 'campamentos' ? slot : casa; if(z.parentNode !== dest) dest.appendChild(z); try{ MAPA.prepararPlano(); }catch(e){} } }
+    /* Recuadro de coordenadas (el mismo de la pestaña Mapa): en Campamentos va bajo el lector del plano. */
+    { const z = q('mpVertZona'), slot = q('cpPlanoSlot'), casa = q('mpVertCasa');
+      if(z && slot && casa){ const dest = tab === 'campamentos' ? slot : casa; if(z.parentNode !== dest) dest.appendChild(z);
+        if(tab === 'campamentos' && q('cpHuso') && q('mpHuso')) q('cpHuso').value = q('mpHuso').value || '19'; } }
     if(tab === 'resolucionC') setTimeout(revisionCAlEntrar, 250);
     if(tab === 'informeB' || tab === 'resolucionB') setTimeout(revisionBAlEntrar, 250);
     try{ mostrarRecordatorios(tab); }catch(e){}
@@ -25954,7 +25974,11 @@ const CAMP = (()=>{
     try{ localStorage.setItem('dl2695_cp_base', c); }catch(e){}
     try{ VISTA3D.cambiarBase('cpMapa', c); }catch(e){}
   }
-  let rosaC = null, bordesC = null;
+  let rosaC = null, bordesC = null, tEsc = null;
+  document.addEventListener('input', e => {
+    if(!e.target || e.target.id !== 'mpVertices' || !q('cpPlanoSlot') || !q('cpPlanoSlot').contains(e.target)) return;
+    clearTimeout(tEsc); tEsc = setTimeout(() => { if(verticesExpediente().length) inmueble(true); }, 500);
+  });
   function cardinales(on){
     if(on === undefined){ const b = q('cpCardBtn'); on = !(b && b.getAttribute('aria-pressed') === 'true'); }
     const b = q('cpCardBtn'); if(b){ b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.classList.toggle('activo', on); }
