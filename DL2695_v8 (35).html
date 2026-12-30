@@ -882,6 +882,9 @@
   .rep-forma small{color:var(--tinta-suave);font-size:11.5px;}
   .rep-forma:has(input:checked){border-color:var(--azul-800);box-shadow:0 0 0 1px var(--azul-800) inset;background:#f2f6fc;}
   .rep-forma.deshabilitada{opacity:.45;cursor:not-allowed;}
+  .rep-card > legend{font-size:13px;}
+  .rep-card p.hint, .rep-card .check-row .hint{font-size:12px !important;line-height:1.45;color:var(--tinta-suave);}
+  .rep-sub{background:#f7f9fc;border:1px dashed #c9d3e2;border-radius:8px;padding:8px 10px 2px;margin:0 0 10px;}
   .vp-barra{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px 0;background:#e9e7df;}
   .vp-btn{border:1px solid #c9c2ae;background:#f6f4ee;color:var(--tinta);border-radius:8px 8px 0 0;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;}
   .vp-btn.activo{background:#fff;border-color:#b9b19a;color:var(--azul-900);box-shadow:0 -2px 0 var(--azul-800) inset;}
@@ -3191,8 +3194,8 @@ window.addEventListener('load', () => {
     <!-- ---- RESOLUCIÓN QUE ACOGE LA REPOSICIÓN ---- -->
     <div class="panel-body" id="tab-resolucionRep" style="display:none"><div class="ocr-zona lector-docs lrep-zona" id="lrepZona" tabindex="0" role="button" aria-label="Lector de la resolución denegatoria y del recurso de reposición" onclick="if(!event.target.closest('a,button,details,input,label,table,select,textarea,ul')) lrepElegir('')" onkeydown="if(event.target===this && (event.key==='Enter'||event.key===' ')){event.preventDefault();lrepElegir('');}"><input type="file" id="lrepArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden onchange="lrepAgregar(this.files, this.dataset.tipo || ''); this.value=''"><div class="ocr-titulo">🔎 Lector de la resolución denegatoria y del recurso (OCR)</div><div class="ocr-sub">Agrega la <b>resolución que denegó</b> la solicitud y el <b>escrito de reposición</b> (PDF o imagen). Propone el solicitante, el expediente, la ubicación del inmueble, la resolución recurrida, el <b>motivo del rechazo</b> (considerando 3), la notificación, el representante y lo que alega.</div><div class="lector-botones"><button type="button" class="btn btn-outline btn-sm" onclick="lrepElegir('negativa')">📄 Resolución denegatoria</button><button type="button" class="btn btn-outline btn-sm" onclick="lrepElegir('recurso')">📄 Recurso de reposición</button><button type="button" class="btn btn-primary btn-sm" onclick="lrepPegar()" title="Pega la captura de pantalla que copiaste (Win+Shift+S o Impr Pant)">📋 Pegar captura</button></div><span class="ocr-tip">También puedes arrastrar aquí los dos archivos a la vez: se reconoce solo cuál es cada uno. Del escrito se leen solo sus páginas, no los anexos.</span><div id="lrepDocs"></div><div class="ocr-estado" id="lrepEstado" aria-live="polite"></div><div id="lrepResultado"></div></div><fieldset id="repRechazoFondoCampos"><legend>Rechazo en cuanto al fondo</legend><div class="field"><label for="repFundamentoRechazoFondo">Motivación respuesta del servicio</label><textarea id="repFundamentoRechazoFondo" rows="5"></textarea></div></fieldset><fieldset id="repFormaAcogerBloque" style="display:none"><select id="repFormaAcoger" hidden aria-hidden="true" tabindex="-1"><option value="general">General · nuevos y mejores antecedentes</option><option value="loteo5000">Modelo predio menor a 5.000 m²</option></select><div id="repLoteoCampos"><div class="field"><label for="repLoteoOrigen">Antecedentes nuevos sobre el origen de la posesión</label><textarea id="repLoteoOrigen" rows="4"></textarea></div><div class="field"><label for="repLoteoAnalisis">Motivación respuesta del servicio · Considerando 5</label><textarea id="repLoteoAnalisis" rows="5"></textarea></div></div></fieldset>
 
-      <fieldset>
-        <legend>Sentido del recurso</legend>
+      <fieldset class="c-card rep-card">
+        <legend><span class="c-num">1</span>Sentido del recurso</legend>
         <div class="gender-toggle">
           <button type="button" id="btnRepAcoge" class="active m" onclick="setSentidoRep('acoge')">✓ Acoge el recurso</button>
           <button type="button" id="btnRepRechaza" class="f" onclick="setSentidoRep('rechaza')">✕ Rechaza el recurso</button>
@@ -3211,11 +3214,10 @@ window.addEventListener('load', () => {
         </div>
       </fieldset>
       <fieldset id="repMotivoConsiderandoCampos" style="display:none"><legend>Motivación respuesta del servicio</legend><div class="field"><label for="repMotivoCons5">Selecciona el motivo de acogida o rechazo</label><select id="repMotivoCons5" onchange="actualizarMotivoConsiderandoRep(); generar();"><option value="">Sin motivo específico</option><option value="menor5000">Predio rural menor de 5.000 m²</option><option value="cesionTitulo">Cesión de derechos con título inscrito</option><option value="loteoIrregular">Loteo irregular</option></select></div><div id="repCons5DomCampos" style="display:none"><div class="grid2"><div class="field"><label for="repCons5ExpRelacionado">N° de expediente relacionado</label><input id="repCons5ExpRelacionado" type="text" placeholder="N° expediente relacionado"></div><div class="field"><label for="repCons5OrdDom">N° de ORD. de la DOM</label><input id="repCons5OrdDom" type="text" placeholder="N° de ORD."></div><div class="field"><label for="repCons5AnioDom">Año del ORD.</label><input id="repCons5AnioDom" type="text" inputmode="numeric" placeholder="Año"></div><div class="field"><label for="repCons5ComunaDom">Comuna de la DOM</label><input id="repCons5ComunaDom" type="text" placeholder="Comuna"></div></div></div><div class="field" id="repCons5DetalleCampo"><label for="repCons5Detalle">Motivación respuesta del servicio</label><textarea id="repCons5Detalle" rows="5" placeholder="Se genera una base con los datos del expediente. Agrega aquí los hechos de posesión y documentos específicos que consten en la carpeta."></textarea></div></fieldset>
-      <fieldset>
-        <legend>Resolución denegatoria que se recurre</legend>
+      <fieldset class="c-card rep-card">
+        <legend><span class="c-num">2</span>Resolución denegatoria que se recurre</legend>
         <p class="hint" style="margin:0 0 10px;">
-          Son los datos del acto que el recurrente impugna. Se citan en los considerandos
-          y en el RESUELVO, que la deja sin efecto.
+          El acto que el recurrente impugna: se cita en los considerandos y en el RESUELVO.
         </p>
         <div class="grid2">
           <div class="field">
@@ -3228,12 +3230,29 @@ window.addEventListener('load', () => {
             <input type="date" id="repResDenegFecha">
           </div>
         </div>
-        <fieldset class="rep-notif" style="border:1px solid #e3ddcc;border-radius:8px;padding:8px 10px;margin:0 0 12px;background:#fffdf8">
-          <legend style="font-size:12.5px;font-weight:700;color:var(--azul-900);padding:0 4px">Notificación de la resolución denegatoria</legend>
-          <p class="hint" style="margin:0 0 6px;font-size:12px">Fija el día desde el cual corren los 5 días hábiles del artículo 59° de la Ley N° 19.880.</p>
+        <div class="field">
+          <label>Fundamentos en que se apoyó el rechazo</label>
+          <textarea id="repFundamentos" rows="12" style="min-height:260px;resize:vertical;line-height:1.6" placeholder="Pega aquí los fundamentos del rechazo, con letras a.-, b.-, c.-… Se incorporarán al considerando 3 como un solo párrafo."></textarea>
+          <p class="hint" style="margin:4px 0 0">
+            Si lo dejas en blanco se citan los motivos marcados en el Informe Jurídico.
+          </p>
+        </div>
+      </fieldset>
+      <fieldset class="c-card rep-card rep-notif">
+        <legend><span class="c-num">3</span>Notificación de la resolución denegatoria</legend>
+          <p class="hint" style="margin:0 0 8px;font-size:12px">Fija el día desde el cual corren los 5 días hábiles del artículo 59° de la Ley N° 19.880. Primero elige cómo quedó notificada; se muestran sólo los datos que esa forma necesita.</p>
+          <div class="field" style="margin-bottom:6px">
+            <label>a) ¿Cómo quedó notificada?</label>
+            <div class="rep-formas" role="radiogroup" aria-label="Forma de notificación">
+              <label class="rep-forma"><input type="radio" name="repForma" id="repForma_ordinario" value="ordinario" onchange="aplicarSentidoRepUI(); generar();"><span><b>Por el Oficio Ordinario</b> (carta certificada, Correos de Chile)<br><small>N° y fecha del oficio; despacho y código de seguimiento si los tienes.</small></span></label>
+              <label class="rep-forma"><input type="radio" name="repForma" id="repForma_personal" value="personal" onchange="aplicarSentidoRepUI(); generar();"><span><b>Personal</b>, en oficinas de la SEREMI<br><small>Ingresa el folio SIAC y la fecha.</small></span></label>
+              <label class="rep-forma"><input type="radio" name="repForma" id="repForma_correo" value="correo" onchange="aplicarSentidoRepUI(); generar();"><span><b>Por correo electrónico</b> (Formulario N° 1)<br><small>Ingresa sólo la fecha del correo (sin folio SIAC).</small></span></label>
+              <label class="rep-forma" id="repFormaTacitaFila"><input type="radio" name="repForma" id="repForma_tacita" value="tacita" onchange="aplicarSentidoRepUI(); generar();"><span><b>Tácita</b>, con la sola presentación del recurso<br><small>No se ingresa nada más: vale la fecha del recurso.</small></span></label>
+            </div>
+          </div>
           <div class="grid2">
             <div class="field">
-              <label for="repOrdNotifN">N° del Oficio Ordinario que la notificó</label>
+              <label for="repOrdNotifN">b) N° del Oficio Ordinario que la notificó</label>
               <div class="c-pre ord-nom"><select id="repOrdNotifPref" aria-label="Nomenclatura del oficio" onchange="aplicarNomOrdRep(); generar();"><option value="E">E-</option><option value="SE07">SE07-</option></select><input type="text" id="repOrdNotifN" placeholder="N°" data-fmt="digits"><span id="repOrdNotifAnioSuf" hidden>-</span><input type="text" id="repOrdNotifAnio" hidden inputmode="numeric" maxlength="4" placeholder="año" data-fmt="digits" aria-label="Año del oficio"></div>
               <p class="hint" id="repOrdNotifEj" style="font-size:11.5px;margin:2px 0 0">Ej.: E-<b>12345</b>. Elige «SE07-» para los oficios con la nomenclatura SE07-<b>4079</b>-2024.</p>
             </div>
@@ -3242,13 +3261,14 @@ window.addEventListener('load', () => {
               <input type="date" id="repOrdNotifFecha">
             </div>
           </div>
-          <div class="field" style="margin-bottom:6px">
-            <label>¿Cómo quedó notificada?</label>
-            <div class="rep-formas" role="radiogroup" aria-label="Forma de notificación">
-              <label class="rep-forma"><input type="radio" name="repForma" id="repForma_ordinario" value="ordinario" onchange="aplicarSentidoRepUI(); generar();"><span><b>Por el Oficio Ordinario</b> (carta certificada, Correos de Chile)<br><small>Basta el N° y la fecha del ordinario de arriba.</small></span></label>
-              <label class="rep-forma"><input type="radio" name="repForma" id="repForma_personal" value="personal" onchange="aplicarSentidoRepUI(); generar();"><span><b>Personal</b>, en oficinas de la SEREMI<br><small>Ingresa el folio SIAC y la fecha.</small></span></label>
-              <label class="rep-forma"><input type="radio" name="repForma" id="repForma_correo" value="correo" onchange="aplicarSentidoRepUI(); generar();"><span><b>Por correo electrónico</b> (Formulario N° 1)<br><small>Ingresa sólo la fecha del correo (sin folio SIAC).</small></span></label>
-              <label class="rep-forma" id="repFormaTacitaFila"><input type="radio" name="repForma" id="repForma_tacita" value="tacita" onchange="aplicarSentidoRepUI(); generar();"><span><b>Tácita</b>, con la sola presentación del recurso<br><small>No se ingresa nada más: vale la fecha del recurso.</small></span></label>
+          <div class="grid2 rep-sub" id="row-repCorreosChile">
+            <div class="field">
+              <label for="repFechaDespacho">Fecha de despacho en Correos de Chile <span class="hint">· si queda vacía, la del oficio</span></label>
+              <input type="date" id="repFechaDespacho" onchange="actualizarPlazoRep(); generar();">
+            </div>
+            <div class="field">
+              <label for="repCodSeguimiento">Código de seguimiento de Correos <span class="hint">· opcional</span></label>
+              <input type="text" id="repCodSeguimiento" autocomplete="off" placeholder="Ej.: 1170123456789" oninput="generar()">
             </div>
           </div>
           <!-- compatibilidad con borradores anteriores -->
@@ -3276,18 +3296,17 @@ window.addEventListener('load', () => {
               <input type="date" id="repFechaNotifPersonal">
             </div>
           </div>
+          <div class="field rep-sub" id="row-repEfectoCorreo">
+            <label for="repEfectoCorreo">¿Desde cuándo produce efecto el correo electrónico?</label>
+            <select id="repEfectoCorreo" onchange="actualizarPlazoRep(); generar();">
+              <option value="tercer">Al tercer día hábil siguiente a su envío (art. 46 Ley N° 19.880)</option>
+              <option value="mismo">El mismo día del envío</option>
+            </select>
+          </div>
           <p class="hint" id="repFormaResumen" style="margin:4px 0 0;font-size:12px"></p>
-        </fieldset>
-        <div class="field">
-          <label>Fundamentos en que se apoyó el rechazo</label>
-          <textarea id="repFundamentos" rows="12" style="min-height:260px;resize:vertical;line-height:1.6" placeholder="Pega aquí los fundamentos del rechazo, con letras a.-, b.-, c.-… Se incorporarán al considerando 3 como un solo párrafo."></textarea>
-          <p class="hint" style="margin:4px 0 0">
-            Si lo dejas en blanco se citan los motivos marcados en el Informe Jurídico.
-          </p>
-        </div>
       </fieldset>
-      <fieldset>
-        <legend>El recurso</legend>
+      <fieldset class="c-card rep-card">
+        <legend><span class="c-num">4</span>El recurso</legend>
         <div class="grid2">
           <div class="field">
             <label>Fecha en que se dedujo el recurso</label>
@@ -3325,7 +3344,7 @@ window.addEventListener('load', () => {
           <input type="checkbox" id="repJerarquico" onchange="toggleClass('row-repJerarquico','checked',this.checked); sincronizarBotonJerarquico(); generar();">
           <div>
             <div class="lbl">Se interpuso además Recurso Jerárquico en subsidio</div>
-            <div class="hint">
+            <div class="hint" id="repJerarquicoHint">
               Al rechazar, ordena elevar los antecedentes al superior jerárquico para que
               conozca del recurso subsidiario.
             </div>
@@ -3338,7 +3357,7 @@ window.addEventListener('load', () => {
           <textarea id="repAlegacion" rows="10" style="min-height:220px;resize:vertical" placeholder="Señalando que el inmueble se adquiere por cesión de derechos. Se acompaña cesión de derechos de fecha 17 de febrero de 1993."></textarea>
         </div>
       </fieldset>
-      <fieldset id="repDecision5Campos"><legend>Decisión · considerando 5</legend><div class="field"><label for="repDecision5">Texto de la decisión <span class="hint">· se agrega al considerando 5 que ya viene por defecto, en un solo párrafo</span></label><textarea id="repDecision5" rows="5" style="min-height:120px;resize:vertical" placeholder="Ej.: Atendido lo anterior, se concluye que los antecedentes aportados acreditan la posesión material exclusiva por más de cinco años, por lo que procede acoger el recurso." oninput="generar()"></textarea></div><p class="hint" style="margin:0;font-size:12px">Si lo dejas vacío, el considerando 5 sale como siempre.</p></fieldset>
+      <fieldset id="repDecision5Campos" class="c-card rep-card"><legend><span class="c-num">5</span>Decisión · considerando 5</legend><div class="field"><label for="repDecision5">Texto de la decisión <span class="hint">· se agrega al considerando 5 que ya viene por defecto, en un solo párrafo</span></label><textarea id="repDecision5" rows="5" style="min-height:120px;resize:vertical" placeholder="Ej.: Atendido lo anterior, se concluye que los antecedentes aportados acreditan la posesión material exclusiva por más de cinco años, por lo que procede acoger el recurso." oninput="generar()"></textarea></div><p class="hint" style="margin:0;font-size:12px">Si lo dejas vacío, el considerando 5 sale como siempre.</p></fieldset>
       <div class="btn-row" style="margin:4px 0 12px"><button type="button" class="btn btn-primary btn-sm btn-pasar-minuta" onclick="pasarReposicionAMinuta()" title="Copia a la Minuta del Recurso Jerárquico los datos de esta Reposición: expediente, recurrente, fechas, resolución recurrida, decisión, alegaciones y descargos">⇢ Pasar datos a la Minuta Jerárquico</button>
         <span class="hint" style="font-size:11.5px">Normalmente se pasa solo; úsalo si la minuta no se actualizó.</span></div>
     </div>
@@ -15449,6 +15468,12 @@ function aplicarSentidoRepUI(){
   if(radTac) radTac.disabled = tacitaNo;
   if(q('repTipoNotif')) q('repTipoNotif').value = forma === 'tacita' ? 'tacita' : (forma === 'ordinario' ? 'simple' : 'expresa');
   if(q('repMedioNotif')) q('repMedioNotif').value = forma === 'correo' ? 'correo' : 'personal';
+  if(q('row-repCorreosChile')) q('row-repCorreosChile').style.display = forma === 'ordinario' ? '' : 'none';
+  if(q('row-repEfectoCorreo')) q('row-repEfectoCorreo').style.display = forma === 'correo' ? '' : 'none';
+  if(q('repJerarquicoHint')) q('repJerarquicoHint').textContent = acoge ? 'Se menciona junto a la reposición que se acoge.'
+    : esRepExtemporaneo() ? 'Por extemporáneo se rechaza junto con la reposición (materia, considerandos 8 y 9 y RESUELVO 2); no se elevan los antecedentes.'
+    : 'Al rechazar en cuanto al fondo, ordena elevar los antecedentes al superior jerárquico para que conozca del recurso subsidiario.';
+  if(q('repDecision5Campos')) q('repDecision5Campos').style.display = (!acoge && esRepExtemporaneo()) ? 'none' : '';
   const filaFolio = q('row-repNotifPersonal');
   if(filaFolio) filaFolio.style.display = (forma === 'personal' || forma === 'correo') ? '' : 'none';
   /* Por correo electrónico no se cita folio SIAC: sólo la fecha del correo. */
@@ -15458,9 +15483,9 @@ function aplicarSentidoRepUI(){
   if(q('lblFechaNotifPersonal')) q('lblFechaNotifPersonal').textContent = forma === 'correo' ? 'Fecha del correo electrónico' : 'Fecha de la notificación personal';
   const resumen = q('repFormaResumen');
   if(resumen) resumen.innerHTML = {
-    ordinario: 'El plazo se cuenta desde la notificación por carta certificada del <b>Oficio Ordinario</b>, enviada por <b>Correos de Chile</b>.',
+    ordinario: 'Carta certificada por <b>Correos de Chile</b>: se entiende notificada al <b>tercer día hábil</b> siguiente al despacho (art. 46); desde ahí corren los 5 días.',
     personal: 'El plazo se cuenta desde la <b>notificación personal</b> (folio SIAC y fecha).',
-    correo: 'El plazo se cuenta desde la fecha del <b>correo electrónico</b> (no se cita folio SIAC).',
+    correo: val('repEfectoCorreo') === 'mismo' ? 'El plazo se cuenta desde la fecha del <b>correo electrónico</b> (no se cita folio SIAC).' : 'El <b>correo electrónico</b> se entiende notificado al <b>tercer día hábil</b> siguiente a su envío; desde ahí corren los 5 días (no se cita folio SIAC).',
     tacita: 'Se entiende notificado el día en que presentó el recurso (<b>notificación tácita</b>).'
   }[forma];
   const filaMotivo = q('row-repMotivoRechazo');
@@ -17176,7 +17201,7 @@ function partesCNegativa(tab){
    párrafo. Sin texto en el recuadro, el considerando 5 queda como siempre. */
 function decisionConsiderando5(bloques){
   const extra = String(val('repDecision5') || '').replace(/\s+/g, ' ').trim();
-  if(!extra) return bloques;
+  if(!extra || (!esRepAcoge() && esRepExtemporaneo())) return bloques;
   const partes = ['cons-5', 'cons-5a', 'cons-5b', 'cons-5c'];
   const textos = bloques.filter(b => partes.includes(b.id)).map(b => String(b.texto).replace(/\s*\n\s*/g, ' ').trim());
   if(!textos.length) return bloques;
@@ -18909,11 +18934,12 @@ function plazoRecursoRep(){
   const forma = formaNotifRep(), C = diasCal();
   const pres = _fd(val('repFechaRecurso'));
   if(forma === 'tacita') return {forma, tacita: true, pres, ok: true};
-  const base = _fd(forma === 'ordinario' ? val('repOrdNotifFecha') : (val('repFechaNotifPersonal') || ''));
+  const base = _fd(forma === 'ordinario' ? (val('repFechaDespacho') || val('repOrdNotifFecha')) : (val('repFechaNotifPersonal') || ''));
   if(!base) return {forma, falta: forma === 'ordinario' ? 'la fecha del Oficio Ordinario' : forma === 'correo' ? 'la fecha del correo electrónico' : 'la fecha de la notificación personal', pres};
-  const notif = forma === 'ordinario' ? C.sumarHabiles(base, 3) : base;
-  const r = Object.assign(calcularPlazoHabil(notif, pres, 5), {forma, base});
-  if(forma === 'ordinario'){
+  const presuncion = forma === 'ordinario' || (forma === 'correo' && val('repEfectoCorreo') !== 'mismo');
+  const notif = presuncion ? C.sumarHabiles(base, 3) : base;
+  const r = Object.assign(calcularPlazoHabil(notif, pres, 5), {forma, base, presuncion});
+  if(presuncion){
     const pre = [], d = new Date(base);
     while(d < notif){ d.setDate(d.getDate() + 1); if(!C.esHabil(d) && d.getDay() % 6 !== 0) pre.push(C.largo(d) + ' (' + (C.nombreFeriado(d) || 'Feriado') + ')'); }
     r.saltados = pre.concat(r.saltados);
@@ -18929,8 +18955,8 @@ function htmlPlazo(r, opc){
   const MEDIOS = {ordinario: ['📮', 'Por carta certificada · Correos de Chile'], correo: ['📧', 'Por correo electrónico · Formulario N° 1'], personal: ['🏢', 'Personal · oficinas de la SEREMI']};
   const med = MEDIOS[opc.origen] ? `<div class="pz-medio m-${opc.origen}">${MEDIOS[opc.origen][0]} Notificado ${MEDIOS[opc.origen][1].replace(/^Por /, 'por ').replace(/^Personal/, 'en forma personal')}</div>` : '';
   const cab = med + (opc.origen === 'ordinario'
-    ? `Oficio Ordinario del ${L(r.base)} enviado por Correos de Chile → se entiende notificado el <b>${L(r.notif)}</b> (3er día hábil siguiente, art. 46).`
-    : opc.origen === 'correo' ? `Correo electrónico del <b>${L(r.notif)}</b>.`
+    ? `Carta certificada despachada el ${L(r.base)} por Correos de Chile → se entiende notificado el <b>${L(r.notif)}</b> (3er día hábil siguiente, art. 46).`
+    : opc.origen === 'correo' ? (r.presuncion ? `Correo electrónico enviado el ${L(r.base)} → se entiende notificado el <b>${L(r.notif)}</b> (3er día hábil siguiente, art. 46).` : `Correo electrónico del <b>${L(r.notif)}</b>.`)
     : `Notificado el <b>${L(r.notif)}</b>.`) + ` Vence el <b>${L(r.vence)}</b> (5 días hábiles, art. 59).`;
   const cal = '<div class="pz-cal">' + r.cal.map(c => `<span class="${c.hab ? 'h' : c.fer ? 'f' : ''}${+c.d === +r.vence ? ' v' : ''}${r.pres && +c.d === +r.pres ? ' p' : ''}" title="${c.fer ? esc(c.fer) : c.hab ? 'día hábil ' + c.n : 'fin de semana'}">${corto(c.d)}<br>${c.hab ? 'día ' + c.n : c.fer ? 'feriado' : '—'}</span>`).join('') + '</div>';
   const sal = r.saltados.length ? `<br><small>No se contaron sábados, domingos ni ${r.saltados.length === 1 ? 'el feriado' : 'los feriados'}: ${r.saltados.map(esc).join('; ')}.</small>` : '<br><small>No se cuentan sábados, domingos ni feriados.</small>';
@@ -18952,7 +18978,7 @@ function usarExtemporaneoRep(){
   const m = q('repMotivoRechazo'); if(m){ const o = [...m.options].find(x => x.value !== 'fondo'); if(o) m.value = o.value; }
   aplicarSentidoRepUI(); generar();
 }
-document.addEventListener('change', e => { const id = e.target && e.target.id; if(['repFechaRecurso', 'repOrdNotifFecha', 'repFechaNotifPersonal'].includes(id)) actualizarPlazoRep(); if(['jqFechaNotif', 'jqFechaInterp'].includes(id) && typeof actualizarJqUI === 'function') actualizarJqUI(); });
+document.addEventListener('change', e => { const id = e.target && e.target.id; if(['repFechaRecurso', 'repOrdNotifFecha', 'repFechaNotifPersonal', 'repFechaDespacho', 'repEfectoCorreo'].includes(id)){ actualizarPlazoRep(); if(id === 'repEfectoCorreo') aplicarSentidoRepUI(); } if(['jqFechaNotif', 'jqFechaInterp'].includes(id) && typeof actualizarJqUI === 'function') actualizarJqUI(); });
 document.addEventListener('input', e => { const id = e.target && e.target.id; if(['repFechaRecurso', 'repOrdNotifFecha', 'repFechaNotifPersonal'].includes(id)) actualizarPlazoRep(); });
 
 /* N° del oficio que notificó la denegatoria: «E-12345» o «SE07-4079-2024». */
@@ -19050,6 +19076,46 @@ function considerandoNotificacionRep(n){
   return `${preambulo}.`;
 }
 
+/* ---------- Rechazo por extemporaneidad (modelo «Declara inadmisible por extemporaneidad») ----------
+   Fechas del cómputo: despacho/envío, día en que se entiende notificada, vencimiento. */
+function isoLocalRep(d){ return d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : ''; }
+function datosPlazoExtempRep(){
+  const r = plazoRecursoRep(), F = d => d ? fechaProsa(isoLocalRep(d)) : '______';
+  return {forma: r.forma, presuncion: !!r.presuncion, base: F(r.base), notif: F(r.notif), vence: F(r.vence)};
+}
+function considerandosExtemporaneoRep(resDeneg, fechaRecurso, conJerarquico){
+  const pz = datosPlazoExtempRep(), forma = pz.forma;
+  const resCorta = `Resolución Exenta N° ${resDenegRepNum('______')}`;
+  const interesado = g('al interesado', 'a la interesada', 'a los interesados', 'a las interesadas');
+  const cod = val('repCodSeguimiento').trim();
+  const medio = forma === 'correo'
+    ? `correo electrónico, en la forma solicitada en el Formulario N° 1, dirigido a la dirección electrónica designada en su presentación`
+    : forma === 'personal'
+      ? `notificación personal practicada en las oficinas de esta Secretaría Regional Ministerial, bajo el Folio N° ${folioSiacReposicion()}`
+      : `carta certificada despachada a través de Correos de Chile${cod ? ` bajo el código de seguimiento N° ${cod}` : ''}, dirigida al domicilio designado en su presentación`;
+  const efecto = forma === 'ordinario'
+    ? 'disponiendo que las notificaciones por carta certificada se entenderán practicadas a contar del tercer día siguiente a su recepción en la oficina de Correos que corresponda'
+    : 'disponiendo que las notificaciones electrónicas producirán pleno efecto legal al tercer día hábil siguiente a su envío';
+  const c5 = pz.presuncion
+    ? `Que, el inciso segundo del artículo 46 de la Ley N° 19.880 establece expresamente una presunción legal respecto del momento en que se perfecciona la notificación, ${efecto}.`
+    : forma === 'correo'
+      ? `Que, la notificación por correo electrónico, efectuada en la forma solicitada en el Formulario N° 1, produce sus efectos desde la fecha de su envío.`
+      : `Que, conforme al artículo 46 de la Ley N° 19.880, la notificación personal produce sus efectos desde el momento en que se practica, dejándose constancia de ella en el expediente administrativo.`;
+  const c6 = forma === 'ordinario'
+    ? `Que, según consta en el comprobante de recepción en la oficina de Correos de Chile que obra en el expediente administrativo, el despacho de la notificación se verificó con fecha ${pz.base}.`
+    : forma === 'correo'
+      ? `Que, según consta en el comprobante de envío del correo electrónico que obra en el expediente administrativo, la notificación se despachó con fecha ${pz.base}.`
+      : `Que, según consta en el expediente administrativo, la notificación personal se practicó con fecha ${pz.base}.`;
+  const c7 = pz.presuncion
+    ? `Que, aplicando la presunción legal del artículo 46 ya citado, y computando los plazos en días hábiles administrativos conforme al artículo 25 de la Ley N° 19.880, la notificación de la ${resCorta} se entendió legalmente practicada con fecha ${pz.notif} (correspondiente al tercer día hábil).`
+    : `Que, en consecuencia, la notificación de la ${resCorta} quedó legalmente practicada con fecha ${pz.notif}.`;
+  return [
+    `Que, en conformidad con lo dispuesto en los artículos 45 y 46 de la Ley N° 19.880 —normativa aplicable de manera supletoria a los procedimientos especiales conforme a su artículo 1°—, dicha resolución fue debidamente notificada ${interesado} mediante ${medio}.`,
+    c5, c6, c7,
+    `Que, habiendo transcurrido íntegramente el plazo fatal de cinco días hábiles establecido en el artículo 59 de la Ley N° 19.880 para deducir ${conJerarquico ? 'los recursos administrativos de reposición y jerárquico' : 'el recurso administrativo de reposición'} —el cual venció el día ${pz.vence}—, y teniendo en consideración que el ${conJerarquico ? 'recurso de reposición y jerárquico en subsidio' : 'recurso de reposición'} fue interpuesto con fecha ${fechaRecurso}, esto es, fuera del plazo legal, corresponde certificar dicha circunstancia y disponer el cierre administrativo del expediente.`,
+    `Que, en mérito de lo expuesto y de conformidad con los antecedentes que obran en el expediente administrativo, corresponde rechazar el recurso de reposición${conJerarquico ? ' y recurso jerárquico interpuesto subsidiariamente' : ''}, manteniéndose firme lo resuelto mediante la ${resDeneg}.`
+  ];
+}
 function partesResolucionRep(){
   const d = encabezadoComun();
   const acoge = esRepAcoge();
@@ -19065,7 +19131,7 @@ function partesResolucionRep(){
   const materia = acoge
     ? `ACOGE RECURSO DE REPOSICIÓN DE ${nombresRep}, D.L. N° 2.695/79.`
     : (extemp
-      ? `DECLARA INADMISIBLE RECURSO DE REPOSICIÓN DE ${nombresRep}, D.L. N° 2.695/79.`
+      ? `DECLARA INADMISIBLE POR EXTEMPORANEIDAD RECURSO DE REPOSICIÓN${conJerarquico ? ' Y RECURSO JERÁRQUICO INTERPUESTO EN SUBSIDIO' : ''} DE ${nombresRep}, D.L. N° 2.695/79.`
       : `DENIEGA REPOSICIÓN DE ${nombresRep}, D.L. N° 2.695/79.`);
   /* «Declara inadmisible» y la firma sin «DE BIENES NACIONALES» sólo van cuando el
      rechazo es por extemporaneidad (modelo oficial); si se rechaza en cuanto al
@@ -19107,11 +19173,7 @@ function partesResolucionRep(){
   } else if(extemp){
     /* El rechazo no entra al fondo: basta constatar el plazo legal y su
        vencimiento. */
-    bloques.push(bl('cons-4', `4.- Que, de acuerdo al Artículo 59° de la Ley 19.880 que Establece Bases de los Procedimientos Administrativos que Rigen los Actos de los Órganos de la Administración del Estado, el recurso de reposición y jerárquico deben ser interpuestos dentro de 5 días hábiles desde la notificación de la resolución pertinente.`));
-    const notifTxt = formaNotifRep() === 'ordinario'
-      ? `la notificación mediante Oficio Ordinario N° ${ordNotifRepTxt()} de fecha ${fechaProsa(val('repOrdNotifFecha'))}`
-      : `la notificación ${formaNotifRep() === 'correo' ? 'por correo electrónico' : 'expresa'} por parte ${g('del solicitante','de la solicitante','de los solicitantes','de las solicitantes')} con fecha ${fechaProsa(val('repFechaNotifPersonal'))}`;
-    bloques.push(bl('cons-5', `5.- Que, habiéndose efectuado ${notifTxt}, y siendo presentado su recurso administrativo de reposición${conJerarquico ? ' y jerárquico en subsidio' : ''} el ${fechaRecurso}, el plazo de 5 días hábiles señalado previamente se encontraba totalmente vencido.`));
+    considerandosExtemporaneoRep(resDeneg, fechaRecurso, conJerarquico).forEach((t, k) => bloques.push(bl('cons-' + (k + 4), `${k + 4}.- ${t}`)));
   } else {
     /* Rechazo en cuanto al fondo: el recurso llegó dentro de plazo, pero los
        antecedentes acompañados no alcanzan a desvirtuar la Resolución Denegatoria. */
@@ -19121,9 +19183,7 @@ function partesResolucionRep(){
   if(acoge){
     bloques.push(bl('cons-6', `6.- Que, en razón de lo expuesto y en uso de las facultades que me han sido otorgadas.`));
   } else if(extemp){
-    /* Modelo oficial: declarada la extemporaneidad, se rechazan juntos la reposición
-       y el jerárquico en subsidio, y se cita la resolución que queda firme. */
-    bloques.push(bl('cons-6', `6.- Que, en mérito de lo expuesto y de conformidad con los antecedentes que obran en el expediente administrativo, corresponde rechazar el recurso de reposición${conJerarquico ? ' y el recurso jerárquico deducido en subsidio' : ''}, manteniéndose firme lo resuelto mediante la ${resDeneg}.`));
+    /* (considerandos 4 a 9 del modelo: ya agregados arriba) */
   } else {
     bloques.push(bl('cons-6', `6.- Que, en razón de lo expuesto y en uso de las facultades que me han sido otorgadas.`));
   }
@@ -19143,8 +19203,10 @@ function partesResolucionRep(){
   } else if(extemp){
     /* Al ser inadmisible por extemporáneo, la reposición y el jerárquico en subsidio se
        rechazan juntos y el trámite se cierra ahí: no hay elevación al superior jerárquico. */
-    bloques.push(bl('res-1', `1.- Deniégase el recurso de reposición${conJerarquico ? ' y jerárquico en subsidio' : ''} presentado por ${individualizacionResuelvo}, el día ${fechaRecurso}, por extemporáneo.`));
-    bloques.push(bl('res-2', '2.- Finalícese la tramitación de la solicitud de regularización.'));
+    const pz = datosPlazoExtempRep();
+    bloques.push(bl('res-1', `1.- Téngase por ${g('notificado','notificada','notificados','notificadas')} legalmente a ${nombresRep}, de la Resolución Exenta N° ${resDenegRepNum('______')}, de fecha ${fechaProsa(val('repResDenegFecha'))}, a contar del día ${pz.notif}, ${pz.presuncion ? 'en virtud de la presunción establecida en el artículo 46 de la Ley N° 19.880' : 'conforme al artículo 46 de la Ley N° 19.880'}.`));
+    bloques.push(bl('res-2', `2.- Deniégase por extemporaneidad el recurso de reposición${conJerarquico ? ' y recurso jerárquico interpuesto en subsidio' : ''} presentado por ${individualizacionResuelvo}, el día ${fechaRecurso}.`));
+    bloques.push(bl('res-fin', '3.- Finalícese la tramitación de la solicitud de regularización.'));
   } else {
     /* Rechazo en el fondo: si se dedujo jerárquico en subsidio, corresponde elevar
        los antecedentes para que lo resuelva el superior. */
@@ -19155,7 +19217,7 @@ function partesResolucionRep(){
   }
   /* La numeración de los dos últimos se acomoda: el rechazo en el fondo sin
      recurso jerárquico no tiene un punto 2. */
-  const nNotif = (acoge || extemp) ? 3 : (conJerarquico ? 3 : 2);
+  const nNotif = extemp && !acoge ? 4 : acoge ? 3 : (conJerarquico ? 3 : 2);
   bloques.push(bl('res-3', `${nNotif}.- Notifíquese ${alALa()} la presente resolución por carta certificada al domicilio que ${v('registra','registran')} en estos antecedentes administrativos.`));
   bloques.push(bl('res-4', `${nNotif + 1}.- Publíquese la presente resolución en el sitio electrónico del Gobierno Transparente del Ministerio de Bienes Nacionales en la sección "actos y resoluciones", en la categoría "actos con efectos sobre terceros", a objeto de dar cumplimiento con lo previsto en el artículo 7°, de la letra g), de la Ley N° 20.285 sobre Acceso a la Información Pública, teniendo presente el deber de confidencialidad acerca de los datos personales que la presente resolución pudiera contener, en virtud de lo dispuesto en la Ley N° 19.628, debiendo ser estos utilizados estrictamente dentro del marco de las funciones del servicio y respetarse las demás exigencias que para su tratamiento establece el ordenamiento jurídico.`));
   bloques.push(bl('cierre', 'Anótese, Notifíquese y Archívese.'));
@@ -26251,11 +26313,15 @@ function sincronizarMinutaReposicion(){
   const habilitada = puedeMinutaJerarquica();
   sincronizarBotonJerarquico();
   const aviso = q('avisoMinutaJerarquica');
-  if(aviso) aviso.textContent = correspondeMinutaJerarquica()
+  const extempRech = !esRepAcoge() && esRepExtemporaneo();
+  document.querySelectorAll('#tab-resolucionRep .btn-pasar-minuta').forEach(b => { const fila = b.closest('.btn-row'); if(fila) fila.style.display = extempRech ? 'none' : ''; });
+  if(aviso) aviso.textContent = extempRech
+    ? ''
+    : correspondeMinutaJerarquica()
     ? 'Recurso Jerárquico: la minuta se completa con estos datos de Reposición.'
     : 'La minuta del Recurso Jerárquico corresponde al rechazar la reposición dentro de plazo y marcar recurso jerárquico en subsidio (puedes abrirla igual).';
   const alegacion = q('row-repAlegacion');
-  if(alegacion) alegacion.style.display = habilitada || esRepAcoge() || !esRepExtemporaneo() ? '' : 'none';
+  if(alegacion) alegacion.style.display = extempRech ? 'none' : '';
   if(!habilitada){
     // sin datos que traer de Reposición: los campos de la minuta quedan editables
     ['jqCaso','jqRecurrente','jqFechaNotif','jqFechaInterp','jqResN','jqResFecha','jqFundFecha','jqDecision'].forEach(id=>{ const c = q(id); if(c){ c.readOnly = false; c.title = ''; } });
@@ -35908,6 +35974,8 @@ const largo = d => DIAS_CV[d.getDay()] + ' ' + d.getDate() + ' de ' + MESES_CV[d
 const nf = (n, dec) => Number(n).toLocaleString('es-CL', {minimumFractionDigits: dec || 0, maximumFractionDigits: dec == null ? 2 : dec});
 /* Feriados nacionales de Chile (los que caen en día hábil importan para el cómputo). */
 const FERIADOS_CL = new Set([
+  '2023-01-01','2023-01-02','2023-04-07','2023-04-08','2023-05-01','2023-05-21','2023-06-21','2023-06-26','2023-07-16','2023-08-15','2023-09-18','2023-09-19','2023-10-09','2023-10-27','2023-11-01','2023-12-08','2023-12-25',
+  '2024-01-01','2024-03-29','2024-03-30','2024-05-01','2024-05-21','2024-06-20','2024-06-29','2024-07-16','2024-08-15','2024-09-18','2024-09-19','2024-09-20','2024-10-12','2024-10-31','2024-11-01','2024-12-08','2024-12-25',
   '2025-01-01','2025-04-18','2025-04-19','2025-05-01','2025-05-21','2025-06-20','2025-07-16','2025-08-15','2025-09-18','2025-09-19','2025-10-31','2025-11-01','2025-12-08','2025-12-25',
   '2026-01-01','2026-04-03','2026-04-04','2026-05-01','2026-05-21','2026-06-21','2026-06-29','2026-07-16','2026-08-15','2026-09-18','2026-09-19','2026-10-12','2026-10-31','2026-11-01','2026-12-08','2026-12-25',
   '2027-01-01','2027-03-26','2027-03-27','2027-05-01','2027-05-21','2027-06-21','2027-06-28','2027-07-16','2027-08-15','2027-09-18','2027-09-19','2027-10-11','2027-10-31','2027-11-01','2027-12-08','2027-12-25'
@@ -36329,7 +36397,7 @@ async function respBuscarExp(texto){
 }
 
 /* ---------- Feriados y días ---------- */
-const NOMBRE_FERIADO = {'01-01': 'Año Nuevo', '05-01': 'Día del Trabajo', '05-21': 'Glorias Navales', '06-20': 'Día de los Pueblos Indígenas', '06-21': 'Día de los Pueblos Indígenas',
+const NOMBRE_FERIADO = {'01-01': 'Año Nuevo', '01-02': 'Feriado adicional de Año Nuevo', '06-26': 'San Pedro y San Pablo', '09-20': 'Feriado adicional de Fiestas Patrias', '10-09': 'Encuentro de Dos Mundos', '10-27': 'Iglesias Evangélicas y Protestantes', '05-01': 'Día del Trabajo', '05-21': 'Glorias Navales', '06-20': 'Día de los Pueblos Indígenas', '06-21': 'Día de los Pueblos Indígenas',
   '06-28': 'San Pedro y San Pablo', '06-29': 'San Pedro y San Pablo', '07-16': 'Virgen del Carmen', '08-15': 'Asunción de la Virgen', '09-18': 'Independencia Nacional',
   '09-19': 'Glorias del Ejército', '10-11': 'Encuentro de Dos Mundos', '10-12': 'Encuentro de Dos Mundos', '10-31': 'Iglesias Evangélicas y Protestantes', '11-01': 'Todos los Santos',
   '12-08': 'Inmaculada Concepción', '12-25': 'Navidad'};
@@ -36363,7 +36431,7 @@ function respFeriados(n){
   if(mMes){ const mes = MESES_CV.indexOf(mMes[1]), a = mMes[2] ? +mMes[2] : (mes < hoy.getMonth() ? hoy.getFullYear() + 1 : hoy.getFullYear()); lista = todos.filter(d => d.getMonth() === mes && d.getFullYear() === a); tit = `${mMes[1]} de ${a}`; }
   else if(mAnio){ const a = +mAnio[1]; lista = todos.filter(d => d.getFullYear() === a); tit = String(a); }
   else { lista = todos.filter(d => d >= hoy).slice(0, 8); tit = 'próximos'; }
-  if(!lista.length) return `<p>No tengo feriados cargados para ${esc(tit)} (tengo 2025 a 2027).</p>`;
+  if(!lista.length) return `<p>No tengo feriados cargados para ${esc(tit)} (tengo 2023 a 2027).</p>`;
   return `<p>📅 Feriados ${tit === 'próximos' ? 'próximos' : 'de ' + esc(tit)}:</p><ul>${lista.map(d => `<li><b>${fechaCorta(d)}</b> · ${esc(nombreFeriado(d))}${d.getDay() === 0 || d.getDay() === 6 ? ' <small>(cae en fin de semana)</small>' : ''}</li>`).join('')}</ul><p class="rg-ctx">Feriados nacionales; revisa los regionales.</p>`;
 }
 function respDiaSemana(t){
