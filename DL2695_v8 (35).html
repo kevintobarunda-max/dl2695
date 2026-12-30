@@ -3589,6 +3589,24 @@ window.addEventListener('load', () => {
   .cp-box li{margin:0 0 6px;}
   .cp-box .hint{font-size:12px;}
 </style>
+<style>
+  .cp-rosa{position:relative;width:64px;height:64px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35));pointer-events:auto;}
+  .cp-rosa svg{display:block;}
+  .cp-rosa b{position:absolute;font:800 11px/1 system-ui,sans-serif;color:#1f3b63;text-shadow:0 0 2px #fff;}
+  .cp-rosa b.n{top:-13px;left:50%;transform:translateX(-50%);color:#c0392b;font-size:13px;}
+  .cp-rosa b.s{bottom:-12px;left:50%;transform:translateX(-50%);}
+  .cp-rosa b.e{right:-11px;top:50%;transform:translateY(-50%);}
+  .cp-rosa b.o{left:-12px;top:50%;transform:translateY(-50%);}
+  .leaflet-top.leaflet-right .cp-rosa{margin:20px 20px 0 0;}
+  .cp-bordes{position:absolute;inset:0;pointer-events:none;z-index:450;}
+  .cp-bordes[hidden]{display:none;}
+  .cp-bordes span{position:absolute;background:rgba(31,59,99,.82);color:#fff;font:700 11px/1 system-ui,sans-serif;padding:3px 7px;border-radius:999px;letter-spacing:.3px;}
+  .cp-bordes .n{top:6px;left:50%;transform:translateX(-50%);background:rgba(192,57,43,.9);}
+  .cp-bordes .s{bottom:22px;left:50%;transform:translateX(-50%);}
+  .cp-bordes .e{right:6px;top:50%;transform:translateY(-50%);}
+  .cp-bordes .o{left:6px;top:50%;transform:translateY(-50%);}
+  .cp-btn-card.activo{background:#eaf1fb;border-color:#1f3b63;}
+</style>
 <section id="campView" hidden>
   <section class="panel">
     <div class="panel-head">
@@ -3608,6 +3626,7 @@ window.addEventListener('load', () => {
         <span class="cp-capas"><button type="button" data-cp-base="sat" onclick="CAMP.base('sat')">Satélite</button><button type="button" data-cp-base="calles" onclick="CAMP.base('calles')">Calles</button></span>
         <button type="button" class="btn-3d" id="cp3d" onclick="VISTA3D.alternar('cpMapa', CAMP.mapa, CAMP.baseAct, this)">🏔 Ver en 3D</button>
         <button type="button" class="btn btn-outline btn-sm" onclick="CAMP.inmueble()">🏠 Comparar con el inmueble del plano</button>
+        <button type="button" class="btn btn-outline btn-sm cp-btn-card" id="cpCardBtn" aria-pressed="true" onclick="CAMP.cardinales()" title="Muestra u oculta la rosa de los vientos y las letras N · S · E · O en los bordes del mapa">🧭 Puntos cardinales</button>
       </div>
       <div class="cp-mapa-fila">
         <div id="cpPlanoSlot"></div>
@@ -25935,11 +25954,40 @@ const CAMP = (()=>{
     try{ localStorage.setItem('dl2695_cp_base', c); }catch(e){}
     try{ VISTA3D.cambiarBase('cpMapa', c); }catch(e){}
   }
+  let rosaC = null, bordesC = null;
+  function cardinales(on){
+    if(on === undefined){ const b = q('cpCardBtn'); on = !(b && b.getAttribute('aria-pressed') === 'true'); }
+    const b = q('cpCardBtn'); if(b){ b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.classList.toggle('activo', on); }
+    try{ localStorage.setItem('dl2695_cp_card', on ? '1' : '0'); }catch(e){}
+    if(!mapaC) return;
+    if(rosaC){ if(on) rosaC.addTo(mapaC); else rosaC.remove(); }
+    if(bordesC) bordesC.hidden = !on;
+  }
+  /* Rumbo de a hacia b en palabras (8 direcciones). */
+  function rumbo(a, b){
+    const r = x => x * Math.PI / 180, y = Math.sin(r(b[1] - a[1])) * Math.cos(r(b[0])),
+      x = Math.cos(r(a[0])) * Math.sin(r(b[0])) - Math.sin(r(a[0])) * Math.cos(r(b[0])) * Math.cos(r(b[1] - a[1]));
+    const g = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    return ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'][Math.round(g / 45) % 8];
+  }
   function iniciarMapa(){
     if(mapaC || typeof L === 'undefined' || !q('cpMapa') || q('campView').hidden) return;
     mapaC = L.map('cpMapa', {maxZoom: 20}).setView([-35.5, -71.7], 8);
     mapaC.attributionControl.setPrefix('Leaflet');
     L.control.scale({metric: true, imperial: false}).addTo(mapaC);
+    /* Puntos cardinales: rosa de los vientos (arriba a la derecha) y N · S · E · O en los bordes. */
+    const Rosa = L.Control.extend({options: {position: 'topright'}, onAdd(){
+      const d = L.DomUtil.create('div', 'cp-rosa'); d.title = 'El norte está arriba';
+      d.innerHTML = `<svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="rgba(255,255,255,.92)" stroke="#1f3b63" stroke-width="1.5"/>`
+        + `<polygon points="32,6 37,32 32,28 27,32" fill="#c0392b"/><polygon points="32,58 37,32 32,36 27,32" fill="#1f3b63"/>`
+        + `<polygon points="58,32 32,37 36,32 32,27" fill="#8a97a8"/><polygon points="6,32 32,37 28,32 32,27" fill="#8a97a8"/><circle cx="32" cy="32" r="2.5" fill="#fff" stroke="#1f3b63"/>`
+        + `</svg><b class="n">N</b><b class="s">S</b><b class="e">E</b><b class="o">O</b>`;
+      L.DomEvent.disableClickPropagation(d); return d; }});
+    rosaC = new Rosa();
+    bordesC = L.DomUtil.create('div', 'cp-bordes', mapaC.getContainer());
+    bordesC.innerHTML = '<span class="n">N · Norte</span><span class="s">S · Sur</span><span class="e">E · Este</span><span class="o">O · Oeste</span>';
+    let card = true; try{ card = localStorage.getItem('dl2695_cp_card') !== '0'; }catch(e){}
+    cardinales(card);
     let b0 = 'sat'; try{ b0 = localStorage.getItem('dl2695_cp_base') || 'sat'; }catch(e){}
     base(b0);
     capaPuntos = L.layerGroup().addTo(mapaC);
@@ -26009,9 +26057,10 @@ const CAMP = (()=>{
       capaLinea = L.polyline([c, [n.d.lat, n.d.lon]], {color: '#ffd400', weight: 2, dashArray: '6 6'}).addTo(mapaC);
       const cerca = n.m <= 300;
       out.className = 'cp-cerca ' + (cerca ? 'aviso' : 'ok');
-      out.innerHTML = (cerca ? '⚠ <b>El inmueble está a ' + txt(n.m) + ' del campamento «' + esc(n.d.nombre) + '»</b> (' + esc(n.d.comuna) + '). Verifica con SERVIU.'
-        : '✓ El campamento con coordenadas más cercano es «' + esc(n.d.nombre) + '» (' + esc(n.d.comuna) + '), a ' + txt(n.m) + '.')
-        + (conC[1] ? ' Le sigue «' + esc(conC[1].d.nombre) + '», a ' + txt(conC[1].m) + '.' : '');
+      const hacia = d => ' hacia el <b>' + rumbo(c, [d.lat, d.lon]) + '</b>';
+      out.innerHTML = (cerca ? '⚠ <b>El inmueble está a ' + txt(n.m) + ' del campamento «' + esc(n.d.nombre) + '»</b> (' + esc(n.d.comuna) + '), que queda' + hacia(n.d) + ' del inmueble. Verifica con SERVIU.'
+        : '✓ El campamento con coordenadas más cercano es «' + esc(n.d.nombre) + '» (' + esc(n.d.comuna) + '), a ' + txt(n.m) + hacia(n.d) + '.')
+        + (conC[1] ? ' Le sigue «' + esc(conC[1].d.nombre) + '», a ' + txt(conC[1].m) + hacia(conC[1].d) + '.' : '');
       mapaC.fitBounds(L.latLngBounds(ll.concat([[n.d.lat, n.d.lon]])).pad(.3), {maxZoom: 17});
     }
     try{ const v = VISTA3D.vistas.cpMapa; if(v && v.activa){ VISTA3D.refrescar('cpMapa'); const b = mapaC.getBounds(); v.map.fitBounds([[b.getWest(), b.getSouth()], [b.getEast(), b.getNorth()]], {pitch: 60, padding: 40}); } }catch(e){}
@@ -26028,7 +26077,7 @@ const CAMP = (()=>{
     q('cpMapa').scrollIntoView({behavior: 'smooth', block: 'center'});
   }
 
-  return {render, coincidencias, revisarExpediente, cerrarAviso, ver, verPunto, base, inmueble, DATOS, get mapa(){ return mapaC; }, get baseAct(){ try{ return localStorage.getItem('dl2695_cp_base') || 'sat'; }catch(e){ return 'sat'; } }};
+  return {render, coincidencias, revisarExpediente, cerrarAviso, ver, verPunto, base, inmueble, cardinales, DATOS, get mapa(){ return mapaC; }, get baseAct(){ try{ return localStorage.getItem('dl2695_cp_base') || 'sat'; }catch(e){ return 'sat'; } }};
 })();
 
 /* ============================================================
