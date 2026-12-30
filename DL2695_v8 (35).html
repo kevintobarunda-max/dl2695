@@ -25888,14 +25888,28 @@ const CAMP = (()=>{
     .replace(/n[°ºo]\.?\s*/g, ' ').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
-  /* Busca campamentos cuyo nombre (o alias) aparezca como palabras completas
-     en el texto. Si se conoce la comuna, sólo los de esa comuna. */
+  /* Alerta precisa: sólo campamentos de la MISMA comuna y con el MISMO nombre.
+     - Sin comuna no hay alerta (antes se comparaba con todas las comunas).
+     - El nombre (o un alias) debe estar completo en el texto y, al quitarlo, sólo
+       pueden quedar palabras de relleno («sector», «campamento», «toma», la comuna…).
+       Así «Sector El Paso» o «Campamento Cementerio» avisan, pero «Pasaje El Paso 123»
+       o «Calle Gabriela Mistral 450» (calles con el mismo nombre) no. */
+  const RELLENO = new Set(('de del la las el los en y a al comuna sector campamento campamentos toma tomas lugar denominado denominada '
+    + 'conocido conocida como ubicado ubicada sitio terreno predio inmueble villa poblacion comite vivienda allegados loteo region maule provincia '
+    + 'ex s n sn sin numero rural urbano urbana').split(' '));
   function coincidencias(texto, comuna){
     const t = norm(texto);
-    if(t.trim().length < 3) return [];
     const c = norm(comuna).trim();
-    return DATOS.filter(d => !d.sinNombre && (!c || norm(d.comuna).trim() === c) &&
-      [d.nombre].concat(d.alias).some(n => { const k = norm(n); return k.trim().length >= 4 && t.includes(k); }));
+    if(t.trim().length < 3 || !c) return [];
+    const quitar = (txt, k) => txt.split(k).join(' ');
+    return DATOS.filter(d => {
+      if(d.sinNombre || norm(d.comuna).trim() !== c) return false;
+      return [d.nombre].concat(d.alias).some(n => {
+        const k = norm(n); if(k.trim().length < 4 || !t.includes(k)) return false;
+        const resto = quitar(quitar(quitar(t, k), ' ' + c + ' '), ' ' + norm(d.provincia).trim() + ' ');
+        return resto.split(' ').filter(Boolean).every(w => RELLENO.has(w) || c.split(' ').includes(w));
+      });
+    });
   }
 
   /* ---------- aviso ---------- */
@@ -25905,7 +25919,7 @@ const CAMP = (()=>{
     const clave = (val('expN') || '') + '|' + lista.map(d => d.folio).join(',');
     if(!forzar && avisados.has(clave)) return false;
     avisados.add(clave);
-    q('cpAvisoTxt').innerHTML = 'El nombre ingresado' + (campo ? ' en <b>' + esc(campo) + '</b>' : '') + ' coincide con ' + (lista.length === 1 ? 'un campamento' : lista.length + ' campamentos') + ' del Catastro del MINVU en la Región del Maule:';
+    q('cpAvisoTxt').innerHTML = 'El nombre ingresado' + (campo ? ' en <b>' + esc(campo) + '</b>' : '') + ' es el mismo de ' + (lista.length === 1 ? 'un campamento' : lista.length + ' campamentos') + ' de la <b>misma comuna (' + esc(lista[0].comuna) + ')</b> en el Catastro del MINVU:';
     q('cpAvisoLista').innerHTML = lista.map(d => `<li><b>${esc(d.nombre)}</b> · ${esc(d.comuna)} (prov. ${esc(d.provincia)}) · ${d.folio ? 'folio ' + d.folio : 'sin folio'} · <span class="cp-reg ${reg(d)[0]}">${d.registro === 'S' ? 'Listado SERVIU 2025' : 'Registro ' + reg(d)[1]}</span>${d.lat != null ? ` · <a href="https://www.google.com/maps?q=${d.lat},${d.lon}" target="_blank" rel="noopener">📍 ubicación</a>` : ''}</li>`).join('');
     q('cpAviso').hidden = false;
     q('cpAviso').querySelector('button').focus();
@@ -25931,6 +25945,7 @@ const CAMP = (()=>{
   }
   function revisarExpediente(manual){
     for(const id of Object.keys(CAMPOS)) if(revisarCampo(id, manual)) return;
+    if(manual && !val('comuna') && !val('ofComuna')){ q('cpStatus').textContent = '⚠ Indica la comuna del expediente: la alerta sólo compara campamentos de la misma comuna y con el mismo nombre.'; return; }
     if(manual) q('cpStatus').textContent = '✓ Ningún nombre del inmueble del expediente actual coincide con los campamentos de la lista.';
   }
   // se revisa al terminar de escribir en el campo (al salir de él)
