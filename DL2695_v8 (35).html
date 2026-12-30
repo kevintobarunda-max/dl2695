@@ -19146,9 +19146,13 @@ function plazoRecursoRep(){
   if(forma === 'tacita') return {forma, tacita: true, pres, ok: true};
   const base = _fd(forma === 'ordinario' ? (val('repFechaDespacho') || val('repOrdNotifFecha')) : (val('repFechaNotifPersonal') || ''));
   if(!base) return {forma, falta: forma === 'ordinario' ? 'la fecha del Oficio Ordinario' : forma === 'correo' ? 'la fecha del correo electrónico' : 'la fecha de la notificación personal', pres};
-  const presuncion = forma === 'ordinario' || (forma === 'correo' && val('repEfectoCorreo') !== 'mismo');
+  let presuncion = forma === 'ordinario' || (forma === 'correo' && val('repEfectoCorreo') !== 'mismo');
+  /* Si el recurso se presentó dentro de los 5 días hábiles contados desde el despacho (o el envío),
+     está en plazo de todos modos: no se aplica ni se menciona la presunción de los 3 días (art. 46). */
+  let sinPresuncion = false;
+  if(presuncion && pres && pres >= base && pres <= C.sumarHabiles(base, 5)){ presuncion = false; sinPresuncion = true; }
   const notif = presuncion ? C.sumarHabiles(base, 3) : base;
-  const r = Object.assign(calcularPlazoHabil(notif, pres, 5), {forma, base, presuncion});
+  const r = Object.assign(calcularPlazoHabil(notif, pres, 5), {forma, base, presuncion, sinPresuncion});
   if(presuncion){
     const pre = [], d = new Date(base);
     while(d < notif){ d.setDate(d.getDate() + 1); if(!C.esHabil(d) && d.getDay() % 6 !== 0) pre.push(C.largo(d) + ' (' + (C.nombreFeriado(d) || 'Feriado') + ')'); }
@@ -19164,7 +19168,9 @@ function htmlPlazo(r, opc){
   if(r.falta) return {cls: '', html: `<div class="pz-tit">${rg}Plazo del recurso</div>Para contar los 5 días hábiles me falta ${esc(r.falta)}${r.pres ? '' : ' y la fecha en que se dedujo el recurso'}.`};
   const MEDIOS = {ordinario: ['📮', 'Por carta certificada · Correos de Chile'], correo: ['📧', 'Por correo electrónico · Formulario N° 1'], personal: ['🏢', 'Personal · oficinas de la SEREMI']};
   const med = MEDIOS[opc.origen] ? `<div class="pz-medio m-${opc.origen}">${MEDIOS[opc.origen][0]} Notificado ${MEDIOS[opc.origen][1].replace(/^Por /, 'por ').replace(/^Personal/, 'en forma personal')}</div>` : '';
-  const cab = med + (opc.origen === 'ordinario'
+  const cab = med + (r.sinPresuncion
+    ? `${opc.origen === 'ordinario' ? 'Carta certificada despachada' : 'Correo electrónico enviado'} el <b>${L(r.base)}</b>. El recurso se presentó dentro de los 5 días hábiles contados desde ese día, así que <b>no hace falta la presunción de los 3 días</b> (art. 46).`
+    : opc.origen === 'ordinario'
     ? `Carta certificada despachada el ${L(r.base)} por Correos de Chile → se entiende notificado el <b>${L(r.notif)}</b> (3er día hábil siguiente, art. 46).`
     : opc.origen === 'correo' ? (r.presuncion ? `Correo electrónico enviado el ${L(r.base)} → se entiende notificado el <b>${L(r.notif)}</b> (3er día hábil siguiente, art. 46).` : `Correo electrónico del <b>${L(r.notif)}</b>.`)
     : `Notificado el <b>${L(r.notif)}</b>.`) + ` Vence el <b>${L(r.vence)}</b> (5 días hábiles, art. 59).`;
