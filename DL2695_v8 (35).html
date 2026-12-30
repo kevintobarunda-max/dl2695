@@ -883,6 +883,22 @@
   .rep-forma:has(input:checked){border-color:var(--azul-800);box-shadow:0 0 0 1px var(--azul-800) inset;background:#f2f6fc;}
   .rep-forma.deshabilitada{opacity:.45;cursor:not-allowed;}
   .rep-card > legend{font-size:13px;}
+  .gender-toggle[hidden], #row-repMotivoRechazo[hidden]{display:none !important;}
+  .rep-sentidos{clear:both;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  @media (max-width:760px){ .rep-sentidos{grid-template-columns:1fr;} }
+  .rep-sent{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1.5px solid #d7dbe2;border-radius:10px;background:#fff;padding:9px 12px;cursor:pointer;font-size:13px;color:var(--azul-900);}
+  .rep-sent small{font-size:11.5px;color:var(--tinta-suave);font-weight:400;line-height:1.3;}
+  .rep-sent:hover{border-color:#9fb3cc;}
+  .rep-sent.active.s-acoge{background:#ecf7ef;border-color:#2e7d4f;color:#1f5e3a;box-shadow:0 0 0 1px #2e7d4f inset;}
+  .rep-sent.active.s-extemp{background:#fdf3e4;border-color:#c77d14;color:#8a5208;box-shadow:0 0 0 1px #c77d14 inset;}
+  .rep-sent.active.s-fondo{background:#fbeceb;border-color:var(--rojo);color:var(--rojo-dark);box-shadow:0 0 0 1px var(--rojo) inset;}
+  .rep-resumen{position:sticky;top:calc(var(--alto-header, 96px) + 6px);z-index:5;box-shadow:0 2px 6px rgba(20,40,70,.06);display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#f7f9fc;border:1px solid #dfe5ee;border-radius:10px;padding:7px 10px;margin:0 0 12px;font-size:12px;}
+  .rep-resumen:empty{display:none;}
+  .rep-chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-weight:700;border:1px solid transparent;background:#fff;}
+  .rep-chip.ok{background:#ecf7ef;color:#1f5e3a;border-color:#b9dcc4;} .rep-chip.mal{background:#fbeceb;color:#9b2c2c;border-color:#efc2c0;}
+  .rep-chip.warn{background:#fdf3e4;color:#8a5208;border-color:#efd3a6;} .rep-chip.neu{background:#eef2f7;color:#40546e;border-color:#d4dde8;}
+  .rep-falta{border:none;background:none;color:#1f3b63;text-decoration:underline dotted;cursor:pointer;font-size:12px;padding:0 2px;}
+  .rep-resumen .rep-lbl{color:var(--tinta-suave);font-weight:600;margin-left:4px;}
   .rep-card p.hint, .rep-card .check-row .hint{font-size:12px !important;line-height:1.45;color:var(--tinta-suave);}
   .rep-sub{background:#f7f9fc;border:1px dashed #c9d3e2;border-radius:8px;padding:8px 10px 2px;margin:0 0 10px;}
   .vp-barra{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px 0;background:#e9e7df;}
@@ -3192,20 +3208,22 @@ window.addEventListener('load', () => {
     <!-- ================= RECURSO DE REPOSICIÓN (Art. 59 Ley N° 19.880) ================= -->
 
     <!-- ---- RESOLUCIÓN QUE ACOGE LA REPOSICIÓN ---- -->
-    <div class="panel-body" id="tab-resolucionRep" style="display:none"><div class="ocr-zona lector-docs lrep-zona" id="lrepZona" tabindex="0" role="button" aria-label="Lector de la resolución denegatoria y del recurso de reposición" onclick="if(!event.target.closest('a,button,details,input,label,table,select,textarea,ul')) lrepElegir('')" onkeydown="if(event.target===this && (event.key==='Enter'||event.key===' ')){event.preventDefault();lrepElegir('');}"><input type="file" id="lrepArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden onchange="lrepAgregar(this.files, this.dataset.tipo || ''); this.value=''"><div class="ocr-titulo">🔎 Lector de la resolución denegatoria y del recurso (OCR)</div><div class="ocr-sub">Agrega la <b>resolución que denegó</b> la solicitud y el <b>escrito de reposición</b> (PDF o imagen). Propone el solicitante, el expediente, la ubicación del inmueble, la resolución recurrida, el <b>motivo del rechazo</b> (considerando 3), la notificación, el representante y lo que alega.</div><div class="lector-botones"><button type="button" class="btn btn-outline btn-sm" onclick="lrepElegir('negativa')">📄 Resolución denegatoria</button><button type="button" class="btn btn-outline btn-sm" onclick="lrepElegir('recurso')">📄 Recurso de reposición</button><button type="button" class="btn btn-primary btn-sm" onclick="lrepPegar()" title="Pega la captura de pantalla que copiaste (Win+Shift+S o Impr Pant)">📋 Pegar captura</button></div><span class="ocr-tip">También puedes arrastrar aquí los dos archivos a la vez: se reconoce solo cuál es cada uno. Del escrito se leen solo sus páginas, no los anexos.</span><div id="lrepDocs"></div><div class="ocr-estado" id="lrepEstado" aria-live="polite"></div><div id="lrepResultado"></div></div><fieldset id="repRechazoFondoCampos"><legend>Rechazo en cuanto al fondo</legend><div class="field"><label for="repFundamentoRechazoFondo">Motivación respuesta del servicio</label><textarea id="repFundamentoRechazoFondo" rows="5"></textarea></div></fieldset><fieldset id="repFormaAcogerBloque" style="display:none"><select id="repFormaAcoger" hidden aria-hidden="true" tabindex="-1"><option value="general">General · nuevos y mejores antecedentes</option><option value="loteo5000">Modelo predio menor a 5.000 m²</option></select><div id="repLoteoCampos"><div class="field"><label for="repLoteoOrigen">Antecedentes nuevos sobre el origen de la posesión</label><textarea id="repLoteoOrigen" rows="4"></textarea></div><div class="field"><label for="repLoteoAnalisis">Motivación respuesta del servicio · Considerando 5</label><textarea id="repLoteoAnalisis" rows="5"></textarea></div></div></fieldset>
+    <div class="panel-body" id="tab-resolucionRep" style="display:none"><div class="ocr-zona lector-docs lrep-zona" id="lrepZona" tabindex="0" role="button" aria-label="Lector de la resolución denegatoria y del recurso de reposición" onclick="if(!event.target.closest('a,button,details,input,label,table,select,textarea,ul')) lrepElegir('')" onkeydown="if(event.target===this && (event.key==='Enter'||event.key===' ')){event.preventDefault();lrepElegir('');}"><input type="file" id="lrepArchivo" data-temporal accept="image/*,application/pdf,.pdf" multiple hidden onchange="lrepAgregar(this.files, this.dataset.tipo || ''); this.value=''"><div class="ocr-titulo">🔎 Lector de la resolución denegatoria y del recurso (OCR)</div><div class="ocr-sub">Agrega la <b>resolución que denegó</b> la solicitud y el <b>escrito de reposición</b> (PDF o imagen). Propone el solicitante, el expediente, la ubicación del inmueble, la resolución recurrida, el <b>motivo del rechazo</b> (considerando 3), la notificación, el representante y lo que alega.</div><div class="lector-botones"><button type="button" class="btn btn-outline btn-sm" onclick="lrepElegir('negativa')">📄 Resolución denegatoria</button><button type="button" class="btn btn-outline btn-sm" onclick="lrepElegir('recurso')">📄 Recurso de reposición</button><button type="button" class="btn btn-primary btn-sm" onclick="lrepPegar()" title="Pega la captura de pantalla que copiaste (Win+Shift+S o Impr Pant)">📋 Pegar captura</button></div><span class="ocr-tip">También puedes arrastrar aquí los dos archivos a la vez: se reconoce solo cuál es cada uno. Del escrito se leen solo sus páginas, no los anexos.</span><div id="lrepDocs"></div><div class="ocr-estado" id="lrepEstado" aria-live="polite"></div><div id="lrepResultado"></div></div><div id="repResumen" class="rep-resumen" aria-live="polite"></div>
 
       <fieldset class="c-card rep-card">
         <legend><span class="c-num">1</span>Sentido del recurso</legend>
-        <div class="gender-toggle">
+        <div class="gender-toggle" hidden>
           <button type="button" id="btnRepAcoge" class="active m" onclick="setSentidoRep('acoge')">✓ Acoge el recurso</button>
           <button type="button" id="btnRepRechaza" class="f" onclick="setSentidoRep('rechaza')">✕ Rechaza el recurso</button>
         </div>
-        <p class="hint" style="margin:8px 0 0">
-          Este sentido gobierna a la vez la <b>Resolución de reposición</b> y su
-          <b>Notificación</b>.
-        </p>
+        <div class="rep-sentidos" role="radiogroup" aria-label="Sentido de la resolución">
+          <button type="button" class="rep-sent s-acoge" data-sent="acoge" onclick="repElegirSentido('acoge')"><b>✓ Acoge</b><small>Deja sin efecto la denegatoria y continúa la tramitación</small></button>
+          <button type="button" class="rep-sent s-extemp" data-sent="extemporaneo" onclick="repElegirSentido('extemporaneo')"><b>⏰ Inadmisible por extemporáneo</b><small>Presentado fuera de los 5 días hábiles</small></button>
+          <button type="button" class="rep-sent s-fondo" data-sent="fondo" onclick="repElegirSentido('fondo')"><b>✕ Rechaza en el fondo</b><small>En plazo, pero no desvirtúa el rechazo</small></button>
+        </div>
+        <p class="hint" style="margin:8px 0 0">Vale para la <b>Resolución</b> y su <b>Notificación</b>.</p>
         <p class="hint" id="avisoSentidoRep" style="margin:6px 0 0"></p>
-        <div class="field" id="row-repMotivoRechazo" style="display:none;margin-top:8px;">
+        <div class="field" id="row-repMotivoRechazo" hidden style="display:none;margin-top:8px;">
           <label>Motivo del rechazo</label>
           <select id="repMotivoRechazo" onchange="aplicarSentidoRepUI(); generar();">
             <option value="extemporaneo">Extemporáneo: se presentó fuera del plazo de 5 días (declara inadmisible)</option>
@@ -3232,7 +3250,7 @@ window.addEventListener('load', () => {
         </div>
         <div class="field">
           <label>Fundamentos en que se apoyó el rechazo</label>
-          <textarea id="repFundamentos" rows="12" style="min-height:260px;resize:vertical;line-height:1.6" placeholder="Pega aquí los fundamentos del rechazo, con letras a.-, b.-, c.-… Se incorporarán al considerando 3 como un solo párrafo."></textarea>
+          <textarea id="repFundamentos" class="rep-auto" rows="5" style="min-height:120px;resize:vertical;line-height:1.5" placeholder="Pega aquí los fundamentos del rechazo, con letras a.-, b.-, c.-… Se incorporarán al considerando 3 como un solo párrafo."></textarea>
           <p class="hint" style="margin:4px 0 0">
             Si lo dejas en blanco se citan los motivos marcados en el Informe Jurídico.
           </p>
@@ -3312,10 +3330,6 @@ window.addEventListener('load', () => {
             <label>Fecha en que se dedujo el recurso</label>
             <input type="date" id="repFechaRecurso">
           </div>
-          <div class="field">
-            <label for="repResN">N° Folio</label>
-            <input type="text" id="repResN" placeholder="" data-fmt="digits">
-          </div>
         </div>
         <div id="repPlazoBox" class="plazo-box" aria-live="polite"></div>
         <div class="check-row" id="row-repHayRepresentante">
@@ -3357,7 +3371,13 @@ window.addEventListener('load', () => {
           <textarea id="repAlegacion" rows="10" style="min-height:220px;resize:vertical" placeholder="Señalando que el inmueble se adquiere por cesión de derechos. Se acompaña cesión de derechos de fecha 17 de febrero de 1993."></textarea>
         </div>
       </fieldset>
-      <fieldset id="repDecision5Campos" class="c-card rep-card"><legend><span class="c-num">5</span>Decisión · considerando 5</legend><div class="field"><label for="repDecision5">Texto de la decisión <span class="hint">· se agrega al considerando 5 que ya viene por defecto, en un solo párrafo</span></label><textarea id="repDecision5" rows="5" style="min-height:120px;resize:vertical" placeholder="Ej.: Atendido lo anterior, se concluye que los antecedentes aportados acreditan la posesión material exclusiva por más de cinco años, por lo que procede acoger el recurso." oninput="generar()"></textarea></div><p class="hint" style="margin:0;font-size:12px">Si lo dejas vacío, el considerando 5 sale como siempre.</p></fieldset>
+      <fieldset id="repRechazoFondoCampos" class="c-card rep-card"><legend><span class="c-num">·</span>Por qué se rechaza en cuanto al fondo</legend><div class="field"><label for="repFundamentoRechazoFondo">Motivación respuesta del servicio <span class="hint">· va en el considerando 5: explica por qué los antecedentes acompañados no bastan</span></label><textarea id="repFundamentoRechazoFondo" rows="5" class="rep-auto" oninput="generar()"></textarea></div></fieldset><fieldset id="repFormaAcogerBloque" class="c-card rep-card" style="display:none"><legend><span class="c-num">·</span>Modelo predio menor a 5.000 m²</legend><select id="repFormaAcoger" hidden aria-hidden="true" tabindex="-1"><option value="general">General · nuevos y mejores antecedentes</option><option value="loteo5000">Modelo predio menor a 5.000 m²</option></select><div id="repLoteoCampos"><div class="field"><label for="repLoteoOrigen">Antecedentes nuevos sobre el origen de la posesión</label><textarea id="repLoteoOrigen" rows="4"></textarea></div><div class="field"><label for="repLoteoAnalisis">Motivación respuesta del servicio · Considerando 5</label><textarea id="repLoteoAnalisis" rows="5"></textarea></div></div></fieldset><fieldset id="repDecision5Campos" class="c-card rep-card"><legend><span class="c-num">·</span>Decisión · considerando 5</legend><div class="field"><label for="repDecision5">Texto de la decisión <span class="hint">· se agrega al considerando 5 que ya viene por defecto, en un solo párrafo</span></label><textarea id="repDecision5" rows="5" style="min-height:120px;resize:vertical" placeholder="Ej.: Atendido lo anterior, se concluye que los antecedentes aportados acreditan la posesión material exclusiva por más de cinco años, por lo que procede acoger el recurso." oninput="generar()"></textarea></div><p class="hint" style="margin:0;font-size:12px">Si lo dejas vacío, el considerando 5 sale como siempre.</p></fieldset>
+      <fieldset class="c-card rep-card" id="repEstaResCampos"><legend><span class="c-num">·</span>Esta resolución</legend>
+        <div class="grid2"><div class="field">
+          <label for="repResN">N° Folio <span class="hint">· va en «RES. EXENTA N°: E-…»; en blanco queda E-0</span></label>
+          <div class="c-pre"><span>E-</span><input type="text" id="repResN" placeholder="" data-fmt="digits"></div>
+        </div></div>
+      </fieldset>
       <div class="btn-row" style="margin:4px 0 12px"><button type="button" class="btn btn-primary btn-sm btn-pasar-minuta" onclick="pasarReposicionAMinuta()" title="Copia a la Minuta del Recurso Jerárquico los datos de esta Reposición: expediente, recurrente, fechas, resolución recurrida, decisión, alegaciones y descargos">⇢ Pasar datos a la Minuta Jerárquico</button>
         <span class="hint" style="font-size:11.5px">Normalmente se pasa solo; úsalo si la minuta no se actualizó.</span></div>
     </div>
@@ -3434,8 +3454,8 @@ window.addEventListener('load', () => {
 
     <!-- ---- NOTIFICACIÓN DE LA RESOLUCIÓN QUE ACOGE LA REPOSICIÓN ---- -->
     <div class="panel-body" id="tab-notificacionRep" style="display:none">
-      <fieldset>
-        <legend>Notificación de lo resuelto en el recurso</legend>
+      <fieldset class="c-card rep-card">
+        <legend><span class="c-num">1</span>Notificación de lo resuelto en el recurso</legend>
         <div class="field">
           <label>N° de Ordinario (después de "E-")</label>
           <input type="text" id="repOrdN" placeholder="" data-fmt="digits">
@@ -15448,6 +15468,55 @@ function setSentidoRep(sentido){
 }
 
 function esRepAcoge(){ return state.tipoRep !== 'rechaza'; }
+/* Sentido en un solo paso: acoge · inadmisible por extemporáneo · rechazo en el fondo. */
+function repElegirSentido(x){
+  state.tipoRep = x === 'acoge' ? 'acoge' : 'rechaza';
+  const m = q('repMotivoRechazo'); if(m && x !== 'acoge') m.value = x === 'fondo' ? 'fondo' : 'extemporaneo';
+  aplicarSentidoRepUI(); generar();
+}
+function sentidoRepActual(){ return esRepAcoge() ? 'acoge' : esRepExtemporaneo() ? 'extemporaneo' : 'fondo'; }
+/* Las tarjetas visibles se numeran solas (1, 2, 3…). */
+function numerarTarjetasRep(){
+  let n = 0;
+  document.querySelectorAll('#tab-resolucionRep .rep-card').forEach(fs => {
+    const num = fs.querySelector(':scope > legend .c-num'); if(!num) return;
+    const visible = fs.style.display !== 'none' && !fs.hidden;
+    if(visible) num.textContent = ++n;
+  });
+}
+/* Barra de resumen: sentido, plazo y lo que falta (clic → lleva al campo). */
+function faltantesRep(){
+  const f = [], forma = formaNotifRep(), acoge = esRepAcoge(), extemp = !acoge && esRepExtemporaneo();
+  const add = (id, t) => { if(!String(val(id) || '').trim()) f.push([id, t]); };
+  add('repResDenegN', 'N° denegatoria'); add('repResDenegFecha', 'fecha denegatoria');
+  if(forma === 'ordinario'){ add('repOrdNotifN', 'N° del oficio'); add('repOrdNotifFecha', 'fecha del oficio'); }
+  else if(forma === 'personal'){ add('repFolioSiacNumero', 'folio SIAC'); add('repFechaNotifPersonal', 'fecha de notificación'); }
+  else if(forma === 'correo') add('repFechaNotifPersonal', 'fecha del correo');
+  add('repFechaRecurso', 'fecha del recurso');
+  if(acoge || !extemp) add('repAlegacion', 'lo que alega');
+  if(!acoge && !extemp) add('repFundamentoRechazoFondo', 'motivo del rechazo');
+  return f;
+}
+function irCampoRep(id){ const e = q(id); if(!e) return; e.scrollIntoView({block: 'center', behavior: 'smooth'}); setTimeout(() => { try{ e.focus(); }catch(x){} }, 250); }
+function renderResumenRep(){
+  const box = q('repResumen'); if(!box) return;
+  const sent = sentidoRepActual();
+  const S = {acoge: ['ok', '✓ Acoge'], extemporaneo: ['warn', '⏰ Inadmisible por extemporáneo'], fondo: ['mal', '✕ Rechaza en el fondo']}[sent];
+  const r = plazoRecursoRep();
+  const P = r.tacita ? ['ok', '✓ En plazo (tácita)'] : r.falta || !r.pres ? ['neu', 'Plazo: faltan fechas'] : r.antes ? ['mal', '⚠ Revisa las fechas'] : r.ok ? ['ok', `✓ En plazo · día ${Math.max(r.usados, 0)} de 5`] : ['mal', `✕ Fuera de plazo · venció ${diasCal().largo(r.vence).replace(/^\w+ /, '')}`];
+  const choca = !r.falta && r.pres && !r.tacita && ((r.ok === false && sent !== 'extemporaneo') || (r.ok === true && sent === 'extemporaneo'));
+  const fal = faltantesRep();
+  box.innerHTML = `<span class="rep-chip ${S[0]}">${S[1]}</span><span class="rep-chip ${P[0]}">${P[1]}</span>`
+    + (choca ? `<span class="rep-chip warn" title="El plazo calculado no calza con el sentido elegido">⚠ No calza con el plazo</span>` : '')
+    + (fal.length ? `<span class="rep-lbl">Falta:</span>` + fal.map(([id, t]) => `<button type="button" class="rep-falta" onclick="irCampoRep('${id}')">${escaparHtml(t)}</button>`).join('·')
+                  : `<span class="rep-chip ok">✓ Datos completos</span>`);
+}
+function autoAltoRep(el){ if(!el) return; el.style.height = 'auto'; el.style.height = Math.min(Math.max(el.scrollHeight + 2, 120), 520) + 'px'; }
+document.addEventListener('input', e => {
+  const t = e.target; if(!t || !t.closest || !t.closest('#tab-resolucionRep')) return;
+  if(t.classList && t.classList.contains('rep-auto')) autoAltoRep(t);
+  clearTimeout(renderResumenRep._t); renderResumenRep._t = setTimeout(renderResumenRep, 150);
+});
 
 function aplicarSentidoRepUI(){
   const acoge = esRepAcoge();
@@ -15470,6 +15539,8 @@ function aplicarSentidoRepUI(){
   if(q('repMedioNotif')) q('repMedioNotif').value = forma === 'correo' ? 'correo' : 'personal';
   if(q('row-repCorreosChile')) q('row-repCorreosChile').style.display = forma === 'ordinario' ? '' : 'none';
   if(q('row-repEfectoCorreo')) q('row-repEfectoCorreo').style.display = forma === 'correo' ? '' : 'none';
+  const sentAct = sentidoRepActual();
+  document.querySelectorAll('#tab-resolucionRep .rep-sent').forEach(b => { const on = b.dataset.sent === sentAct; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   if(q('repJerarquicoHint')) q('repJerarquicoHint').textContent = acoge ? 'Se menciona junto a la reposición que se acoge.'
     : esRepExtemporaneo() ? 'Por extemporáneo se rechaza junto con la reposición (materia, considerandos 8 y 9 y RESUELVO 2); no se elevan los antecedentes.'
     : 'Al rechazar en cuanto al fondo, ordena elevar los antecedentes al superior jerárquico para que conozca del recurso subsidiario.';
@@ -15507,6 +15578,7 @@ function aplicarSentidoRepUI(){
     const el = q(id);
     if(el) el.innerHTML = texto;
   });
+  try{ numerarTarjetasRep(); renderResumenRep(); }catch(e){}
 }
 
 /* Muestra el bloque que corresponde al resultado del análisis. Se llama también
@@ -17131,6 +17203,7 @@ function actualizarModelosCRepo(){
   q('repLoteoCampos').style.display = esReposicionLoteo() ? '' : 'none';
   q('repMotivoConsiderandoCampos').style.display = 'none';
   q('repRechazoFondoCampos').style.display = !esRepAcoge() && !esRepExtemporaneo() ? '' : 'none';
+  try{ numerarTarjetasRep(); }catch(e){}
 }
 
 /* Fundamentos tipo de la Res. C 138500 (loteo irregular informado por la DOM). */
@@ -18972,6 +19045,7 @@ function actualizarPlazoRep(){
   if(r.pres && r.ok === false && (esRepAcoge() || !esRepExtemporaneo())) aviso = `<div class="pz-aviso">El recurso está fuera de plazo y el sentido elegido no es «rechazo por extemporáneo».<button type="button" onclick="usarExtemporaneoRep()">Cambiar a rechazo por extemporáneo</button></div>`;
   else if(r.pres && r.ok === true && !r.tacita && !esRepAcoge() && esRepExtemporaneo()) aviso = `<div class="pz-aviso">El recurso está en plazo, pero el sentido elegido es «rechazo por extemporáneo». Revisa las fechas o el motivo del rechazo.</div>`;
   box.className = 'plazo-box ' + h.cls; box.innerHTML = h.html + aviso;
+  try{ renderResumenRep(); }catch(e){}
 }
 function usarExtemporaneoRep(){
   state.tipoRep = 'rechaza';
