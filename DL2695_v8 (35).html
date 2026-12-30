@@ -1678,6 +1678,7 @@ nav.tabs{flex-wrap:wrap !important;overflow:visible !important;row-gap:4px !impo
     <button type="button" class="otros-directo" data-tab="campamentos">Campamentos Serviu</button>
     <button type="button" class="otros-directo" data-tab="lectorDocumentos">Lector de documentos</button>
     <button type="button" class="otros-directo" data-tab="mapa">Mapa y coordenadas</button>
+    <button type="button" class="otros-directo" data-tab="normas">📚 Normas (libro)</button>
 
   </div>
 
@@ -3643,6 +3644,97 @@ window.addEventListener('load', () => {
       <p class="status" id="cpStatus" style="margin:0 0 6px"></p>
       <div style="overflow-x:auto"><table class="cp-tabla" id="cpTabla"></table></div>
       <p class="hint" style="margin:10px 0 0;font-size:11.5px"><b>Vigente:</b> asentamientos que siguen existiendo (con o sin intervención del Programa). <b>Histórico:</b> fueron parte del Programa y ya no existen como campamento.</p>
+    </div>
+  </section>
+</section>
+<style>
+  #normasView .panel-body{padding-top:10px;}
+  .lb-estante[hidden],#lbLector[hidden]{display:none !important;}
+  .lb-estante{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px;padding:16px 6px 26px;perspective:1200px;}
+  .lb-tapa{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:250px;padding:22px 16px 16px 26px;text-align:left;border:none;border-radius:4px 10px 10px 4px;cursor:pointer;color:#fff;
+    background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(0,0,0,.18)),var(--lb-color);box-shadow:0 10px 22px rgba(20,30,50,.28),inset -3px 0 0 rgba(0,0,0,.12);transition:transform .35s ease,box-shadow .35s ease;transform-origin:left center;}
+  .lb-tapa:hover,.lb-tapa:focus-visible{transform:rotateY(-18deg) translateX(4px);box-shadow:14px 14px 26px rgba(20,30,50,.32);}
+  .lb-t-lomo{position:absolute;left:0;top:0;bottom:0;width:12px;border-radius:4px 0 0 4px;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,.05));}
+  .lb-t-ico{font-size:34px;line-height:1;margin-bottom:6px;}
+  .lb-tapa b{font:700 16px/1.25 Georgia,serif;}
+  .lb-tapa small{font-size:11.5px;line-height:1.35;opacity:.92;}
+  .lb-tapa em{margin-top:auto;font-style:normal;font-size:11px;font-weight:700;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 9px;}
+  .lb-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px;}
+  .lb-barra #lbTitulo{font:700 15px Georgia,serif;color:var(--azul-900);margin-right:6px;}
+  .lb-barra select,.lb-barra input{width:auto;min-width:150px;max-width:260px;padding:5px 8px;font-size:12.5px;}
+  .lb-barra .lb-esp{flex:1;}
+  .lb-barra #lbPagNum{font-size:12px;color:var(--tinta-suave);min-width:118px;text-align:center;}
+  .lb-nav{font-size:18px;line-height:1;padding:3px 12px;}
+  .lb-escena{--lb-w:460px;--lb-h:600px;position:relative;display:flex;justify-content:center;padding:14px 0 18px;perspective:2600px;user-select:none;}
+  .lb-libro{position:relative;display:flex;border-radius:5px;box-shadow:0 22px 44px rgba(40,30,15,.28),0 0 0 6px #6b4f2a,0 0 0 7px #4b371c;background:#6b4f2a;}
+  .lb-pag{position:relative;width:var(--lb-w);height:var(--lb-h);box-sizing:border-box;padding:40px 38px 42px;overflow:hidden;background:#fbf7ec;color:#2b261d;font-family:Georgia,'Times New Roman',serif;}
+  .lb-pag.lb-izq{border-radius:4px 0 0 4px;background:linear-gradient(to left,rgba(60,40,10,.16),rgba(60,40,10,0) 46px),#fbf7ec;}
+  .lb-pag.lb-der{border-radius:0 4px 4px 0;background:linear-gradient(to right,rgba(60,40,10,.16),rgba(60,40,10,0) 46px),#fbf7ec;}
+  .lb-medidor{position:absolute !important;left:-99999px;top:0;visibility:hidden;}
+  .lb-cab{position:absolute;top:14px;left:38px;right:38px;display:flex;justify-content:space-between;gap:10px;font:600 10px/1.2 system-ui,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:#a0937a;border-bottom:1px solid #e9dfc8;padding-bottom:5px;}
+  .lb-cab span:last-child{text-align:right;}
+  .lb-pie{position:absolute;bottom:14px;left:0;right:0;text-align:center;font:italic 11.5px Georgia,serif;color:#a0937a;}
+  .lb-cuerpo{position:relative;height:100%;overflow:hidden;font-size:14.2px;line-height:1.62;text-align:justify;hyphens:auto;}
+  .lb-cuerpo h3{font:700 14.5px/1.35 Georgia,serif;color:var(--lb-color,#1f3b63);margin:12px 0 6px;text-align:left;}
+  .lb-cuerpo h3:first-child{margin-top:0;}
+  .lb-cuerpo p{margin:0 0 7px;text-indent:1.3em;}
+  .lb-cuerpo p.cont{text-indent:0;}
+  .lb-pag mark{background:#ffe27a;box-shadow:0 0 0 2px #ffe27a;border-radius:2px;color:inherit;}
+  .lb-portadilla{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:0 10px;}
+  .lb-p-ico{font-size:52px;}
+  .lb-p-tit{font:700 24px/1.2 Georgia,serif;color:var(--lb-color);}
+  .lb-p-sub{font:italic 14px/1.45 Georgia,serif;color:#5d5444;max-width:330px;}
+  .lb-p-orn{font-size:22px;color:#b9a77f;}
+  .lb-p-dato{font:600 12px system-ui,sans-serif;color:#8d806a;}
+  .lb-p-nota{font:12px/1.5 system-ui,sans-serif;background:#fff3cf;border:1px solid #f0d78c;border-radius:8px;padding:8px 10px;color:#5e4a12;max-width:340px;text-align:left;}
+  .lb-p-ayuda{font:12px/1.4 system-ui,sans-serif;color:#8d806a;max-width:320px;}
+  .lb-fin{height:100%;display:flex;align-items:center;justify-content:center;font:italic 16px Georgia,serif;color:#b9a77f;}
+  .lb-esq{position:absolute;bottom:0;width:70px;height:70px;border:none;background:transparent;cursor:pointer;z-index:4;}
+  .lb-esq.der{right:0;background:linear-gradient(135deg,transparent 60%,rgba(120,90,40,.10) 61%,rgba(255,255,255,.7) 100%);border-radius:0 0 4px 0;}
+  .lb-esq.izq{left:0;background:linear-gradient(225deg,transparent 60%,rgba(120,90,40,.10) 61%,rgba(255,255,255,.7) 100%);border-radius:0 0 0 4px;}
+  .lb-esq:hover{filter:brightness(.96);width:84px;height:84px;}
+  .lb-hoja{position:absolute;top:0;width:var(--lb-w);height:var(--lb-h);transform-style:preserve-3d;transition:transform .72s cubic-bezier(.42,.05,.28,1);z-index:6;}
+  .lb-hoja.der{left:var(--lb-w);transform-origin:left center;}
+  .lb-hoja.izq{left:0;transform-origin:right center;}
+  .lb-hoja.der.girando{transform:rotateY(-180deg);}
+  .lb-hoja.izq.girando{transform:rotateY(180deg);}
+  .lb-cara{position:absolute !important;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;}
+  .lb-cara.dorso{transform:rotateY(180deg);}
+  .lb-cara::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .72s ease;}
+  .lb-hoja.der .lb-cara.frente::after{background:linear-gradient(to left,rgba(0,0,0,.28),rgba(0,0,0,0) 70%);}
+  .lb-hoja.izq .lb-cara.frente::after{background:linear-gradient(to right,rgba(0,0,0,.28),rgba(0,0,0,0) 70%);}
+  .lb-hoja.girando .lb-cara.frente::after{opacity:1;}
+  .lb-hoja .lb-cara.dorso::after{background:linear-gradient(to right,rgba(0,0,0,.25),rgba(0,0,0,0) 60%);opacity:1;}
+  .lb-hoja.girando .lb-cara.dorso::after{opacity:0;}
+  .lb-ayuda-pie{text-align:center;margin:2px 0 0;font-size:12px;}
+  .rg-libro{display:inline-flex;align-items:center;gap:4px;margin:6px 0 2px;border:1px solid #c9d6ea;background:#f2f6fc;color:#1f4f8f;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:700;cursor:pointer;}
+  .rg-libro:hover{background:#e3ecf8;}
+  .rg-directo .rg-cita-cab{display:block;margin-top:0;font-size:10.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#9a7a20;margin-bottom:4px;}
+</style>
+<section id="normasView" hidden>
+  <section class="panel">
+    <div class="panel-head">
+      <h2>📚 Biblioteca de normas</h2>
+      <span class="hint">Textos incluidos en el generador · se leen sin internet · Regularito cita de aquí el texto exacto</span>
+    </div>
+    <div class="panel-body">
+      <div id="lbEstante" class="lb-estante"></div>
+      <div id="lbLector" hidden>
+        <div class="lb-barra">
+          <button type="button" class="btn btn-outline btn-sm" onclick="LIBRO.estante()">← Biblioteca</button>
+          <span id="lbTitulo"></span>
+          <select id="lbIndice" data-temporal aria-label="Índice" onchange="LIBRO.irEntrada(+this.value)"></select>
+          <input type="search" id="lbBuscar" data-temporal placeholder="🔍 Buscar en este libro…" aria-label="Buscar en este libro"
+                 onkeydown="if(event.key==='Enter'){event.preventDefault();LIBRO.buscar(this.value, event.shiftKey ? -1 : 1);}">
+          <span id="lbBusRes" class="hint"></span>
+          <span class="lb-esp"></span>
+          <button type="button" class="btn btn-outline btn-sm lb-nav" onclick="LIBRO.anterior()" aria-label="Página anterior">‹</button>
+          <span id="lbPagNum"></span>
+          <button type="button" class="btn btn-outline btn-sm lb-nav" onclick="LIBRO.siguiente()" aria-label="Página siguiente">›</button>
+        </div>
+        <div class="lb-escena" id="lbEscena"></div>
+        <p class="hint lb-ayuda-pie">← → o clic en la esquina de la hoja para pasar de página · también puedes deslizar.</p>
+      </div>
     </div>
   </section>
 </section>
@@ -14402,13 +14494,16 @@ mainTabs.forEach(btn=>{
     const esCamp = tab === 'campamentos';
     const esLd = tab === 'lectorDocumentos';
     const esMapa = tab === 'mapa';
+    const esNormas = tab === 'normas';
+    q('normasView').hidden = !esNormas;
+    if(esNormas) setTimeout(() => { try{ LIBRO.alEntrar(); }catch(e){ console.error(e); } }, 0);
     q('mapaView').hidden = !esMapa;
     q('campView').hidden = !esCamp;
     q('ldView').hidden = !esLd;
     q('relojView').hidden = !esReloj;
     q('cuotaView').hidden = !esCuota;
     q('reporteView').hidden = !esReporte;
-    const esDoc = !esOficios && !esBitacora && !esAsignaciones && !esReloj && !esCuota && !esReporte && !esCamp && !esLd && !esMapa;
+    const esDoc = !esOficios && !esBitacora && !esAsignaciones && !esReloj && !esCuota && !esReporte && !esCamp && !esLd && !esMapa && !esNormas;
     q('asignacionesView').hidden = !esAsignaciones;
     document.querySelector('.layout').style.display = esDoc ? 'grid' : 'none';
     q('oficiosView').style.display   = esOficios  ? 'grid'  : 'none';
@@ -26120,6 +26215,285 @@ const CAMP = (()=>{
 })();
 
 /* ============================================================
+   BIBLIOTECA DE NORMAS · lector tipo libro (Otros → Normas)
+   Usa los textos que ya trae el generador (rgFuentesDatos: Circular
+   N°3/2022, D.L. 2.695, D.S. 541, Ley 19.880 y Dictamen CGR). Las
+   páginas se pasan con animación de hoja; Regularito abre aquí el
+   pasaje exacto que cita (botón «📖 Ver en el libro»).
+   ============================================================ */
+const LIBRO = (() => {
+  const DOCS = {
+    DL:  {n: 'D.L. N° 2.695, de 1979', c: 'D.L. 2.695', s: 'Fija normas para regularizar la posesión de la pequeña propiedad raíz y para la constitución del dominio sobre ella', ico: '📗', color: '#2e6b4a',
+          nota: 'Texto original de 1979 incluido en el generador. Hoy rige el tope de 1.000 UTM (Ley N° 21.737; antes 800/380), prescripción de dos años y 60 días hábiles para oponerse (Circular N°3/2022 y Dictamen CGR).'},
+    DS:  {n: 'D.S. N° 541, de 1996', c: 'D.S. 541', s: 'Reglamento del D.L. N° 2.695 · Ministerio de Bienes Nacionales', ico: '📙', color: '#b5651d'},
+    L:   {n: 'Ley N° 19.880', c: 'Ley 19.880', s: 'Bases de los procedimientos administrativos que rigen los actos de los órganos de la Administración del Estado', ico: '📕', color: '#9b2c2c'},
+    C3:  {n: 'Circular N° 3, de 2022', c: 'Circular N°3/2022', s: 'Ministerio de Bienes Nacionales · lineamientos para la regularización (D.L. N° 2.695)', ico: '📘', color: '#1f4f8f'},
+    CGR: {n: 'Dictamen CGR N° E472.530, de 2024', c: 'Dictamen CGR', s: 'Contraloría General de la República', ico: '📒', color: '#7a6a1f'}
+  };
+  const ORDEN = ['DL', 'DS', 'L', 'C3', 'CGR'];
+  const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const sinT = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  let datos = null;
+  function todos(){ if(!datos){ try{ datos = JSON.parse(document.getElementById('rgFuentesDatos').textContent); }catch(e){ datos = []; } } return datos; }
+  const entradas = d => todos().filter(c => c.d === d);
+  const corto = c => c.l.replace(/^(D\.L\. 2\.695|D\.S\. 541|Ley 19\.880)\s*/, '').replace(/^(Circular N°3\/2022|Dictamen CGR E472\.530\/2024)\s*·\s*/, '');
+  const titulo = c => { const k = corto(c); return /^art\./.test(k) ? 'Artículo ' + k.slice(4).trim() : k.charAt(0).toUpperCase() + k.slice(1); };
+
+  /* ---------- bloques: títulos y párrafos, con su posición dentro del texto de la entrada ---------- */
+  function bloques(d){
+    const out = [], E = entradas(d);
+    E.forEach((c, e) => {
+      const t = c.t; let ini = 0;
+      if(d === 'C3'){
+        /* título del punto: «2. PRINCIPIO DE COORDINACIÓN», tomado del propio texto según la etiqueta */
+        const ml = c.l.match(/punto ([\d.]+) \((.+)\)$/);
+        let fin = 0;
+        if(ml){
+          const pre = ml[1] + '. ' + ml[2];
+          if(sinT(t).startsWith(sinT(pre))){
+            fin = pre.length;
+            fin += (t.slice(fin).match(/^[^\s.]*/) || [''])[0].length;          // completa la palabra si la etiqueta venía cortada
+            const sigue = t.slice(fin).match(/^[^.]{0,90}\.(?=\s+[A-ZÁÉÍÓÚÑ]|\s*$)/);
+            if(sigue && /^[a-záéíóúñ ,]/.test(sigue[0])) fin += sigue[0].length;
+            else if(t.charAt(fin) === '.') fin += 1;
+          }
+        }
+        if(fin){ out.push({k: 'h', e, o: 0, txt: t.slice(0, fin)}); ini = fin; }
+        else out.push({k: 'h', e, o: -1, txt: titulo(c)});
+      }else if(d === 'CGR'){
+        if(!e || E[e - 1].l !== c.l) out.push({k: 'h', e, o: -1, txt: titulo(c)});
+      }else out.push({k: 'h', e, o: -1, txt: titulo(c)});
+      /* párrafos: antes de cada numeral «1°-», «2°.-» o letra «a)», y en frases si el párrafo es muy largo */
+      const cortes = [];
+      const re = /\s(?=(?:\d{1,2}°\s?\.?[-–]|[a-zñ]\)\s|\d{1,2}\)\s))/g; let m;
+      while((m = re.exec(t))) if(m.index > ini + 20) cortes.push(m.index);
+      let desde = ini;
+      cortes.concat([t.length]).forEach(fin => {
+        let trozo = t.slice(desde, fin);
+        const lead = trozo.length - trozo.replace(/^\s+/, '').length;
+        trozo = trozo.trim();
+        if(trozo) out.push({k: 'p', e, o: desde + lead, txt: trozo});
+        desde = fin;
+      });
+    });
+    return out;
+  }
+
+  /* ---------- estado ---------- */
+  let doc = null, pags = [], izq = 0, hl = null, girando = false, medidor = null, W = 460, H = 600, buscados = [], iBus = -1;
+  const escena = () => q('lbEscena');
+
+  function medidas(){
+    const anchoDisp = Math.min((escena().clientWidth || 1000) - 8, 1180);
+    W = Math.max(250, Math.floor(anchoDisp / 2));
+    H = Math.max(430, Math.min(700, window.innerHeight - 250));
+    escena().style.setProperty('--lb-w', W + 'px'); escena().style.setProperty('--lb-h', H + 'px');
+  }
+  function crearMedidor(){
+    if(medidor) medidor.remove();
+    medidor = document.createElement('div'); medidor.className = 'lb-pag lb-medidor';
+    medidor.innerHTML = '<div class="lb-cuerpo"></div>';
+    escena().appendChild(medidor);
+    return medidor.querySelector('.lb-cuerpo');
+  }
+  function elemSeg(s){
+    const el = document.createElement(s.k === 'h' ? 'h3' : 'p');
+    if(s.k === 'p' && s.cont) el.className = 'cont';
+    el.textContent = s.txt; return el;
+  }
+  /* reparte los bloques en páginas midiendo lo que cabe */
+  function paginar(){
+    const B = bloques(doc), cuerpo = crearMedidor();
+    const out = [{portada: true, segs: []}];
+    let pag = {segs: []};
+    const cabe = () => cuerpo.scrollHeight <= cuerpo.clientHeight + 1;
+    const cerrar = () => { out.push(pag); pag = {segs: []}; cuerpo.innerHTML = ''; };
+    for(let bi = 0; bi < B.length; bi++){
+      const b = B[bi];
+      if(b.k === 'h'){
+        const s = {k: 'h', e: b.e, o: b.o, txt: b.txt};
+        const el = elemSeg(s); cuerpo.appendChild(el);
+        /* que el título no quede solo al pie: exige espacio para unas 3 líneas más */
+        const libre = cuerpo.clientHeight - (el.offsetTop + el.offsetHeight);
+        if(!cabe() || (libre < 70 && pag.segs.length)){ el.remove(); if(pag.segs.length) cerrar(); cuerpo.appendChild(elemSeg(s)); }
+        pag.segs.push(s); continue;
+      }
+      let resto = b.txt, off = b.o, cont = false;
+      while(resto){
+        const s = {k: 'p', e: b.e, o: off, txt: resto, cont};
+        const el = elemSeg(s); cuerpo.appendChild(el);
+        if(cabe()){ pag.segs.push(s); break; }
+        /* no cabe entero: busca cuántas palabras caben */
+        const pals = resto.split(/(\s+)/);
+        let lo = 0, hi = pals.length, mejor = 0;
+        while(lo <= hi){
+          const mid = (lo + hi) >> 1; el.textContent = pals.slice(0, mid).join('');
+          if(cabe()){ mejor = mid; lo = mid + 1; } else hi = mid - 1;
+        }
+        if(mejor < 3){ el.remove(); if(pag.segs.length){ cerrar(); continue; } mejor = Math.max(1, mejor); }
+        const parte = pals.slice(0, mejor).join('');
+        const trim = parte.replace(/\s+$/, '');
+        pag.segs.push({k: 'p', e: b.e, o: off, txt: trim, cont, sigue: true});
+        const salto = parte.length + (resto.slice(parte.length).match(/^\s*/) || [''])[0].length;
+        off += salto; resto = resto.slice(salto); cont = true;
+        cerrar();
+      }
+    }
+    if(pag.segs.length) out.push(pag);
+    if(out.length % 2) out.push({segs: [], fin: true});
+    medidor.remove(); medidor = null;
+    pags = out;
+  }
+
+  /* ---------- dibujo de una página ---------- */
+  function marcar(s){
+    if(!hl || s.o < 0 || s.e !== hl.e) return esc(s.txt);
+    const a = Math.max(hl.pos, s.o), b = Math.min(hl.pos + hl.len, s.o + s.txt.length);
+    if(a >= b) return esc(s.txt);
+    const i = a - s.o, j = b - s.o;
+    return esc(s.txt.slice(0, i)) + '<mark>' + esc(s.txt.slice(i, j)) + '</mark>' + esc(s.txt.slice(j));
+  }
+  function htmlPagina(i){
+    const D = DOCS[doc], p = pags[i];
+    if(!p) return '';
+    if(p.portada){
+      const E = entradas(doc), arts = E.filter(c => /art\. \d+°?( transitorio)?$/.test(c.l)).length;
+      return `<div class="lb-portadilla" style="--lb-color:${D.color}"><div class="lb-p-ico">${D.ico}</div><div class="lb-p-tit">${esc(D.n)}</div><div class="lb-p-sub">${esc(D.s)}</div>`
+        + `<div class="lb-p-orn">❦</div><div class="lb-p-dato">${arts ? arts + ' artículos' : E.length + ' secciones'} · ${pags.length - 1} páginas</div>`
+        + (D.nota ? `<div class="lb-p-nota">📌 ${esc(D.nota)}</div>` : '')
+        + `<div class="lb-p-ayuda">Usa el <b>índice</b> o el <b>buscador</b> de arriba, o pasa las hojas con ← →.</div></div>`;
+    }
+    if(p.fin) return `<div class="lb-fin">— Fin —</div>`;
+    const E = entradas(doc), e0 = p.segs.length ? p.segs[0].e : 0;
+    return `<div class="lb-cab"><span>${esc(D.c)}</span><span>${esc(titulo(E[e0]))}</span></div>`
+      + `<div class="lb-cuerpo" style="--lb-color:${D.color}">${p.segs.map(s => s.k === 'h' ? `<h3>${marcar(s)}</h3>` : `<p${s.cont ? ' class="cont"' : ''}>${marcar(s)}</p>`).join('')}</div>`
+      + `<div class="lb-pie">${i}</div>`;
+  }
+  function pagina(i, lado){
+    const d = document.createElement('div');
+    d.className = 'lb-pag ' + lado + (pags[i] && pags[i].portada ? ' portada' : '');
+    d.innerHTML = htmlPagina(i);
+    return d;
+  }
+  function dibujar(){
+    const sc = escena(); sc.innerHTML = '';
+    const libro = document.createElement('div'); libro.className = 'lb-libro'; libro.id = 'lbLibro';
+    libro.appendChild(pagina(izq, 'lb-izq')); libro.appendChild(pagina(izq + 1, 'lb-der'));
+    const zi = document.createElement('button'); zi.type = 'button'; zi.className = 'lb-esq izq'; zi.title = 'Página anterior'; zi.onclick = anterior;
+    const zd = document.createElement('button'); zd.type = 'button'; zd.className = 'lb-esq der'; zd.title = 'Página siguiente'; zd.onclick = siguiente;
+    libro.appendChild(zi); libro.appendChild(zd);
+    sc.appendChild(libro);
+    q('lbPagNum').textContent = izq === 0 ? `Portada · 1 de ${pags.length - 1}` : `Págs. ${izq}–${Math.min(izq + 1, pags.length - 1)} de ${pags.length - 1}`;
+    const sel = q('lbIndice'), p = pags[izq + 1] && pags[izq + 1].segs.length ? pags[izq + 1] : pags[izq];
+    if(sel && p && p.segs && p.segs.length) sel.value = String(p.segs[0].e);
+  }
+
+  /* ---------- hojear con animación ---------- */
+  const sinAnim = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function irA(nuevoIzq){
+    nuevoIzq = Math.max(0, Math.min(nuevoIzq - nuevoIzq % 2, pags.length - 2));
+    if(nuevoIzq === izq || girando){ if(!girando) dibujar(); return; }
+    if(sinAnim()){ izq = nuevoIzq; dibujar(); return; }
+    const adelante = nuevoIzq > izq, libro = q('lbLibro');
+    girando = true;
+    const hoja = document.createElement('div'); hoja.className = 'lb-hoja ' + (adelante ? 'der' : 'izq');
+    const frente = pagina(adelante ? izq + 1 : izq, 'lb-cara frente ' + (adelante ? 'lb-der' : 'lb-izq'));
+    const dorso = pagina(adelante ? nuevoIzq : nuevoIzq + 1, 'lb-cara dorso ' + (adelante ? 'lb-izq' : 'lb-der'));
+    hoja.appendChild(frente); hoja.appendChild(dorso);
+    /* debajo de la hoja que gira ya se ve la página que viene */
+    const fija = libro.querySelector(adelante ? '.lb-pag.lb-der' : '.lb-pag.lb-izq');
+    fija.replaceWith(pagina(adelante ? nuevoIzq + 1 : nuevoIzq, adelante ? 'lb-der' : 'lb-izq'));
+    libro.appendChild(hoja);
+    hoja.getBoundingClientRect();
+    requestAnimationFrame(() => hoja.classList.add('girando'));
+    let hecho = false;
+    const fin = () => { if(hecho) return; hecho = true; izq = nuevoIzq; girando = false; dibujar(); };
+    hoja.addEventListener('transitionend', ev => { if(ev.target === hoja && ev.propertyName === 'transform') fin(); });
+    const dur = (parseFloat(getComputedStyle(hoja).transitionDuration) || .72) * 1000;
+    setTimeout(fin, dur + 350);
+  }
+  function siguiente(){ if(izq + 2 < pags.length) irA(izq + 2); }
+  function anterior(){ if(izq > 0) irA(izq - 2); }
+  function paginaDe(e, pos){
+    for(let i = 1; i < pags.length; i++) if(pags[i].segs.some(s => s.e === e && (pos == null ? true : s.o >= 0 && pos >= s.o && pos < s.o + s.txt.length + 1))) return i;
+    for(let i = 1; i < pags.length; i++) if(pags[i].segs.some(s => s.e === e)) return i;
+    return 1;
+  }
+
+  /* ---------- estante, índice, búsqueda ---------- */
+  function estante(){
+    q('lbLector').hidden = true; q('lbEstante').hidden = false; doc = null;
+    q('lbEstante').innerHTML = ORDEN.map(d => {
+      const D = DOCS[d], E = entradas(d), arts = E.filter(c => /art\. \d+°?( transitorio)?$/.test(c.l)).length;
+      return `<button type="button" class="lb-tapa" style="--lb-color:${D.color}" onclick="LIBRO.abrir('${d}')"><span class="lb-t-lomo"></span><span class="lb-t-ico">${D.ico}</span><b>${esc(D.n)}</b><small>${esc(D.s)}</small><em>${arts ? arts + ' artículos' : E.length + ' secciones'}</em></button>`;
+    }).join('');
+  }
+  function abrir(d, etiqueta, frase){
+    if(!DOCS[d]) return;
+    const nav = document.querySelector('#mainTabs button[data-tab="normas"]');
+    if(q('normasView').hidden && nav){ nav.click(); const g = q('navGrupo-otros'); if(g) try{ abrirGrupoNavegacion(g, false); }catch(e){} }
+    const nuevo = doc !== d;
+    doc = d; hl = null; buscados = []; iBus = -1; q('lbBusRes').textContent = ''; q('lbBuscar').value = '';
+    q('lbEstante').hidden = true; q('lbLector').hidden = false;
+    q('lbTitulo').innerHTML = `${DOCS[d].ico} ${esc(DOCS[d].n)}`;
+    q('lbIndice').innerHTML = '<option value="-1">Índice…</option>' + entradas(d).map((c, e, E) => (d === 'CGR' && e && E[e - 1].l === c.l) ? '' : `<option value="${e}">${esc(titulo(c))}</option>`).join('');
+    medidas(); paginar(); izq = 0;
+    let destino = 0;
+    if(etiqueta || frase){
+      const E = entradas(d);
+      let e = -1, pos = -1;
+      if(frase){
+        const f = String(frase).trim();
+        E.some((c, i) => { if(etiqueta && c.l !== etiqueta) return false; const k = c.t.indexOf(f); if(k >= 0){ e = i; pos = k; return true; } return false; });
+        if(e < 0) E.some((c, i) => { const k = c.t.indexOf(f); if(k >= 0){ e = i; pos = k; return true; } return false; });
+        if(e >= 0) hl = {e, pos, len: f.length};
+      }
+      if(e < 0 && etiqueta) e = E.findIndex(c => c.l === etiqueta);
+      if(e >= 0) destino = paginaDe(e, pos >= 0 ? pos : null);
+    }
+    dibujar();
+    if(destino) setTimeout(() => irA(destino), nuevo ? 350 : 80);
+    setTimeout(() => { const sc = escena(); if(sc) sc.scrollIntoView({block: 'center', behavior: 'smooth'}); }, 50);
+  }
+  function irEntrada(e){ if(e < 0) return; hl = null; irA(paginaDe(e)); }
+  function buscar(txt, dir){
+    const t = sinT(txt).trim();
+    if(!t){ hl = null; buscados = []; q('lbBusRes').textContent = ''; dibujar(); return; }
+    if(!buscados.length || buscados.q !== t){
+      buscados = []; buscados.q = t; iBus = -1;
+      entradas(doc).forEach((c, e) => { const n = sinT(c.t); let k = n.indexOf(t); while(k >= 0){ buscados.push({e, pos: k, len: t.length}); k = n.indexOf(t, k + t.length); } });
+    }
+    if(!buscados.length){ q('lbBusRes').textContent = 'Sin resultados'; hl = null; dibujar(); return; }
+    iBus = (iBus + (dir || 1) + buscados.length) % buscados.length;
+    hl = buscados[iBus];
+    q('lbBusRes').textContent = `${iBus + 1} de ${buscados.length} · Enter: siguiente`;
+    const p = paginaDe(hl.e, hl.pos);
+    if(p - p % 2 === izq) dibujar(); else irA(p);
+  }
+
+  /* teclado, deslizar y cambio de tamaño */
+  document.addEventListener('keydown', e => {
+    if(!doc || q('normasView').hidden || q('lbLector').hidden) return;
+    const t = e.target; if(t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if(e.key === 'ArrowRight' || e.key === 'PageDown'){ e.preventDefault(); siguiente(); }
+    if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); anterior(); }
+  });
+  let x0 = null;
+  document.addEventListener('pointerdown', e => { if(e.target.closest && e.target.closest('#lbEscena')) x0 = e.clientX; });
+  document.addEventListener('pointerup', e => { if(x0 == null) return; const dx = e.clientX - x0; x0 = null; if(Math.abs(dx) > 60){ if(dx < 0) siguiente(); else anterior(); } });
+  let tRes = null;
+  window.addEventListener('resize', () => { if(!doc || q('normasView').hidden) return; clearTimeout(tRes); tRes = setTimeout(() => {
+    const p = pags[izq + 1] || pags[izq], ancla = p && p.segs[0]; medidas(); paginar(); izq = ancla ? paginaDe(ancla.e, ancla.o) : 0; izq -= izq % 2; dibujar(); }, 250); });
+  /* botones «📖 Ver en el libro» de Regularito */
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-lb-d]'); if(!b) return;
+    e.preventDefault(); abrir(b.dataset.lbD, b.dataset.lbL || '', b.dataset.lbF || '');
+  });
+  function alEntrar(){ if(!doc) estante(); else { medidas(); dibujar(); } }
+  return {abrir, estante, alEntrar, siguiente, anterior, irEntrada, buscar, DOCS, get pags(){ return pags; }, get izq(){ return izq; }};
+})();
+
+/* ============================================================
    VISTA 3D (MapLibre GL): muestra en relieve lo mismo que el mapa
    2D (Leaflet) de la pestaña Mapa o de Campamentos: puntos, polígonos
    y líneas, sobre imagen satelital o calles, con el terreno elevado
@@ -35106,6 +35480,9 @@ const ETAPAS = {
     {t:'Si es Asentamiento Irregular (Ley 20.234) se exige el <b>certificado de recepción provisoria o definitiva</b> de obras.', f:F.C3+' 4.1.1 g)'},
     {t:'Inmueble del SERVIU: requiere <b>autorización expresa</b> de su representante legal.', f:fu(F.DL+' art. 8°', F.C3+' 4.1.1 f)'), alerta:true}
   ], faq:['loteo','excluidos','ofDom']},
+  normas:{n:'Otros · Biblioteca de normas', r:[
+    {t:'Pregúntame por un artículo o un tema («¿qué dice el art. 12 del D.L.?») y te cito el <b>texto exacto</b>, con un botón para abrirlo en el libro.', f:'Generador'}
+  ], faq:[]},
   lectorDocumentos:{n:'Otros · Lector de documentos', r:[
     {t:'Sube el PDF o la foto y <b>revisa la tabla</b> antes de aplicar: el lector puede equivocarse con documentos borrosos.', f:'Generador'},
     {t:'Reconoce: Informe Técnico de Mensura, Minuta de Deslindes, Informe de rechazo y otros.', f:'Generador'}
@@ -35883,7 +36260,9 @@ function agregarMsg(html, deYo){
   if(!deYo){ hablar(Math.min(3500, 700 + html.length * 3)); ultimoHtmlBot = html; }
 }
 function htmlRespuesta(x, relacionadas, consulta){
-  return `<h4>${esc(x.q)}</h4>${x.a}<span class="rg-fuente">📚 ${esc(x.f)}</span>`
+  let cita = '';
+  if(x.cat !== 'Uso' && x.f !== 'Regularito' && !/^Funcionamiento/.test(x.f || '')) try{ cita = citaTextual((consulta ? consulta + ' ' : '') + x.q, x.f); }catch(e){ console.error(e); }
+  return `<h4>${esc(x.q)}</h4>${x.a}<span class="rg-fuente">📚 ${esc(x.f)}</span>${cita}`
     + (x.cat !== 'Uso' && x.f !== 'Regularito' ? botonFuentes(consulta || x.q) : '')
     + (relacionadas && relacionadas.length ? `<div class="rg-sec-tit" style="margin:8px 0 3px">También te puede servir</div>${chipsFaq(relacionadas)}` : '');
 }
@@ -36007,18 +36386,83 @@ function avisoVersion(pasajes){
   const dl = pasajes.some(p => p.c.d === 'DL' && /mil doscientas|cuatrocientas ochenta|un año|treinta dias|treinta días/i.test(p.c.t));
   return dl ? '<p class="rg-aviso-fuentes">📌 El D.L. del repositorio es el <b>texto de 1979</b>: hoy rige el tope de 1.000 UTM (Ley N° 21.737; antes 800/380), prescripción de <b>dos años</b> y <b>60 días hábiles</b> para oponerse (Circular N°3/2022 y Dictamen CGR).</p>' : '';
 }
+/* botón que abre el pasaje en Otros → Normas (libro), con la frase resaltada */
+const attrLb = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const botonLibro = (c, frase) => `<button type="button" class="rg-libro" data-lb-d="${attrLb(c.d)}" data-lb-l="${attrLb(c.l)}" data-lb-f="${attrLb(frase || '')}">📖 Ver en el libro</button>`;
 function htmlPasaje(r, qs, completo){
   const frases = frasesDe(r.c.t);
-  let elegidas;
-  if(completo) elegidas = frases;
+  let elegidas, primera = '';
+  if(completo){ elegidas = frases; primera = r.c.t; }
   else{
     const pun = frases.map((f, i) => ({f, i, s: puntajeFrase(f, qs)})).filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 2).sort((a, b) => a.i - b.i);
+    primera = (pun.length ? pun[0].f : frases[0]) || '';
     elegidas = (pun.length ? pun : [{f: frases[0]}]).map(x => recortar(x.f, qs, 430));
   }
   const cuerpoP = elegidas.map(f => resaltar(esc(f), qs)).join(' ');
   const largo = r.c.t.length > 520 && !completo;
-  return `<div class="rg-hallazgo"><div class="rg-h-cab">${DOCS[r.c.d].ico} ${esc(r.c.l)}</div><blockquote>${cuerpoP}</blockquote>`
+  return `<div class="rg-hallazgo"><div class="rg-h-cab">${DOCS[r.c.d].ico} ${esc(r.c.l)}</div><blockquote>${cuerpoP}<br>${botonLibro(r.c, primera)}</blockquote>`
     + (largo ? `<details><summary>Ver texto completo</summary><div class="rg-h-full">${resaltar(esc(r.c.t), qs)}</div></details>` : '') + `</div>`;
+}
+/* Cita textual para las respuestas frecuentes: la frase exacta de la norma que mejor responde,
+   de preferencia en los documentos que la respuesta indica como fuente. */
+/* artículos o puntos que una respuesta cita como fuente («D.L. N°2.695/1979 arts. 19 y 20 · Circular N°3/2022 punto 5.1») */
+function entradasCitadas(fuentes, soloPrimera){
+  const C = cargarCorpus(), out = new Set();
+  String(fuentes || '').split(/\s·\s|;/).forEach(seg => {
+    if(soloPrimera && out.size) return;
+    let d = null;
+    if(/D\.L\.|2\.695/.test(seg) && !/Circular|Dictamen/.test(seg)) d = 'DL';
+    if(/D\.S\.|541|Reglamento/.test(seg)) d = 'DS';
+    if(/19\.880/.test(seg)) d = 'L';
+    if(/Circular/.test(seg)) d = 'C3';
+    if(/CGR|Dictamen/.test(seg)) d = 'CGR';
+    if(!d) return;
+    const docC = C.filter(c => c.d === d);
+    if(d === 'C3'){
+      const ps = (seg.match(/puntos?\s+([\d.\sy,]+)/) || ['', ''])[1].match(/\d+(?:\.\d+)*/g) || [];
+      if(/introducci/.test(seg)) docC.filter(c => /introducci/.test(c.l)).forEach(c => out.add(c));
+      ps.forEach(n => docC.filter(c => c.l.includes('punto ' + n + ' ') || c.l.includes('punto ' + n + '.')).forEach(c => out.add(c)));
+      if(!ps.length && !/introducci/.test(seg)) docC.forEach(c => out.add(c));
+      return;
+    }
+    if(d === 'CGR'){ docC.forEach(c => out.add(c)); return; }
+    const ns = (seg.match(/arts?\.\s+([\d°º\sy,a-z]+)/i) || ['', ''])[1].match(/\d+/g) || [];
+    if(!ns.length){ docC.forEach(c => out.add(c)); return; }
+    ns.forEach(n => docC.filter(c => new RegExp('art\\. ' + n + '°?$').test(c.l)).forEach(c => out.add(c)));
+  });
+  return [...out];
+}
+function citaTextual(texto, fuentes){
+  /* 1) dentro de los artículos que la propia respuesta cita */
+  /*    (la primera fuente nombrada es la base principal de la respuesta) */
+  const citadas = entradasCitadas(fuentes, true);
+  if(citadas.length){
+    cargarCorpus();
+    const qs = consulta(texto);
+    let mejor = null;
+    citadas.forEach(c => frasesDe(c.t).forEach(fr => { const s = puntajeFrase(fr, qs) / Math.sqrt(Math.max(1, fr.length / 200)); if(!mejor || s > mejor.s) mejor = {f: fr, s, r: {c}}; }));
+    if(mejor && mejor.s <= 0){ const c = citadas[0]; mejor = {f: frasesDe(c.t)[0] || c.t, s: 1, r: {c}}; }
+    if(mejor && mejor.s > 0){
+      const largo = mejor.f.length > 900;
+      return `<p class="rg-directo"><span class="rg-cita-cab">Cita textual de la norma</span>«${resaltar(esc(largo ? recortar(mejor.f, qs, 900) : mejor.f), qs)}»<span>— ${esc(mejor.r.c.l)}</span>${botonLibro(mejor.r.c, largo ? '' : mejor.f)}</p>`
+        + avisoVersion([mejor.r]);
+    }
+  }
+  /* 2) si no, lo más pertinente de las fuentes */
+  const {qs, res} = buscarFuentes(texto);
+  if(!res.length) return '';
+  const f = String(fuentes || ''), quiere = new Set();
+  if(/D\.L\.|2\.695/.test(f)) quiere.add('DL'); if(/D\.S\.|541|Reglamento/.test(f)) quiere.add('DS');
+  if(/19\.880/.test(f)) quiere.add('L'); if(/Circular/.test(f)) quiere.add('C3'); if(/CGR|Dictamen|Contralor/.test(f)) quiere.add('CGR');
+  const base = quiere.size ? res.filter(r => quiere.has(r.c.d)) : res;
+  const pas = elegirPasajes(base.length ? base : res);
+  if(!pas.length || Math.max(...pas.map(p => p.cob)) < .5) return '';
+  let mejor = null;
+  pas.forEach(r => frasesDe(r.c.t).forEach(fr => { const s = puntajeFrase(fr, qs) / Math.sqrt(Math.max(1, fr.length / 160)); if(!mejor || s > mejor.s) mejor = {f: fr, s, r}; }));
+  if(!mejor || mejor.s <= 0) return '';
+  const largo = mejor.f.length > 900;
+  return `<p class="rg-directo"><span class="rg-cita-cab">Cita textual de la norma</span>«${resaltar(esc(largo ? recortar(mejor.f, qs, 900) : mejor.f), qs)}»<span>— ${esc(mejor.r.c.l)}</span>${botonLibro(mejor.r.c, largo ? '' : mejor.f)}</p>`
+    + avisoVersion([mejor.r]);
 }
 function armarRespuestaFuentes(texto, sugerencias){
   const directo = articuloDirecto(texto);
@@ -36038,7 +36482,7 @@ function armarRespuestaFuentes(texto, sugerencias){
   const dudosa = cobertura < .7;
   return {n: pasajes.length, html:
     `<h4>🔎 Lo que encontré en las fuentes</h4>`
-    + (mejor ? `<p class="rg-directo">«${resaltar(esc(recortar(mejor.f, qs, 360)), qs)}»<span>— ${esc(mejor.r.c.l)}</span></p>` : '')
+    + (mejor ? `<p class="rg-directo"><span class="rg-cita-cab">Cita textual</span>«${resaltar(esc(mejor.f.length > 900 ? recortar(mejor.f, qs, 900) : mejor.f), qs)}»<span>— ${esc(mejor.r.c.l)}</span>${botonLibro(mejor.r.c, mejor.f.length > 900 ? '' : mejor.f)}</p>` : '')
     + (dudosa ? `<p class="rg-aviso-fuentes">Encontré pasajes <b>relacionados</b>, pero no uno que responda exactamente. Revísalos:</p>` : `<div class="rg-sec-tit" style="margin:8px 0 3px">Pasajes de respaldo</div>`)
     + pasajes.map(r => htmlPasaje(r, qs, false)).join('')
     + avisoVersion(pasajes)
@@ -36444,7 +36888,7 @@ const PESTANAS = [
   ['resolucionRevocacion', '(resolucion )?(revocatoria|revocacion)'], ['resolucionDesarchivo', '(resolucion de )?desarchivo'], ['resolucion', 'resolucion( a)?'],
   ['jerarquico', '(recurso )?jerarquico'], ['posesion', '(verificacion de )?posesion( material)?'], ['cuotaHereditaria', 'cuota( hereditaria)?'],
   ['campamentos', 'campamentos?( serviu)?'], ['lectorDocumentos', 'lector( de documentos)?|ocr'], ['mapa', 'mapa( y coordenadas)?|coordenadas'], ['oficios', 'oficios?'], ['bitacora', 'bitacora|padron'],
-  ['reporte', 'reporte'], ['asignaciones', 'asignaciones?'], ['reloj', 'reloj( control)?']
+  ['reporte', 'reporte'], ['asignaciones', 'asignaciones?'], ['reloj', 'reloj( control)?'], ['normas', 'normas|biblioteca( de normas)?|libros?( de (las )?normas)?']
 ].map(([id, p]) => ({id, re: new RegExp('^(?:la |el |los |las |pestana (de )?(la |el )?)?(?:' + p + ')$')}));
 const nombreTab = id => (ETAPAS[id] && ETAPAS[id].n) || id;
 function irTab(id){
