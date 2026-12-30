@@ -3333,8 +3333,8 @@ window.addEventListener('load', () => {
           </div>
           <div class="field">
             <label for="repFolioRecurso">N° de folio del recurso <span class="hint">· opcional</span></label>
-            <input type="text" id="repFolioRecurso" autocomplete="off" placeholder="Ej.: 123456 o SIAC-CO-P-123456" oninput="generar()">
-            <p class="hint" style="font-size:11.5px;margin:2px 0 0">Folio con que ingresó el escrito de reposición. Si lo llenas, va en el considerando 1: «…el día …, ingresado bajo el Folio N° …».</p>
+            <input type="text" id="repFolioRecurso" autocomplete="off" inputmode="numeric" pattern="[0-9]*" data-fmt="digits" placeholder="Solo números · ej.: 245781" oninput="this.value = this.value.replace(/\D/g, ''); generar()">
+            <p class="hint" style="font-size:11.5px;margin:2px 0 0">Solo el número con que ingresó el escrito de reposición. Va en el considerando 1: «…el día …, ingresado bajo el Folio N° …».</p>
           </div>
         </div>
         <div id="repPlazoBox" class="plazo-box" aria-live="polite"></div>
@@ -19384,7 +19384,7 @@ function partesResolucionRep(){
   const representante = representanteReposicion();
   const titular = tratamientoYNombre();
   const individualizacionRecurso = recurrenteIndividualizado();
-  const folioRec = val('repFolioRecurso').trim().replace(/^(folio\s*)?(n[°º.]?\s*)?/i, '');
+  const folioRec = val('repFolioRecurso').replace(/\D/g, '');
   bloques.push(bl('cons-1', `1.- Que, ${individualizacionRecurso}, ha deducido ${recursoDeducido()} el día ${fechaRecurso}${folioRec ? `, ingresado bajo el Folio N° ${folioRec}` : ''}, en contra de la ${resDeneg}, de esta Secretaría Regional Ministerial, mediante la cual se denegó su solicitud de regularización en Expediente N° ${d.expN}, respecto del inmueble ubicado en ${ubicacionRep}.`));
   bloques.push(bl('cons-2', considerandoNotificacionRep(2)));
   bloques.push(bl('cons-3', `3.- Que, la Resolución Denegatoria, ${resDeneg}, se fundamentó en ${fundamentosRechazoEnParrafo(fundamentosDelRechazo())}`));
