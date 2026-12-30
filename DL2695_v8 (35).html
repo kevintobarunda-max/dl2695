@@ -19112,13 +19112,16 @@ function fechaNotifRep(){
    5 días hábiles: no se cuentan sábados, domingos ni feriados. Con carta certificada
    (Oficio Ordinario), la notificación se entiende practicada el tercer día hábil
    siguiente (art. 46); el plazo corre desde el día hábil siguiente a la notificación. */
-const _fd = s => s ? new Date(s + 'T00:00:00') : null;
+/* Mientras se escribe el año en un campo de fecha, el navegador pasa por 0002, 0020, 0202…:
+   esas fechas se ignoran (si no, el conteo de días hábiles recorría miles de años y la pantalla se pegaba). */
+const fechaIsoValida = s => { const m = /^(\d{4})-\d{2}-\d{2}$/.exec(String(s || '')); return !!m && +m[1] >= 1900 && +m[1] <= 2100; };
+const _fd = s => fechaIsoValida(s) ? new Date(s + 'T00:00:00') : null;
 function diasCal(){
   if(window.rgDias) return window.rgDias;
   const iso = d => d.toISOString().slice(0, 10), esHabil = d => d.getDay() % 6 !== 0;
   return {esHabil, iso, nombreFeriado: () => '', largo: d => d.toLocaleDateString('es-CL', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'}),
     sumarHabiles: (a, n) => { const d = new Date(a); let k = 0; while(k < n){ d.setDate(d.getDate() + 1); if(esHabil(d)) k++; } return d; },
-    habilesEntre: (a, b) => { let n = 0; const d = new Date(a); while(d < b){ d.setDate(d.getDate() + 1); if(esHabil(d)) n++; } return n; }};
+    habilesEntre: (a, b) => { if(Math.abs(b - a) > 3700 * 864e5) return Math.round((b - a) / 864e5 * 5 / 7); let n = 0; const d = new Date(a); while(d < b){ d.setDate(d.getDate() + 1); if(esHabil(d)) n++; } return n; }};
 }
 /* Cálculo general: notif = día en que quedó notificado; pres = día de presentación. */
 function calcularPlazoHabil(notif, pres, dias){
@@ -26748,7 +26751,7 @@ function jqQuitarFila(i){
 /* ---------- plazo: 5 días hábiles desde la notificación (lunes a viernes) ---------- */
 function jqDiasHabiles(){
   const a = val('jqFechaNotif'), b = val('jqFechaInterp');
-  if(!a || !b) return null;
+  if(!fechaIsoValida(a) || !fechaIsoValida(b)) return null;
   const d = new Date(a + 'T12:00:00'), f = new Date(b + 'T12:00:00');
   if(f < d) return -1;
   return diasCal().habilesEntre(d, f);
@@ -36594,6 +36597,8 @@ function sumarHabiles(desde, n){
   return d;
 }
 function habilesEntre(a, b){
+  /* fechas a más de 10 años (p. ej. un año a medio escribir): aproximación, sin recorrer día por día */
+  if(Math.abs(b - a) > 3700 * 864e5) return Math.round((b - a) / 864e5 * 5 / 7);
   let n = 0; const d = new Date(a.getFullYear(), a.getMonth(), a.getDate()), fin = new Date(b.getFullYear(), b.getMonth(), b.getDate());
   while(d < fin){ d.setDate(d.getDate() + 1); if(esHabil(d)) n++; }
   return n;
