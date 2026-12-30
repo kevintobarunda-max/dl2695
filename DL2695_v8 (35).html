@@ -31997,6 +31997,8 @@ function alternarProductosTarea(){
     const tab = boton.dataset.tab;
     const tarea = bitacoraTareaDeTab(tab);
     if(!tarea || !productoHabilitado(tab)) continue;
+    /* Reposición acogida o rechazada por extemporánea: no hay minuta del Recurso Jerárquico que registrar. */
+    if(tab === 'jerarquico' && (esRepAcoge() || esRepExtemporaneo())) continue;
     const casilla = document.createElement('input');
     casilla.type = 'checkbox';
     casilla.value = tab;
